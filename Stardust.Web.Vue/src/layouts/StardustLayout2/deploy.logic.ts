@@ -5,7 +5,8 @@
 //  - 更新：PUT  /api/[area]/[controller]/{id}   → 部分更新：只覆盖请求 JSON 顶层字段（GetSubmittedFields 大小写不敏感），主键在路径
 //  - 删除：DELETE /api/[area]/[controller]/{id}；批量 DELETE ?ids=a,b,c（DeleteAll）
 //  - 自定义动作：GET/POST /api/[area]/[controller]/{action}（Operate/BatchOperate/SyncApp/Upload 先例）
-// 响应字段大小写两种都认。注意：AppDeploy.RepoPassword 编辑语义 =「留空不修改」（避免把掩码/密文当新密码二次加密）。
+// 响应字段大小写两种都认。注意：AppDeploy 的 RepoPassword/RepoUserName/UserName 后端全视图脱敏不回显，
+// 编辑语义 =「留空不修改」（避免把掩码空值当清空提交，或把掩码/密文当新密码二次加密）。
 import { okRes } from '../../../apps/stardust/src/views/Stardust/appsModel.ts';
 import type { Req, ReqOptions } from '../../../apps/stardust/src/views/Stardust/appsModel.ts';
 
@@ -44,7 +45,26 @@ export function requestFailText(e: unknown, fallback: string): string {
 
 // ================= F06 部署集编辑 + 同步应用 =================
 
-/** 部署集编辑表单。RepoPassword 永不回显：显示为空，留空提交=不修改 */
+/** 部署模式选项（Stardust/Models/DeployMode.cs；0=兼容旧版等同影子模式，新版值从 10 起） */
+export const DEPLOY_MODE_OPTIONS: ReadonlyArray<{ value: number; label: string }> = [
+  { value: 0, label: '默认（等同影子模式）' },
+  { value: 10, label: '标准模式（解压到工作目录运行）' },
+  { value: 11, label: '影子模式（解压到影子目录运行）' },
+  { value: 12, label: '托管模式（外部宿主托管）' },
+  { value: 13, label: '任务模式（运行一次后退出）' },
+];
+
+/** 进程优先级选项（Stardust/Models/ProcessPriority.cs） */
+export const DEPLOY_PRIORITY_OPTIONS: ReadonlyArray<{ value: number; label: string }> = [
+  { value: -2, label: '空闲' },
+  { value: -1, label: '较低' },
+  { value: 0, label: '正常' },
+  { value: 1, label: '较高' },
+  { value: 2, label: '高' },
+  { value: 3, label: '实时' },
+];
+
+/** 部署集编辑表单。RepoPassword/RepoUserName/UserName 后端全视图脱敏不回显：显示为空，留空提交=不修改（PUT 体按此裁剪） */
 export interface DeployEditModel {
   name: string;
   category: string;
@@ -60,6 +80,30 @@ export interface DeployEditModel {
   projectPath: string;
   buildArgs: string;
   packageFilters: string;
+  /** 启动文件。发布参数：部署节点未填时继承 */
+  fileName: string;
+  /** 启动参数。发布参数：部署节点未填时继承 */
+  arguments: string;
+  /** 工作目录。发布参数：部署节点未填时继承 */
+  workingDirectory: string;
+  /** 执行用户。发布参数：后端脱敏不回显，始终为空串；仅当用户输入新值才提交 */
+  userName: string;
+  /** 环境变量。发布参数：name=value，分号分割；部署节点未填时继承 */
+  environments: string;
+  /** 最大内存（M）。发布参数：部署节点未填时继承 */
+  maxMemory: number;
+  /** 部署模式。发布参数：部署节点未填时继承 */
+  mode: number;
+  /** 进程优先级。发布参数：部署节点未填时继承 */
+  priority: number;
+  /** 允许多实例。发布参数：部署节点未填时继承 */
+  allowMultiple: boolean;
+  /** 自动停止（无访问时）。发布参数：部署节点未填时继承 */
+  autoStop: boolean;
+  /** 检测变动（配置变更自动重载）。发布参数：部署节点未填时继承 */
+  reloadOnChange: boolean;
+  /** 健康检查地址。发布参数：部署节点未填时继承 */
+  healthCheck: string;
   /** 部署集默认日志目录；节点未填时继承 */
   logDirectory: string;
   /** 部署集默认日志匹配；空时后端按 *.log */
@@ -83,13 +127,27 @@ export function toDeployEditModel(r: Rec): DeployEditModel {
     projectPath: str(pick(r, 'ProjectPath', 'projectPath')),
     buildArgs: str(pick(r, 'BuildArgs', 'buildArgs')),
     packageFilters: str(pick(r, 'PackageFilters', 'packageFilters')),
+    fileName: str(pick(r, 'FileName', 'fileName')),
+    arguments: str(pick(r, 'Arguments', 'arguments')),
+    workingDirectory: str(pick(r, 'WorkingDirectory', 'workingDirectory')),
+    userName: str(pick(r, 'UserName', 'userName')),
+    environments: str(pick(r, 'Environments', 'environments')),
+    maxMemory: num(pick(r, 'MaxMemory', 'maxMemory')),
+    mode: num(pick(r, 'Mode', 'mode')),
+    priority: num(pick(r, 'Priority', 'priority')),
+    allowMultiple: bool(pick(r, 'AllowMultiple', 'allowMultiple')),
+    autoStop: bool(pick(r, 'AutoStop', 'autoStop')),
+    reloadOnChange: bool(pick(r, 'ReloadOnChange', 'reloadOnChange')),
+    healthCheck: str(pick(r, 'HealthCheck', 'healthCheck')),
     logDirectory: str(pick(r, 'LogDirectory', 'logDirectory')),
     logFilePattern: str(pick(r, 'LogFilePattern', 'logFilePattern')) || '*.log',
     remark: str(pick(r, 'Remark', 'remark')),
   };
 }
 
-/** 编辑表单 → PUT 体（部分更新：只提交表单覆盖的顶层字段）。repoPassword 非空才进 body */
+/** 编辑表单 → PUT 体（部分更新：只提交表单覆盖的顶层字段）。
+ * repoPassword/repoUserName/userName 后端全视图脱敏不回显，留空=不修改（仅非空才进 body），
+ * 避免把掩码空值当「清空」提交，PUT 落库把已有值清掉；其余发布参数照常全量提交。 */
 export function deployPutBody(m: DeployEditModel): Rec {
   const body: Rec = {
     name: m.name,
@@ -99,16 +157,28 @@ export function deployPutBody(m: DeployEditModel): Rec {
     autoPublish: m.autoPublish,
     multiVersion: m.multiVersion,
     repository: m.repository,
-    repoUserName: m.repoUserName,
     branch: m.branch,
     projectPath: m.projectPath,
     buildArgs: m.buildArgs,
     packageFilters: m.packageFilters,
+    fileName: m.fileName,
+    arguments: m.arguments,
+    workingDirectory: m.workingDirectory,
+    environments: m.environments,
+    maxMemory: Math.max(0, num(m.maxMemory)),
+    mode: num(m.mode),
+    priority: num(m.priority),
+    allowMultiple: m.allowMultiple,
+    autoStop: m.autoStop,
+    reloadOnChange: m.reloadOnChange,
+    healthCheck: m.healthCheck,
     logDirectory: m.logDirectory,
     logFilePattern: m.logFilePattern,
     remark: m.remark,
   };
   if (m.repoPassword) body.repoPassword = m.repoPassword;
+  if (m.repoUserName) body.repoUserName = m.repoUserName;
+  if (m.userName) body.userName = m.userName;
   return body;
 }
 

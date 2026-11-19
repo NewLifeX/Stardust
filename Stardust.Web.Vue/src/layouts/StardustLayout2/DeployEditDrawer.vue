@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /**
  * DeployEditDrawer：部署集「编辑」抽屉。纯 UI + 本地表单状态。
- * RepoPassword 永不回显：占位提示「留空不修改」；仅当用户输入新值才随 PUT 提交（deployPutBody 已按此裁剪），
- * 避免把掩码/密文当新密码造成二次加密（后端 Valid 对 "*****" 做还原，但前端空值语义更稳）。
+ * RepoPassword/RepoUserName/UserName 永不回显（后端全视图脱敏）：占位提示「留空不修改」；仅当用户输入新值才随 PUT 提交
+ * （deployPutBody 已按此裁剪），避免把掩码空值当清空提交。
  * 校验在 deploy.logic.validateDeployEdit；真正保存走容器（useDeployData.saveDeployEdit）。
  */
 import { reactive, ref, watch } from 'vue';
 import Btn from './Btn.vue';
 import Drawer from './Drawer/Drawer.vue';
-import { validateDeployEdit } from './deploy.logic.ts';
+import { DEPLOY_MODE_OPTIONS, DEPLOY_PRIORITY_OPTIONS, validateDeployEdit } from './deploy.logic.ts';
 import type { DeployEditModel } from './deploy.logic.ts';
 
 const inputCls =
@@ -27,7 +27,9 @@ const emit = defineEmits<{ close: []; submit: [m: DeployEditModel] }>();
 const form = reactive<DeployEditModel>({
   name: '', category: '', enable: false, packageName: '', autoPublish: false, multiVersion: false,
   repository: '', repoUserName: '', repoPassword: '', branch: '', projectPath: '', buildArgs: '',
-  packageFilters: '', logDirectory: '', logFilePattern: '*.log', remark: '',
+  packageFilters: '', fileName: '', arguments: '', workingDirectory: '', userName: '', environments: '',
+  maxMemory: 0, mode: 0, priority: 0, allowMultiple: false, autoStop: false, reloadOnChange: false,
+  healthCheck: '', logDirectory: '', logFilePattern: '*.log', remark: '',
 });
 const formError = ref('');
 
@@ -39,7 +41,9 @@ watch(
     Object.assign(form, {
       name: '', category: '', enable: false, packageName: '', autoPublish: false, multiVersion: false,
       repository: '', repoUserName: '', repoPassword: '', branch: '', projectPath: '', buildArgs: '',
-      packageFilters: '', logDirectory: '', logFilePattern: '*.log', remark: '',
+      packageFilters: '', fileName: '', arguments: '', workingDirectory: '', userName: '', environments: '',
+      maxMemory: 0, mode: 0, priority: 0, allowMultiple: false, autoStop: false, reloadOnChange: false,
+      healthCheck: '', logDirectory: '', logFilePattern: '*.log', remark: '',
     }, init ?? {});
   },
   { immediate: true },
@@ -123,7 +127,7 @@ function onSubmit(): void {
       </div>
 
       <p class="m-0 border-t border-[var(--el-border-color-light)] pt-[10px] text-[12px] font-medium text-[var(--el-text-color-secondary)]">
-        仓库（编译节点拉取源代码用；密码留空=不修改）
+        仓库（编译节点拉取源代码用；用户名/密码留空=不修改）
       </p>
       <label class="flex flex-col gap-[4px]">
         <span class="text-[12px] text-[var(--el-text-color-secondary)]">仓库地址</span>
@@ -144,10 +148,11 @@ function onSubmit(): void {
           >
         </label>
         <label class="flex flex-col gap-[4px]">
-          <span class="text-[12px] text-[var(--el-text-color-secondary)]">仓库用户名</span>
+          <span class="text-[12px] text-[var(--el-text-color-secondary)]">仓库用户名（留空不修改）</span>
           <input
             v-model="form.repoUserName"
             :class="inputCls"
+            placeholder="留空=不修改"
             data-spec="deploy-form-repousername"
           >
         </label>
@@ -188,6 +193,138 @@ function onSubmit(): void {
             placeholder="*.dll;*.exe;*.json"
             data-spec="deploy-form-packagefilters"
           >
+        </label>
+      </div>
+
+      <p class="m-0 border-t border-[var(--el-border-color-light)] pt-[10px] text-[12px] font-medium text-[var(--el-text-color-secondary)]">
+        发布参数（部署节点未填时继承；执行用户留空=不修改）
+      </p>
+      <div class="grid grid-cols-2 gap-[10px]">
+        <label class="flex flex-col gap-[4px]">
+          <span class="text-[12px] text-[var(--el-text-color-secondary)]">启动文件（应用包内相对路径）</span>
+          <input
+            v-model="form.fileName"
+            :class="inputCls"
+            placeholder="如 app.exe 或 dotnet"
+            data-spec="deploy-form-filename"
+          >
+        </label>
+        <label class="flex flex-col gap-[4px]">
+          <span class="text-[12px] text-[var(--el-text-color-secondary)]">启动参数（命令行）</span>
+          <input
+            v-model="form.arguments"
+            :class="inputCls"
+            data-spec="deploy-form-arguments"
+          >
+        </label>
+      </div>
+      <div class="grid grid-cols-2 gap-[10px]">
+        <label class="flex flex-col gap-[4px]">
+          <span class="text-[12px] text-[var(--el-text-color-secondary)]">工作目录（相对节点数据目录）</span>
+          <input
+            v-model="form.workingDirectory"
+            :class="inputCls"
+            data-spec="deploy-form-workdir"
+          >
+        </label>
+        <label class="flex flex-col gap-[4px]">
+          <span class="text-[12px] text-[var(--el-text-color-secondary)]">执行用户（留空不修改）</span>
+          <input
+            v-model="form.userName"
+            :class="inputCls"
+            placeholder="留空=不修改"
+            data-spec="deploy-form-username"
+          >
+        </label>
+      </div>
+      <label class="flex flex-col gap-[4px]">
+        <span class="text-[12px] text-[var(--el-text-color-secondary)]">环境变量（name=value，分号分割）</span>
+        <input
+          v-model="form.environments"
+          :class="inputCls"
+          placeholder="ASPNETCORE_ENVIRONMENT=Production"
+          data-spec="deploy-form-environments"
+        >
+      </label>
+      <div class="grid grid-cols-2 gap-[10px]">
+        <label class="flex flex-col gap-[4px]">
+          <span class="text-[12px] text-[var(--el-text-color-secondary)]">部署模式</span>
+          <select
+            v-model.number="form.mode"
+            :class="inputCls"
+            data-spec="deploy-form-mode"
+          >
+            <option
+              v-for="o in DEPLOY_MODE_OPTIONS"
+              :key="o.value"
+              :value="o.value"
+            >
+              {{ o.label }}
+            </option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-[4px]">
+          <span class="text-[12px] text-[var(--el-text-color-secondary)]">进程优先级</span>
+          <select
+            v-model.number="form.priority"
+            :class="inputCls"
+            data-spec="deploy-form-priority"
+          >
+            <option
+              v-for="o in DEPLOY_PRIORITY_OPTIONS"
+              :key="o.value"
+              :value="o.value"
+            >
+              {{ o.label }}
+            </option>
+          </select>
+        </label>
+      </div>
+      <div class="grid grid-cols-2 gap-[10px]">
+        <label class="flex flex-col gap-[4px]">
+          <span class="text-[12px] text-[var(--el-text-color-secondary)]">最大内存（M，0=不限制）</span>
+          <input
+            v-model.number="form.maxMemory"
+            type="number"
+            min="0"
+            :class="inputCls"
+            data-spec="deploy-form-maxmemory"
+          >
+        </label>
+        <label class="flex flex-col gap-[4px]">
+          <span class="text-[12px] text-[var(--el-text-color-secondary)]">健康检查地址</span>
+          <input
+            v-model="form.healthCheck"
+            :class="inputCls"
+            placeholder="如 http://localhost:8080/health"
+            data-spec="deploy-form-healthcheck"
+          >
+        </label>
+      </div>
+      <div class="flex flex-wrap gap-[16px] text-[12.5px] text-[var(--el-text-color-primary)]">
+        <label class="flex items-center gap-[6px]">
+          <input
+            v-model="form.allowMultiple"
+            type="checkbox"
+            data-spec="deploy-form-allowmultiple"
+          >
+          允许多实例
+        </label>
+        <label class="flex items-center gap-[6px]">
+          <input
+            v-model="form.autoStop"
+            type="checkbox"
+            data-spec="deploy-form-autostop"
+          >
+          自动停止（无访问时）
+        </label>
+        <label class="flex items-center gap-[6px]">
+          <input
+            v-model="form.reloadOnChange"
+            type="checkbox"
+            data-spec="deploy-form-reloadonchange"
+          >
+          检测变动（配置变更自动重载）
         </label>
       </div>
 

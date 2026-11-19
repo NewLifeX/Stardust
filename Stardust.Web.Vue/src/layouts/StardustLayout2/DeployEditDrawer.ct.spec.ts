@@ -30,6 +30,30 @@ test('DeployEditDrawer 默认：初值回填，密码框为空且占位提示「
   await expect(page.locator('[data-spec="deploy-form-packagefilters"]')).toHaveValue('*.dll;*.exe');
 });
 
+// 发布参数区：部署节点未填时继承的默认值，编辑抽屉必须可改（用户 2026-11-18 反馈「只有编译参数，没有发布参数」）
+test('DeployEditDrawer 发布参数：回显初值，下拉/复选/留空不修改语义', async ({ page }) => {
+  await openStory(page, 'DeployEditDrawer/Default');
+  await expect(page.locator('[data-spec="deploy-form-filename"]')).toHaveValue('dotnet');
+  await expect(page.locator('[data-spec="deploy-form-arguments"]')).toHaveValue('Ioc.Api.dll --urls=http://0.0.0.0:8080');
+  await expect(page.locator('[data-spec="deploy-form-workdir"]')).toHaveValue('apps/ioc');
+  // 执行用户后端脱敏不回显：空值 + 占位「留空=不修改」
+  const user = page.locator('[data-spec="deploy-form-username"]');
+  await expect(user).toHaveValue('');
+  await expect(user).toHaveAttribute('placeholder', '留空=不修改');
+  await expect(page.locator('[data-spec="deploy-form-environments"]')).toHaveValue('ASPNETCORE_ENVIRONMENT=Production');
+  // 部署模式/优先级下拉回显数字值（标准模式=10 / 正常=0）
+  await expect(page.locator('[data-spec="deploy-form-mode"]')).toHaveValue('10');
+  await expect(page.locator('[data-spec="deploy-form-priority"]')).toHaveValue('0');
+  await expect(page.locator('[data-spec="deploy-form-maxmemory"]')).toHaveValue('512');
+  await expect(page.locator('[data-spec="deploy-form-healthcheck"]')).toHaveValue('http://localhost:8080/health');
+  await expect(page.locator('[data-spec="deploy-form-allowmultiple"]')).not.toBeChecked();
+  await expect(page.locator('[data-spec="deploy-form-autostop"]')).toBeChecked();
+  await expect(page.locator('[data-spec="deploy-form-reloadonchange"]')).toBeChecked();
+  // 仓库用户名同「留空不修改」语义
+  const repoUser = page.locator('[data-spec="deploy-form-repousername"]');
+  await expect(repoUser).toHaveAttribute('placeholder', '留空=不修改');
+});
+
 // 表单校验在视线内：清空名称提交 → 错误提示，不发请求
 test('DeployEditDrawer 名称必填：清空后提交显示错误', async ({ page }) => {
   await openStory(page, 'DeployEditDrawer/Default');
