@@ -65,6 +65,12 @@ jobs:
       uses: actions/setup-dotnet@v6
       with:
         dotnet-version: 10.x
+    # .NET Android 只支持 JDK 17/21，ubuntu-latest 默认已升到 JDK 25，构建报 XA0030
+    - name: Setup JDK 21
+      uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: '21'
     - name: Install Android workload
       run: dotnet workload install android
 
@@ -96,7 +102,9 @@ jobs:
         path: Bin/Agent/mobile/android/artifacts/**
 
   ios:
-    runs-on: xcode-27
+    # .NET 10 for iOS（iOS SDK 26.0）只配套 Xcode 26.x；xcode-27 镜像已升到 Xcode 27.1，
+    # 构建直接报「requires Xcode 26.0」。固定 macos-26 镜像并显式选用 Xcode 26.0.1
+    runs-on: macos-26
 
     steps:
     - uses: actions/checkout@v7
@@ -104,6 +112,14 @@ jobs:
       uses: actions/setup-dotnet@v6
       with:
         dotnet-version: 10.x
+    - name: Select Xcode 26.0
+      run: |
+        if [ -d /Applications/Xcode_26.0.1.app ]; then
+          sudo xcode-select -s /Applications/Xcode_26.0.1.app
+        elif [ -d /Applications/Xcode_26.0.app ]; then
+          sudo xcode-select -s /Applications/Xcode_26.0.app
+        fi
+        xcodebuild -version
     - name: Install iOS workload
       run: dotnet workload install ios
 
