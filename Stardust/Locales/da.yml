@@ -122,7 +122,6 @@
 "Background network quality measurement failed: {0}": "Måling af netværkskvalitet i baggrunden mislykkedes: {0}"
 "Failed to get MainModule": "Kunne ikke hente MainModule"
 "Path mismatch": "Stien matcher ikke"
-"No dll/jar in the command line": "Ingen dll/jar i kommandolinjen"
 "Failed to get logs: {0}": "Kunne ikke hente logfiler: {0}"
 "Log file not found: {0}": "Logfilen blev ikke fundet: {0}"
 "Deleting {0}/{1}": "Sletter {0}/{1}"

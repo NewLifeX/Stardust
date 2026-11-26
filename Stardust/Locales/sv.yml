@@ -122,7 +122,6 @@
 "Background network quality measurement failed: {0}": "Mätning av nätverkskvaliteten i bakgrunden misslyckades: {0}"
 "Failed to get MainModule": "Det gick inte att hämta MainModule"
 "Path mismatch": "Sökvägen matchar inte"
-"No dll/jar in the command line": "Ingen dll/jar i kommandoraden"
 "Failed to get logs: {0}": "Det gick inte att hämta loggar: {0}"
 "Log file not found: {0}": "Loggfilen hittades inte: {0}"
 "Deleting {0}/{1}": "Tar bort {0}/{1}"

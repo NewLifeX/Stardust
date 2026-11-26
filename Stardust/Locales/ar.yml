@@ -122,7 +122,6 @@
 "Background network quality measurement failed: {0}": "فشل قياس جودة الشبكة في الخلفية: {0}"
 "Failed to get MainModule": "فشل الحصول على MainModule"
 "Path mismatch": "عدم تطابق المسار"
-"No dll/jar in the command line": "لا يوجد dll/jar في سطر الأوامر"
 "Failed to get logs: {0}": "فشل الحصول على السجلات: {0}"
 "Log file not found: {0}": "ملف السجل غير موجود: {0}"
 "Deleting {0}/{1}": "جارٍ حذف {0}/{1}"

@@ -122,7 +122,6 @@
 "Background network quality measurement failed: {0}": "Misurazione della qualità di rete in background non riuscita: {0}"
 "Failed to get MainModule": "Impossibile ottenere MainModule"
 "Path mismatch": "Percorso non corrispondente"
-"No dll/jar in the command line": "Nessun dll/jar nella riga di comando"
 "Failed to get logs: {0}": "Impossibile ottenere i log: {0}"
 "Log file not found: {0}": "File di log non trovato: {0}"
 "Deleting {0}/{1}": "Eliminazione di {0}/{1}"

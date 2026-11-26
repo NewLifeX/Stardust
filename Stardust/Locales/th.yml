@@ -122,7 +122,6 @@
 "Background network quality measurement failed: {0}": "วัดคุณภาพเครือข่ายเบื้องหลังล้มเหลว: {0}"
 "Failed to get MainModule": "รับ MainModule ไม่สำเร็จ"
 "Path mismatch": "พาธไม่ตรงกัน"
-"No dll/jar in the command line": "ไม่มี dll/jar ในบรรทัดคำสั่ง"
 "Failed to get logs: {0}": "รับบันทึกไม่สำเร็จ: {0}"
 "Log file not found: {0}": "ไม่พบไฟล์บันทึก: {0}"
 "Deleting {0}/{1}": "กำลังลบ {0}/{1}"

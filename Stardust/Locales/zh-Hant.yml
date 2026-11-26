@@ -122,7 +122,6 @@
 "Background network quality measurement failed: {0}": "後臺網絡質量測量失敗：{0}"
 "Failed to get MainModule": "獲取MainModule異常"
 "Path mismatch": "路徑不匹配"
-"No dll/jar in the command line": "命令行中無dll/jar"
 "Failed to get logs: {0}": "取日誌失敗！{0}"
 "Log file not found: {0}": "日誌文件不存在！{0}"
 "Deleting {0}/{1}": "刪除 {0}/{1}"

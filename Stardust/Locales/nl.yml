@@ -122,7 +122,6 @@
 "Background network quality measurement failed: {0}": "Meting van netwerkkwaliteit op de achtergrond mislukt: {0}"
 "Failed to get MainModule": "Kan MainModule niet ophalen"
 "Path mismatch": "Pad komt niet overeen"
-"No dll/jar in the command line": "Geen dll/jar in de opdrachtregel"
 "Failed to get logs: {0}": "Kan logboeken niet ophalen: {0}"
 "Log file not found: {0}": "Logbestand niet gevonden: {0}"
 "Deleting {0}/{1}": "{0}/{1} verwijderen"

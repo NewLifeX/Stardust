@@ -122,7 +122,6 @@
 "Background network quality measurement failed: {0}": "Taustalla tehty verkon laadun mittaus epäonnistui: {0}"
 "Failed to get MainModule": "MainModulea ei voitu hakea"
 "Path mismatch": "Polku ei täsmää"
-"No dll/jar in the command line": "Komentorivillä ei ole dll/jar-tiedostoa"
 "Failed to get logs: {0}": "Lokeja ei voitu hakea: {0}"
 "Log file not found: {0}": "Lokitiedostoa ei löytynyt: {0}"
 "Deleting {0}/{1}": "Poistetaan {0}/{1}"

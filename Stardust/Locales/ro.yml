@@ -122,7 +122,6 @@
 "Background network quality measurement failed: {0}": "Măsurarea calității rețelei în fundal a eșuat: {0}"
 "Failed to get MainModule": "Obținerea MainModule a eșuat"
 "Path mismatch": "Cale nepotrivită"
-"No dll/jar in the command line": "Nu există dll/jar în linia de comandă"
 "Failed to get logs: {0}": "Obținerea jurnalelor a eșuat: {0}"
 "Log file not found: {0}": "Fișierul jurnal nu a fost găsit: {0}"
 "Deleting {0}/{1}": "Se șterge {0}/{1}"

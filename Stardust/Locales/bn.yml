@@ -122,7 +122,6 @@
 "Background network quality measurement failed: {0}": "ব্যাকগ্রাউন্ড নেটওয়ার্ক গুণমান পরিমাপ ব্যর্থ: {0}"
 "Failed to get MainModule": "MainModule পেতে ব্যর্থ"
 "Path mismatch": "পাথ মেলেনি"
-"No dll/jar in the command line": "কমান্ড লাইনে কোনো dll/jar নেই"
 "Failed to get logs: {0}": "লগ পেতে ব্যর্থ: {0}"
 "Log file not found: {0}": "লগ ফাইল পাওয়া যায়নি: {0}"
 "Deleting {0}/{1}": "{0}/{1} মুছে ফেলা হচ্ছে"

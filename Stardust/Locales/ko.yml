@@ -122,7 +122,6 @@
 "Background network quality measurement failed: {0}": "백그라운드 네트워크 품질 측정에 실패했습니다: {0}"
 "Failed to get MainModule": "MainModule을 가져오지 못했습니다"
 "Path mismatch": "경로가 일치하지 않습니다"
-"No dll/jar in the command line": "명령줄에 dll/jar가 없습니다"
 "Failed to get logs: {0}": "로그를 가져오지 못했습니다: {0}"
 "Log file not found: {0}": "로그 파일을 찾을 수 없습니다: {0}"
 "Deleting {0}/{1}": "{0}/{1} 삭제 중"

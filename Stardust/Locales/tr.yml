@@ -122,7 +122,6 @@
 "Background network quality measurement failed: {0}": "Arka plan ağ kalitesi ölçümü başarısız: {0}"
 "Failed to get MainModule": "MainModule alınamadı"
 "Path mismatch": "Yol uyuşmuyor"
-"No dll/jar in the command line": "Komut satırında dll/jar yok"
 "Failed to get logs: {0}": "Günlükler alınamadı: {0}"
 "Log file not found: {0}": "Günlük dosyası bulunamadı: {0}"
 "Deleting {0}/{1}": "{0}/{1} siliniyor"

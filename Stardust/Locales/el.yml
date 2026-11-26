@@ -122,7 +122,6 @@
 "Background network quality measurement failed: {0}": "Η μέτρηση ποιότητας δικτύου στο παρασκήνιο απέτυχε: {0}"
 "Failed to get MainModule": "Αποτυχία λήψης MainModule"
 "Path mismatch": "Ασυμφωνία διαδρομής"
-"No dll/jar in the command line": "Δεν υπάρχει dll/jar στη γραμμή εντολών"
 "Failed to get logs: {0}": "Αποτυχία λήψης αρχείων καταγραφής: {0}"
 "Log file not found: {0}": "Το αρχείο καταγραφής δεν βρέθηκε: {0}"
 "Deleting {0}/{1}": "Διαγραφή {0}/{1}"

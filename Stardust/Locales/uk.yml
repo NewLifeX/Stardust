@@ -122,7 +122,6 @@
 "Background network quality measurement failed: {0}": "Помилка фонового вимірювання якості мережі: {0}"
 "Failed to get MainModule": "Не вдалося отримати MainModule"
 "Path mismatch": "Невідповідність шляхів"
-"No dll/jar in the command line": "У командному рядку немає dll/jar"
 "Failed to get logs: {0}": "Не вдалося отримати журнали: {0}"
 "Log file not found: {0}": "Файл журналу не знайдено: {0}"
 "Deleting {0}/{1}": "Видалення {0}/{1}"

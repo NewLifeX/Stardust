@@ -122,7 +122,6 @@
 "Background network quality measurement failed: {0}": "מדידת איכות הרשת ברקע נכשלה: {0}"
 "Failed to get MainModule": "קבלת MainModule נכשלה"
 "Path mismatch": "אי התאמה בנתיב"
-"No dll/jar in the command line": "אין dll/jar בשורת הפקודה"
 "Failed to get logs: {0}": "קבלת היומנים נכשלה: {0}"
 "Log file not found: {0}": "קובץ היומן לא נמצא: {0}"
 "Deleting {0}/{1}": "מוחק {0}/{1}"

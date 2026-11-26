@@ -122,7 +122,6 @@
 "Background network quality measurement failed: {0}": "Đo chất lượng mạng nền thất bại: {0}"
 "Failed to get MainModule": "Không lấy được MainModule"
 "Path mismatch": "Đường dẫn không khớp"
-"No dll/jar in the command line": "Không có dll/jar trong dòng lệnh"
 "Failed to get logs: {0}": "Không lấy được log: {0}"
 "Log file not found: {0}": "Không tìm thấy tệp log: {0}"
 "Deleting {0}/{1}": "Đang xóa {0}/{1}"

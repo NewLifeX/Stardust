@@ -122,7 +122,6 @@
 "Background network quality measurement failed: {0}": "Pengukuran kualiti rangkaian latar belakang gagal: {0}"
 "Failed to get MainModule": "Gagal mendapatkan MainModule"
 "Path mismatch": "Laluan tidak sepadan"
-"No dll/jar in the command line": "Tiada dll/jar dalam baris arahan"
 "Failed to get logs: {0}": "Gagal mendapatkan log: {0}"
 "Log file not found: {0}": "Fail log tidak ditemui: {0}"
 "Deleting {0}/{1}": "Menghapus {0}/{1}"

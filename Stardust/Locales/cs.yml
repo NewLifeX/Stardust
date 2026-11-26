@@ -122,7 +122,6 @@
 "Background network quality measurement failed: {0}": "Selhalo měření kvality sítě na pozadí: {0}"
 "Failed to get MainModule": "Nepodařilo se získat MainModule"
 "Path mismatch": "Nesoulad cest"
-"No dll/jar in the command line": "V příkazovém řádku není dll/jar"
 "Failed to get logs: {0}": "Nepodařilo se získat protokoly: {0}"
 "Log file not found: {0}": "Soubor protokolu nebyl nalezen: {0}"
 "Deleting {0}/{1}": "Mazání {0}/{1}"

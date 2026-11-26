@@ -122,7 +122,6 @@
 "Background network quality measurement failed: {0}": "Messung der Netzwerkqualität im Hintergrund fehlgeschlagen: {0}"
 "Failed to get MainModule": "MainModule konnte nicht abgerufen werden"
 "Path mismatch": "Pfad stimmt nicht überein"
-"No dll/jar in the command line": "Keine dll/jar in der Befehlszeile"
 "Failed to get logs: {0}": "Protokolle konnten nicht abgerufen werden: {0}"
 "Log file not found: {0}": "Protokolldatei nicht gefunden: {0}"
 "Deleting {0}/{1}": "{0}/{1} wird gelöscht"

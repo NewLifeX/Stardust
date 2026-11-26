@@ -122,7 +122,6 @@
 "Background network quality measurement failed: {0}": "سنجش کیفیت شبکه در پس‌زمینه ناموفق بود: {0}"
 "Failed to get MainModule": "دریافت MainModule ناموفق بود"
 "Path mismatch": "ناسازگاری مسیر"
-"No dll/jar in the command line": "هیچ dll/jar در خط فرمان نیست"
 "Failed to get logs: {0}": "دریافت لاگ‌ها ناموفق بود: {0}"
 "Log file not found: {0}": "فایل لاگ یافت نشد: {0}"
 "Deleting {0}/{1}": "حذف {0}/{1}"

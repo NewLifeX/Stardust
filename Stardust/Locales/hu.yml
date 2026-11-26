@@ -122,7 +122,6 @@
 "Background network quality measurement failed: {0}": "A háttérben futó hálózatminőség-mérés nem sikerült: {0}"
 "Failed to get MainModule": "Nem sikerült lekérni a MainModule-t"
 "Path mismatch": "Útvonal-eltérés"
-"No dll/jar in the command line": "Nincs dll/jar a parancssorban"
 "Failed to get logs: {0}": "Nem sikerült lekérni a naplókat: {0}"
 "Log file not found: {0}": "A naplófájl nem található: {0}"
 "Deleting {0}/{1}": "{0}/{1} törlése"
