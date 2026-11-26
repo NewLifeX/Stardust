@@ -165,7 +165,8 @@ public class ConfigSmokeTests
         {
             await WarmUpAsync();
 
-            var resp = await RawGetAsync("Config/GetAll?appId=" + AppName + "&secret=wrong-secret", auth: true);
+            // 断言中文明文，显式指定请求语言，避免 Linux CI 英文宿主区域性回退源文
+            var resp = await RawGetAsync("Config/GetAll?appId=" + AppName + "&secret=wrong-secret&lang=zh-CN", auth: true);
             var body = await BodyOf(resp);
 
             Assert.True(body.TryGetProperty("code", out var c) && c.GetInt32() == 403, "显式关闭+错密钥应 403 非法访问（HTTP=" + (Int32)resp.StatusCode + "，body=" + body + "）");
@@ -188,7 +189,8 @@ public class ConfigSmokeTests
         {
             await WarmUpAsync();
 
-            var resp = await RawGetAsync("Config/GetAll?appId=" + AppName + "&secret=" + AppSecret, auth: true);
+            // 断言中文明文，显式指定请求语言，避免 Linux CI 英文宿主区域性回退源文
+            var resp = await RawGetAsync("Config/GetAll?appId=" + AppName + "&secret=" + AppSecret + "&lang=zh-CN", auth: true);
             var body = await BodyOf(resp);
 
             Assert.True(body.TryGetProperty("code", out var c) && c.GetInt32() == 403, "禁用应用应 403（HTTP=" + (Int32)resp.StatusCode + "，body=" + body + "）");

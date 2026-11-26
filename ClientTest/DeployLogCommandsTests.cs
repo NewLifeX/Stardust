@@ -10,15 +10,19 @@ public class DeployLogCommandsTests
     [Fact]
     public void ResolveLogRoot_Absolute()
     {
-        var root = DeployLogCommands.ResolveLogRoot(@"D:\app\logs", @"D:\app");
-        Assert.Equal(Path.GetFullPath(@"D:\app\logs"), root);
+        // 用平台原生路径，避免 Linux CI 把 Windows 盘符路径当成相对路径
+        var workDir = Path.Combine(Path.GetTempPath(), "stardust-work");
+        var logDir = Path.Combine(Path.GetTempPath(), "stardust-logs");
+        var root = DeployLogCommands.ResolveLogRoot(logDir, workDir);
+        Assert.Equal(Path.GetFullPath(logDir), root);
     }
 
     [Fact]
     public void ResolveLogRoot_RelativeToWorkDir()
     {
-        var root = DeployLogCommands.ResolveLogRoot("logs", @"D:\app");
-        Assert.Equal(Path.GetFullPath(@"D:\app\logs"), root);
+        var workDir = Path.Combine(Path.GetTempPath(), "stardust-work");
+        var root = DeployLogCommands.ResolveLogRoot("logs", workDir);
+        Assert.Equal(Path.GetFullPath(Path.Combine(workDir, "logs")), root);
     }
 
     [Fact]

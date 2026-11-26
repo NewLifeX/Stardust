@@ -20,7 +20,8 @@ public class NodeWakeTests
 
     private async Task<ApiResponse<JsonElement>> WakeAndReadAsync(Int32 id, Boolean auth = true)
     {
-        var resp = await _api.GetAsync($"Nodes/Node/WakeUp?id={id}", auth);
+        // 断言中文明文，必须显式指定请求语言：Linux CI 的宿主区域性为英文，不指定会回退英文源文
+        var resp = await _api.GetAsync($"Nodes/Node/WakeUp?id={id}&lang=zh-CN", auth);
         var raw = await resp.Content.ReadAsStringAsync();
 
         Assert.True(resp.IsSuccessStatusCode, $"WakeUp 应答非 2xx：{(Int32)resp.StatusCode} {raw}");
@@ -103,7 +104,7 @@ public class NodeWakeTests
         node.Insert();
         try
         {
-            var resp = await _api.GetAsync($"Nodes/Node/WakeUpBatch?keys={node.ID}", auth: true);
+            var resp = await _api.GetAsync($"Nodes/Node/WakeUpBatch?keys={node.ID}&lang=zh-CN", auth: true);
             var raw = await resp.Content.ReadAsStringAsync();
             Assert.True(resp.IsSuccessStatusCode, $"WakeUpBatch 应答非 2xx：{(Int32)resp.StatusCode} {raw}");
 

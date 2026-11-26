@@ -33,6 +33,15 @@ public class HostStabilityGuardTests
         // （Microsoft.Extensions.Logging.EventLog.EventLogLoggerProvider），配置别名 "EventLog"
         // 只出现在 appsettings 配置式规则里，两者勿混。
         var options = app.Services.GetRequiredService<IOptions<LoggerFilterOptions>>().Value;
+
+        // EventLogLoggerProvider 为 Windows 专属，HostStabilityGuard 按 CA1416 守卫只在 Windows 注册代码级过滤。
+        // 非 Windows 没有事件日志写路径，改为断言确实没有注册，防止守卫被误删
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.DoesNotContain(options.Rules, r => r.ProviderName == "Microsoft.Extensions.Logging.EventLog.EventLogLoggerProvider");
+            return;
+        }
+
         Assert.Contains(options.Rules, r => r.ProviderName == "Microsoft.Extensions.Logging.EventLog.EventLogLoggerProvider" && r.LogLevel == LogLevel.None);
     }
 
