@@ -78,9 +78,12 @@ dotnet publish StarAgent/StarAgent.csproj -c Release -f net10.0 -r linux-arm64 `
 # or use the publish script (cross-compile args + two size profiles)
 pwsh Tools/Scripts/publish-aot.ps1 -Rid linux-arm64 -Compiler clang -ObjCopy aarch64-linux-gnu-objcopy
 pwsh Tools/Scripts/publish-aot.ps1 -Rid win-x64 -Slim      # smaller: zh/en word tables only, no stack line numbers
+
+# release packaging: AOT for win-x64/linux-x64/linux-arm64, framework-dependent any for the rest
+pwsh Tools/pack-agent.ps1
 ```
 
-Measured on PC / A2 / A4 / A6: 16.4 / 19.0 / 19.0 / 17.3 MB single file (Slim 12.9 / 15.4 / 15.4 / 13.5 MB), RSS 31–45 MB (JIT build 73–95 MB), startup 0.14–1 s. See [NODE-StarAgent-AOT适配](https://github.com/NewLifeX/Stardust/blob/master/Doc/NODE-StarAgent-AOT适配.md).
+Measured on PC / A2: 16.1 / 18.5 MB single file (Slim 14.8 / 18.0 MB), first heartbeat RSS 64 / 42 MB (JIT 115 / 121 MB), first heartbeat 4.6 / 3.5 s. See [NODE-StarAgent-多语言性能对比](https://github.com/NewLifeX/Stardust/blob/master/Doc/NODE-StarAgent-多语言性能对比.md) and [NODE-StarAgent发布计划](https://github.com/NewLifeX/Stardust/blob/master/Doc/NODE-StarAgent发布计划.md).
 
 #### Other platforms
 
@@ -487,6 +490,9 @@ NewLife is a layered ecosystem of independently versioned open-source projects. 
 | Document | Description |
 |------|------|
 | [NODE-9-Command Dispatch](https://github.com/NewLifeX/Stardust/blob/master/Doc/NODE-9-指令下发.md) | NODE-9 command dispatch flow (WebSocket dual channel) |
+| [NODE-31-Multi-Language Startup Benchmark](https://github.com/NewLifeX/Stardust/blob/master/Doc/NODE-StarAgent-多语言性能对比.md) | .NET JIT/R2R/AOT vs Go/Rust/C++ startup, first heartbeat, CPU, RSS and package size across 5 machines |
+| [NODE-32-StarAgent Release Plan](https://github.com/NewLifeX/Stardust/blob/master/Doc/NODE-StarAgent发布计划.md) | AOT for win-x64/linux-x64/linux-arm64, any for other targets, and any↔AOT upgrade rules |
+| [StarServer/StarWeb/StarAgent Publish Evaluation](https://github.com/NewLifeX/Stardust/blob/master/Doc/服务端发布方式评估.md) | JIT vs R2R vs composite R2R vs AOT, steady CPU/memory and NGEN limitations |
 | [StarAgent.Native Protocol Specification](https://github.com/NewLifeX/Stardust/blob/master/StarAgent.Native/spec/protocol.md) | Go/Rust/C++ native agent protocol, schema, and conformance tests |
 | [APM-3-Trace Statistics](https://github.com/NewLifeX/Stardust/blob/master/Doc/APM-3-链路追踪统计.md) | APM-3 trace statistics performance bottlenecks and optimization |
 | [NODE-15-StarAgent Remote Deployment](https://github.com/NewLifeX/Stardust/blob/master/Doc/NODE-15-StarAgent远程部署.md) | NODE-15 remote deployment solution |
@@ -494,8 +500,8 @@ NewLife is a layered ecosystem of independently versioned open-source projects. 
 | [NODE-14-Firewall Management](https://github.com/NewLifeX/Stardust/blob/master/Doc/NODE-14-防火墙管理.md) | NODE-14 firewall port management |
 | [PUB-21-Distributed File Storage](https://github.com/NewLifeX/Stardust/blob/master/Doc/PUB-21-分布式文件存储.md) | File storage design |
 | [PUB-23-Pipeline Deployment Flow](https://github.com/NewLifeX/Stardust/blob/master/Doc/PUB-23-流水线部署流程.md) | Pipeline build → upload → deployment flow |
-| [PUB-19-Application Package Specification](https://github.com/NewLifeX/Stardust/blob/master/Doc/PUB-19-应用包规范.md) | Application package format and specification |
-| [PUB-25-Application Package Management](https://github.com/NewLifeX/Stardust/blob/master/Doc/PUB-25-应用包管理.md) | Enterprise-internal packages: upload zip + star.json, nodes pull/install/run with the star CLI |
+| [PUB-19-Application Package Specification](https://github.com/NewLifeX/Stardust/blob/master/Doc/PUB-19-应用包规范.md) | Single-app package format with optional star.json |
+| [PUB-25-Application Package Management](https://github.com/NewLifeX/Stardust/blob/master/Doc/PUB-25-应用包管理.md) | Enterprise-internal packages reusing AppDeploy/AppDeployVersion; nodes pull/install/run with the star CLI |
 | [SVR-8-Remote Command Execution Security](https://github.com/NewLifeX/Stardust/blob/master/Doc/SVR-8-远程命令执行安全.md) | Security solution |
 | [PUB-20-Deployment Agent](https://github.com/NewLifeX/Stardust/blob/master/Doc/PUB-20-部署代理.md) | Deployment agent usage guide |
 | [GW-8-Gateway User Guide](https://github.com/NewLifeX/Stardust/blob/master/Doc/GW-8-网关使用指南.md) | Gateway usage guide |
