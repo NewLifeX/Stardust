@@ -197,4 +197,16 @@ public partial class NodeCommand : Entity<NodeCommand>
         };
     }
     #endregion
+
+    #region 扩展查询
+    /// <summary>删除节点的全部命令</summary>
+    /// <param name="nodeId">节点</param>
+    /// <returns>受影响行数</returns>
+    public static Int32 DeleteByNodeID(Int32 nodeId)
+    {
+        if (nodeId <= 0) return 0;
+
+        return Delete(_.NodeID == nodeId);
+    }
+    #endregion
 }

@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Hosting;
 using NewLife;
@@ -97,7 +97,7 @@ public class NodeServiceCheckDotNetTests
     /// <summary>确保安装包表存在启用的 10.0.12-aspnet（Linux/Arm64）安装包，返回是否为本测试新建。</summary>
     private static (DotNetPackage package, Boolean created) EnsureEnabledPackage()
     {
-        var pkg = DotNetPackage.FindAll(DotNetPackage._.Kind == "aspnet" & DotNetPackage._.Version == "10.0.12")
+        var pkg = DotNetPackage.FindAllByKindAndVersion("aspnet", "10.0.12")
             .FirstOrDefault(e => e.Enable && e.OSKind == OSKind.Linux && e.Architecture == CpuArch.Arm64);
         if (pkg != null) return (pkg, false);
 
@@ -117,19 +117,19 @@ public class NodeServiceCheckDotNetTests
     }
 
     private static List<NodeCommand> FindInstallCommands(Int32 nodeId) =>
-        NodeCommand.FindAll(NodeCommand._.NodeID == nodeId)
+        NodeCommand.FindAllByNodeID(nodeId)
             .Where(e => e.Command == "framework/install").ToList();
 
     private static List<NodeHistory> FindPushHistories(Int32 nodeId) =>
-        NodeHistory.FindAll(NodeHistory._.NodeID == nodeId)
+        NodeHistory.FindAllByNodeID(nodeId)
             .Where(e => e.Action == HistoryAction.PushDotNet).ToList();
 
     private static void CleanupNode(Int32 nodeId)
     {
         if (nodeId <= 0) return;
-        foreach (var e in NodeCommand.FindAll(NodeCommand._.NodeID == nodeId)) e.Delete();
+        foreach (var e in NodeCommand.FindAllByNodeID(nodeId)) e.Delete();
         // 节点历史属于只写日志型数据，禁止删除，保留审计记录
-        foreach (var e in Node.FindAll(Node._.ID == nodeId)) e.Delete();
+        Node.FindByID(nodeId)?.Delete();
     }
     #endregion
 
@@ -149,7 +149,7 @@ public class NodeServiceCheckDotNetTests
         try
         {
             // 清理上次异常退出可能遗留的同名策略
-            foreach (var item in NodeVersion.FindAll(NodeVersion._.Version == ver)) item.Delete();
+            foreach (var item in NodeVersion.FindAllByVersion(ver)) item.Delete();
 
             record = new NodeVersion
             {
@@ -203,7 +203,7 @@ public class NodeServiceCheckDotNetTests
 
         try
         {
-            foreach (var item in NodeVersion.FindAll(NodeVersion._.Version == ver)) item.Delete();
+            foreach (var item in NodeVersion.FindAllByVersion(ver)) item.Delete();
 
             record = new NodeVersion
             {
@@ -284,7 +284,7 @@ public class NodeServiceCheckDotNetTests
 
         try
         {
-            foreach (var item in NodeVersion.FindAll(NodeVersion._.Version == ver)) item.Delete();
+            foreach (var item in NodeVersion.FindAllByVersion(ver)) item.Delete();
 
             record = new NodeVersion
             {

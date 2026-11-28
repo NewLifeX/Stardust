@@ -162,4 +162,24 @@ public partial class AppPipeline : Entity<AppPipeline>
         return Find(_.Token == token);
     }
     #endregion
+
+    #region 高级查询
+    /// <summary>高级查询</summary>
+    /// <param name="deployId">部署</param>
+    /// <param name="enable">启用</param>
+    /// <param name="start">更新时间开始</param>
+    /// <param name="end">更新时间结束</param>
+    /// <param name="page">分页参数</param>
+    /// <returns>实体列表</returns>
+    public static IList<AppPipeline> Search(Int32 deployId, Boolean? enable, DateTime start, DateTime end, PageParameter page)
+    {
+        var exp = new WhereExpression();
+
+        if (deployId >= 0) exp &= _.DeployId == deployId;
+        if (enable != null) exp &= _.Enable == enable.Value;
+        exp &= _.UpdateTime.Between(start, end);
+
+        return FindAll(exp, page);
+    }
+    #endregion
 }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
@@ -103,7 +103,7 @@ public class DeployUploadSecurityTests : StarTestBase
         finally
         {
             foreach (var v in AppDeployVersion.FindAllByDeployId(app.Id)) v.Delete();
-            foreach (var b in AppBuildNode.FindAll(AppBuildNode._.DeployId == app.Id)) b.Delete();
+            foreach (var b in AppBuildNode.FindAllByDeployId(app.Id)) b.Delete();
             app.Delete();
         }
     }

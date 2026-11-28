@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using NewLife;
 using NewLife.Data;
 using Stardust.Data;
@@ -90,7 +90,7 @@ public class DashboardService
         var (onlineNodes, nodeMap) = LoadOnlineNodes(scope);
 
         model.TotalApps = apps.Count;
-        model.TotalNodes = (Int32)projects.Sum(e => Node.FindCount(Node._.ProjectId == e.Id & Node._.Enable == true));
+        model.TotalNodes = (Int32)projects.Sum(e => Node.CountEnabledByProjectId(e.Id));
 
         // 今日统计。优先分钟统计（当天实时），无数据时回落昨日天统计
         var today = LoadAppAggregate(appIds, DateTime.Today, now, now.AddDays(-1));
@@ -205,7 +205,7 @@ public class DashboardService
             var prjApps = apps.Where(e => e.ProjectId == project.Id).ToList();
             var prjAppIds = prjApps.Select(e => e.Id).ToHashSet();
             var prjOnline = onlineAppIds.Count(e => prjAppIds.Contains(e));
-            var prjNodes = (Int32)Node.FindCount(Node._.ProjectId == project.Id & Node._.Enable == true);
+            var prjNodes = (Int32)Node.CountEnabledByProjectId(project.Id);
             var prjOnlineNodes = nodeMap.Values.Count(e => e.ProjectId == project.Id && onlineNodeIds.Contains(e.ID));
             Int64 pTotal = 0;
             Int64 pErrors = 0;
@@ -329,7 +329,7 @@ public class DashboardService
             Id = project.Id,
             Name = project.Name,
             Manager = project.ManagerName,
-            Members = ProjectUser.FindAll(ProjectUser._.ProjectId == projectId).Count(e => e.Enable),
+            Members = ProjectUser.FindAllByProjectId(projectId).Count(e => e.Enable),
             CreateTime = project.CreateTime,
             Enable = project.Enable,
             Remark = project.Remark,
@@ -346,7 +346,7 @@ public class DashboardService
         var today = LoadAppAggregate(appIds, DateTime.Today, now, now.AddDays(-1));
         var days = Math.Max((now - DateTime.Today).TotalSeconds, 60);
 
-        var totalNodes = (Int32)Node.FindCount(Node._.ProjectId == projectId & Node._.Enable == true);
+        var totalNodes = (Int32)Node.CountEnabledByProjectId(projectId);
         var total = today.Values.Sum(e => e.Total);
         var errors = today.Values.Sum(e => e.Errors);
         var cost = total > 0 ? (Int32)(today.Values.Sum(e => e.TotalCost) / total) : 0;
@@ -401,9 +401,9 @@ public class DashboardService
         model.Topology = BuildProjectDetailTopology(project, model.Apps, model.Nodes);
 
         // 最近部署
-        var deploys = AppDeploy.FindAll(AppDeploy._.ProjectId == projectId);
+        var deploys = AppDeploy.FindAllByProjectId(projectId);
         var deployIds = deploys.Select(e => e.Id).ToHashSet();
-        var histories = AppDeployHistory.FindAll(AppDeployHistory._.Id.Between(DateTime.Now.AddDays(-7), DateTime.Now, AppDeployHistory.Meta.Factory.Snow), AppDeployHistory._.Id.Desc(), null, 0, 50)
+        var histories = AppDeployHistory.FindTopByTime(DateTime.Now.AddDays(-7), DateTime.Now, 50)
             .Where(e => deployIds.Contains(e.DeployId))
             .Take(8);
         foreach (var item in histories)
@@ -496,7 +496,7 @@ public class DashboardService
 
         // 实例健康
         var nodeIds = online.Select(e => e.NodeId).Where(e => e > 0).Distinct().ToArray();
-        var nodes = nodeIds.Length > 0 ? Node.FindAll(Node._.ID.In(nodeIds)).ToDictionary(e => e.ID, e => e) : [];
+        var nodes = nodeIds.Length > 0 ? Node.FindAllByIds(nodeIds).ToDictionary(e => e.ID, e => e) : [];
         model.Instances = BuildInstanceHealth(appId, online, nodes);
         // 端点统计
         var endpoints = BuildEndpoints(appId, range == "7d" ? now.AddDays(-7) : now.AddHours(-24));
@@ -518,7 +518,7 @@ public class DashboardService
                 Healthy = item.Healthy,
             });
         }
-        var consumes = AppConsume.FindAll(AppConsume._.AppId == appId);
+        var consumes = AppConsume.FindAllByAppId(appId);
         foreach (var item in consumes)
         {
             model.Dependencies.Add(new DependencyItem
@@ -531,13 +531,13 @@ public class DashboardService
         }
 
         // 最近变更：只看发布与生命周期动作，过滤心跳、WebSocket、鉴权等运行日志；同一动作只留最新一条
-        var changes = AppHistory.FindAll(AppHistory._.AppId == appId, AppHistory._.Id.Desc(), null, 0, 60)
+        var changes = AppHistory.FindTopByAppId(appId, 60)
             .Where(e => HistoryAction.IsChange(e.Action))
             .GroupBy(e => e.Action ?? "")
             .Select(g => g.First())
             .Take(8)
             .ToList();
-        if (changes.Count == 0) changes = [.. AppHistory.FindAll(AppHistory._.AppId == appId, AppHistory._.Id.Desc(), null, 0, 8)];
+        if (changes.Count == 0) changes = [.. AppHistory.FindTopByAppId(appId, 8)];
         foreach (var item in changes)
         {
             model.Changes.Add(new ChangeItem
@@ -713,7 +713,7 @@ public class DashboardService
         }
 
         // 操作历史
-        foreach (var item in NodeHistory.FindAll(NodeHistory._.NodeID == nodeId, NodeHistory._.CreateTime.Desc(), null, 0, 10))
+        foreach (var item in NodeHistory.FindTopByNodeId(nodeId, 10))
         {
             model.History.Add(new HistoryItem
             {
@@ -806,7 +806,7 @@ public class DashboardService
         model.AvgCost = total > 0 ? (Int32)(today.Values.Sum(e => e.TotalCost) / total) : 0;
         model.AppsOnline = onlineApps;
         model.AppsTotal = apps.Count;
-        model.TodayDeploys = (Int32)AppDeployHistory.FindCount(AppDeployHistory._.CreateTime >= DateTime.Today);
+        model.TodayDeploys = (Int32)AppDeployHistory.CountToday();
         model.Trend = system.Trend;
         model.Projects = system.Projects;
         model.Events = system.Events;
@@ -859,13 +859,13 @@ public class DashboardService
 
     /// <summary>最近报警记录。主键为雪花Id（时间片），按主键倒序等价于按开始时间倒序，且无需排序全表</summary>
     /// <remarks>报警记录在触发时立即写入，Id 与 StartTime 同源；按 StartTime 排序无索引，数据量大时直接超时</remarks>
-    private IList<AlarmRecord> RecentAlarms => Cache("alarms", 10, () => AlarmRecord.FindAll(null, AlarmRecord._.Id.Desc(), null, 0, 200));
+    private IList<AlarmRecord> RecentAlarms => Cache("alarms", 10, () => AlarmRecord.FindAll(null, AlarmRecord.__.Id + " Desc", null, 0, 200));
 
     /// <summary>告警组到项目的映射。报警记录只带组编号，看板按项目过滤告警时需要</summary>
     private IDictionary<Int32, Int32> AlarmGroupProjects => Cache("alarmGroups", 10, () =>
     {
         var dic = new Dictionary<Int32, Int32>();
-        var selects = $"{AlarmGroup._.Id},{AlarmGroup._.ProjectId}";
+        var selects = $"{AlarmGroup.__.Id},{AlarmGroup.__.ProjectId}";
         foreach (var item in AlarmGroup.FindAll(null, null, selects))
         {
             dic[item.Id] = item.ProjectId;
@@ -879,7 +879,7 @@ public class DashboardService
     private IDictionary<String, Int32> NodeProjects => Cache("nodeProjects", 10, () =>
     {
         var dic = new Dictionary<String, Int32>(StringComparer.OrdinalIgnoreCase);
-        var selects = $"{Node._.ID},{Node._.Name},{Node._.ProjectId}";
+        var selects = $"{Node.__.ID},{Node.__.Name},{Node.__.ProjectId}";
         foreach (var item in Node.FindAll(null, null, selects))
         {
             if (!item.Name.IsNullOrEmpty()) dic[item.Name] = item.ProjectId;
@@ -908,7 +908,7 @@ public class DashboardService
     {
         var list = Cache("nodeOnline", 10, () => NodeOnline.FindAll());
         var ids = list.Select(e => e.NodeID).Where(e => e > 0).Distinct().ToArray();
-        var nodes = ids.Length > 0 ? Node.FindAll(Node._.ID.In(ids)) : [];
+        var nodes = ids.Length > 0 ? Node.FindAllByIds(ids) : [];
         var nodeMap = nodes.ToDictionary(e => e.ID, e => e);
 
         var online = list.Where(e => nodeMap.ContainsKey(e.NodeID))
@@ -1043,7 +1043,7 @@ public class DashboardService
             .OrderByDescending(e => e.Count)
             .ToList();
 
-        var meters = AppMeter.FindAll(AppMeter._.AppId == appId, AppMeter._.Id.Desc(), null, 0, 200)
+        var meters = AppMeter.FindTopByAppId(appId, 200)
             .Where(e => !e.ClientId.IsNullOrEmpty())
             .GroupBy(e => e.ClientId)
             .ToDictionary(g => g.Key, g => g.First());
@@ -1095,7 +1095,7 @@ public class DashboardService
     private static MeterModel BuildMeter(Int32 appId)
     {
         var model = new MeterModel();
-        var list = AppMeter.FindAll(AppMeter._.AppId == appId, AppMeter._.Id.Desc(), null, 0, 50);
+        var list = AppMeter.FindTopByAppId(appId, 50);
         if (list.Count == 0) return model;
 
         model.SampleTime = list[0].Time;
@@ -1131,7 +1131,7 @@ public class DashboardService
             buckets = 144;
         }
 
-        var rows = NodeData.FindAll(NodeData._.NodeID == node.ID & NodeData._.CreateTime.Between(start, now), NodeData._.Id.Asc(), null, 0, 0);
+        var rows = NodeData.FindAllByNodeIdAndTime(node.ID, start, now);
         if (rows.Count == 0) return model;
 
         // 超过目标点数时按时间等分采样，取每个桶的平均值
@@ -1457,7 +1457,7 @@ public class DashboardService
             });
         }
 
-        foreach (var item in AppHistory.FindAll(AppHistory._.Id.Between(DateTime.Now.AddDays(-1), DateTime.Now, AppHistory.Meta.Factory.Snow), AppHistory._.Id.Desc(), null, 0, 20))
+        foreach (var item in AppHistory.FindTopByTime(DateTime.Now.AddDays(-1), DateTime.Now, 20))
         {
             if (appIds.Length > 0 && !appIds.Contains(item.AppId)) continue;
             appMap.TryGetValue(item.AppId, out var appName);
@@ -1471,7 +1471,7 @@ public class DashboardService
             });
         }
 
-        foreach (var item in AppDeployHistory.FindAll(AppDeployHistory._.Id.Between(DateTime.Now.AddDays(-1), DateTime.Now, AppDeployHistory.Meta.Factory.Snow), AppDeployHistory._.Id.Desc(), null, 0, 20))
+        foreach (var item in AppDeployHistory.FindTopByTime(DateTime.Now.AddDays(-1), DateTime.Now, 20))
         {
             list.Add(new EventItem
             {
@@ -1485,7 +1485,7 @@ public class DashboardService
 
         if (nodeIds.Length > 0)
         {
-            foreach (var item in NodeHistory.FindAll(NodeHistory._.Id.Between(DateTime.Now.AddDays(-1), DateTime.Now, NodeHistory.Meta.Factory.Snow), NodeHistory._.Id.Desc(), null, 0, 20))
+            foreach (var item in NodeHistory.FindTopByTime(DateTime.Now.AddDays(-1), DateTime.Now, 20))
             {
                 if (!nodeIds.Contains(item.NodeID)) continue;
                 list.Add(new EventItem

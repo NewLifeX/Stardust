@@ -1,4 +1,4 @@
-using NewLife;
+﻿using NewLife;
 using NewLife.Cube;
 using NewLife.Cube.Charts;
 using NewLife.Web;
@@ -85,11 +85,11 @@ public class AppMinuteStatController : ProjectScopedReadOnlyEntityController<App
                 {
                     Height = 400,
                 };
-                chart.SetX(list2, _.StatTime);
+                chart.SetX(list2, __.StatTime);
                 chart.SetY(["调用次数", "错误数"], "value");
-                chart.AddLine(list2, _.Total, null, true);
+                chart.AddLine(list2, __.Total, null, true);
 
-                var line = chart.Add(list2, _.Errors);
+                var line = chart.Add(list2, __.Errors);
                 line.YAxisIndex = 1;
                 line["itemStyle"] = new { color = "rgba(255, 0, 0, 0.5)", };
 
@@ -102,16 +102,16 @@ public class AppMinuteStatController : ProjectScopedReadOnlyEntityController<App
                 {
                     Height = 400,
                 };
-                chart.SetX(list2, _.StatTime);
+                chart.SetX(list2, __.StatTime);
                 //chart.SetY("耗时");
                 chart.YAxis = [
                     new YAxis{ Name = "耗时（ms）", Type = "value" },
                     new YAxis{ Name = "最大耗时（ms）", Type = "value" }
                 ];
-                chart.AddLine(list2, _.Cost, null, true);
-                chart.Add(list2, _.MinCost);
+                chart.AddLine(list2, __.Cost, null, true);
+                chart.Add(list2, __.MinCost);
 
-                var line = chart.Add(list2, _.MaxCost);
+                var line = chart.Add(list2, __.MaxCost);
                 line.YAxisIndex = 1;
 
                 chart.SetTooltip();

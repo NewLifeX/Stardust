@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using NewLife;
@@ -122,8 +122,8 @@ public class AppOnlineController : RegistryEntityController<AppOnline>
             AppMeter meter = null;
             if (!item.Client.IsNullOrEmpty())
             {
-                var page = new PageParameter { Sort = AppMeter._.Id, Desc = true, PageSize = 1 };
-                meter = AppMeter.FindAll(AppMeter._.AppId == appId & AppMeter._.ClientId == item.Client, page).FirstOrDefault();
+                var page = new PageParameter { Sort = AppMeter.__.Id, Desc = true, PageSize = 1 };
+                meter = AppMeter.Search(appId, item.Client, page).FirstOrDefault();
             }
 
             // 可用内存来自节点在线信息（节点维度），节点无数据时为 null

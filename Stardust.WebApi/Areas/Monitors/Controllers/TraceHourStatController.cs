@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using NewLife;
 using NewLife.Cube;
 using NewLife.Web;
@@ -62,7 +62,7 @@ public class TraceHourStatController : WebReadOnlyEntityController<TraceHourStat
             // Day 粒度实体自带 Type 列走 SQL 过滤；Hour 实体无 Type 列，由 TraceItem.GetKind(Name)
             // 派生种类判定筛出 ItemId 集，交实体集合重载 In 过滤。
             // EqualIgnoreCase 对齐 Day 先例（跟踪每日统计.Biz.cs）。空集短路：无匹配埋点返回空列表，非退化全量。
-            var items = ProjectScopeRules.FilterVisible(appId >= 0 ? TraceItem.FindAll(TraceItem._.AppId == appId) : TraceItem.FindAll());
+            var items = ProjectScopeRules.FilterVisible(appId >= 0 ? TraceItem.FindAllByAppId(appId) : TraceItem.FindAll());
             var itemIds = items.Where(e => TraceItem.GetKind(e.Name).EqualIgnoreCase(type)).Select(e => e.Id).ToArray();
             if (itemIds.Length == 0) return Array.Empty<TraceHourStat>();
 

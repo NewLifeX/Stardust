@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Net;
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
@@ -99,7 +99,7 @@ public class RedisNodeController : WebEntityController<RedisNode>
         var page = new PageParameter { PageSize = 20 };
 
         // 默认排序
-        if (page.Sort.IsNullOrEmpty()) page.Sort = RedisNode._.Name;
+        if (page.Sort.IsNullOrEmpty()) page.Sort = RedisNode.__.Name;
 
         var list = RedisNode.Search(null, category, true, DateTime.MinValue, DateTime.MinValue, key, page);
 
@@ -176,7 +176,7 @@ public class RedisNodeController : WebEntityController<RedisNode>
         }
 
         // POST 保存前：掩码值恢复原值，防 Detail 裁剪/回显掩码经 PUT 全量展开造成静默清库
-        foreach (var name in new[] { nameof(RedisNode._.Password), nameof(RedisNode._.WebHook) })
+        foreach (var name in new[] { RedisNode.__.Password, RedisNode.__.WebHook })
         {
             if (!(entity as IEntity).Dirtys[name]) continue;
             if (entity[name] as String == "*****")

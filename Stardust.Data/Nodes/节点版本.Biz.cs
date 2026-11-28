@@ -418,4 +418,11 @@ public partial class NodeVersion : Entity<NodeVersion>
         return null;
     }
     #endregion
+
+    #region 扩展查询
+    /// <summary>根据版本查找</summary>
+    /// <param name="version">版本</param>
+    /// <returns>实体列表</returns>
+    public static IList<NodeVersion> FindAllByVersion(String version) => FindAll(_.Version == version);
+    #endregion
 }

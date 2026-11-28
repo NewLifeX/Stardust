@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Concurrent;
 using System.Reflection;
 using NewLife.Model;
@@ -351,7 +351,7 @@ public class TraceStatServiceTests
             patrol.Invoke(svc, null);
 
             // 收尾小时已由分钟统计重建并落盘
-            var hour = TraceHourStat.FindAll(TraceHourStat._.AppId == appId).FirstOrDefault();
+            var hour = TraceHourStat.FindAllByAppId(appId).FirstOrDefault();
             Assert.NotNull(hour);
             Assert.Equal(statTime, hour.StatTime);
             Assert.Equal(100L, hour.Total);
@@ -399,7 +399,7 @@ public class TraceStatServiceTests
             // 强制落盘批算队列，验证分钟统计实际产物
             svc.Flush();
 
-            var list = TraceMinuteStat.FindAll(TraceMinuteStat._.AppId == appId);
+            var list = TraceMinuteStat.FindAllByAppId(appId);
             Assert.DoesNotContain(list, e => e.ItemId == 0);
             Assert.Contains(list, e => e.ItemId == 881003);
         }
@@ -409,11 +409,11 @@ public class TraceStatServiceTests
             try { svc.Flush(); } catch { }
             try
             {
-                foreach (var e in TraceMinuteStat.FindAll(TraceMinuteStat._.AppId == appId)) e.Delete();
-                foreach (var e in AppMinuteStat.FindAll(AppMinuteStat._.AppId == appId)) e.Delete();
+                foreach (var e in TraceMinuteStat.FindAllByAppId(appId)) e.Delete();
+                foreach (var e in AppMinuteStat.FindAllByAppId(appId)) e.Delete();
             }
             catch { }
-            try { foreach (var e in TraceData.FindAll(TraceData._.AppId == appId)) e.Delete(); } catch { }
+            try { foreach (var e in TraceData.FindAllByAppId(appId)) e.Delete(); } catch { }
             try { tracer.Delete(); } catch { }
         }
     }
@@ -421,10 +421,10 @@ public class TraceStatServiceTests
     /// <summary>清理指定应用的统计测试数据，避免污染共享测试库</summary>
     private static void CleanupStats(Int32 appId)
     {
-        foreach (var e in TraceHourStat.FindAll(TraceHourStat._.AppId == appId)) e.Delete();
-        foreach (var e in TraceDayStat.FindAll(TraceDayStat._.AppId == appId)) e.Delete();
-        foreach (var e in TraceMinuteStat.FindAll(TraceMinuteStat._.AppId == appId)) e.Delete();
-        foreach (var e in AppMinuteStat.FindAll(AppMinuteStat._.AppId == appId)) e.Delete();
+        foreach (var e in TraceHourStat.FindAllByAppId(appId)) e.Delete();
+        foreach (var e in TraceDayStat.FindAllByAppId(appId)) e.Delete();
+        foreach (var e in TraceMinuteStat.FindAllByAppId(appId)) e.Delete();
+        foreach (var e in AppMinuteStat.FindAllByAppId(appId)) e.Delete();
     }
 
     /// <summary>流式链跳过 ItemId=0 的行：跟踪项未建立的上报不产 item-0 分钟统计（与分钟批算守卫同族）</summary>
@@ -462,7 +462,7 @@ public class TraceStatServiceTests
             // 强制落盘分钟队列，验证流式链实际产物
             svc.Flush();
 
-            var list = TraceMinuteStat.FindAll(TraceMinuteStat._.AppId == appId);
+            var list = TraceMinuteStat.FindAllByAppId(appId);
             Assert.DoesNotContain(list, e => e.ItemId == 0);
             Assert.Contains(list, e => e.ItemId == 881003);
         }
@@ -472,11 +472,11 @@ public class TraceStatServiceTests
             try { svc.Flush(); } catch { }
             try
             {
-                foreach (var e in TraceMinuteStat.FindAll(TraceMinuteStat._.AppId == appId)) e.Delete();
-                foreach (var e in AppMinuteStat.FindAll(AppMinuteStat._.AppId == appId)) e.Delete();
+                foreach (var e in TraceMinuteStat.FindAllByAppId(appId)) e.Delete();
+                foreach (var e in AppMinuteStat.FindAllByAppId(appId)) e.Delete();
             }
             catch { }
-            try { foreach (var e in TraceData.FindAll(TraceData._.AppId == appId)) e.Delete(); } catch { }
+            try { foreach (var e in TraceData.FindAllByAppId(appId)) e.Delete(); } catch { }
             try { tracer.Delete(); } catch { }
         }
     }

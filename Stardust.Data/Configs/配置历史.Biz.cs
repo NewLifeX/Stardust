@@ -124,4 +124,35 @@ public partial class ConfigHistory : Entity<ConfigHistory>
         return hi;
     }
     #endregion
+
+    #region 扩展查询
+    /// <summary>根据配置查找</summary>
+    /// <param name="configId">配置</param>
+    /// <returns>实体列表</returns>
+    public static IList<ConfigHistory> FindAllByConfigId(Int32 configId) => FindAll(_.ConfigId == configId);
+
+    /// <summary>根据配置、操作查找</summary>
+    /// <param name="configId">配置</param>
+    /// <param name="action">操作</param>
+    /// <returns>实体列表</returns>
+    public static IList<ConfigHistory> FindAllByConfigIdAndAction(Int32 configId, String action) => FindAll(_.ConfigId == configId & _.Action == action);
+
+    /// <summary>删除配置的全部历史</summary>
+    /// <param name="configId">配置</param>
+    /// <returns>受影响行数</returns>
+    public static Int32 DeleteByConfigId(Int32 configId)
+    {
+        if (configId <= 0) return 0;
+
+        return Delete(_.ConfigId == configId);
+    }
+    #endregion
+    #region 扩展查询
+    /// <summary>根据配置、操作查找指定时间之前的记录</summary>
+    /// <param name="configId">配置</param>
+    /// <param name="action">操作</param>
+    /// <param name="time">时间上限，不含</param>
+    /// <returns>实体列表</returns>
+    public static IList<ConfigHistory> FindAllByConfigIdAndActionBefore(Int32 configId, String action, DateTime time) => FindAll(_.ConfigId == configId & _.Action == action & _.CreateTime < time);
+    #endregion
 }

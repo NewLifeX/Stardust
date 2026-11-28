@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using NewLife;
 using NewLife.Cube;
 using NewLife.Data;
@@ -59,7 +59,7 @@ public class TraceDataController : WebReadOnlyEntityController<TraceData>
         }
 
         if (appId > 0 && p.PageSize == 20) p.PageSize = 100;
-        if (p.Sort.IsNullOrEmpty()) p.OrderBy = _.Id.Desc();
+        if (p.Sort.IsNullOrEmpty()) p.OrderBy = __.Id + " Desc";
 
         // 标记热门应用，缩短统计计算周期
         if (appId > 0) _hotApp.SetHotAppAsync(appId);

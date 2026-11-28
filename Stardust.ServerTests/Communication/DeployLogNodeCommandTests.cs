@@ -1,4 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using NewLife;
 using NewLife.Log;
 using NewLife.Remoting;
@@ -125,7 +125,7 @@ public class DeployLogNodeCommandTests
     private static void CleanupApp(App? app)
     {
         if (app == null) return;
-        AppOnline.Delete(AppOnline._.AppId == app.Id);
+        AppOnline.DeleteByAppId(app.Id);
         app.Delete();
     }
 }

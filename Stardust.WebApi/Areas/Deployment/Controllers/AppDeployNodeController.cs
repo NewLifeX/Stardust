@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
@@ -90,7 +90,7 @@ public class AppDeployNodeController : DeploymentEntityController<AppDeployNode>
         if (!post) return base.Valid(entity, type, post);
 
         // POST 保存前：掩码值恢复原值，防 Detail 掩码回显经 PUT 全量展开造成静默清库
-        if ((entity as IEntity).Dirtys[nameof(AppDeployNode._.UserName)])
+        if ((entity as IEntity).Dirtys[AppDeployNode.__.UserName])
         {
             if (entity.UserName == "*****")
             {
@@ -99,7 +99,7 @@ public class AppDeployNodeController : DeploymentEntityController<AppDeployNode>
                 if (old != null)
                 {
                     entity.UserName = old.UserName;
-                    (entity as IEntity).Dirtys[nameof(AppDeployNode._.UserName)] = false;
+                    (entity as IEntity).Dirtys[AppDeployNode.__.UserName] = false;
                 }
             }
             // 空串：保持空值，显式清空放行
@@ -178,7 +178,7 @@ public class AppDeployNodeController : DeploymentEntityController<AppDeployNode>
     [EntityAuthorize(PermissionFlags.Detail)]
     public async Task<ActionResult> LogFiles(Int32 id)
     {
-        var dn = AppDeployNode.Find(AppDeployNode._.Id == id);
+        var dn = ProjectScopeRules.FilterVisible(AppDeployNode.FindById(id));
         if (dn == null || dn.Node == null) return Json(500, $"[{id}]不存在");
 
         try
@@ -196,7 +196,7 @@ public class AppDeployNodeController : DeploymentEntityController<AppDeployNode>
     [EntityAuthorize(PermissionFlags.Detail)]
     public async Task<ActionResult> LogTail(Int32 id, String file, Int64 offset = 0, Int32 maxBytes = 262144)
     {
-        var dn = AppDeployNode.Find(AppDeployNode._.Id == id);
+        var dn = ProjectScopeRules.FilterVisible(AppDeployNode.FindById(id));
         if (dn == null || dn.Node == null) return Json(500, $"[{id}]不存在");
         if (file.IsNullOrEmpty()) return Json(500, "请指定日志文件名");
 

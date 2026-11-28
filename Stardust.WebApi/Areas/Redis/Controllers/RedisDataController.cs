@@ -1,4 +1,4 @@
-using NewLife;
+﻿using NewLife;
 using NewLife.Cube;
 using NewLife.Web;
 using Stardust.Data.Nodes;
@@ -36,7 +36,7 @@ public class RedisDataController : WebReadOnlyEntityController<RedisData>
             if (p.PageSize == 20 && redisId > 0) p.PageSize = 24 * 60;
         }
 
-        if (p.Sort.IsNullOrEmpty()) p.OrderBy = _.Id.Desc();
+        if (p.Sort.IsNullOrEmpty()) p.OrderBy = __.Id + " Desc";
 
         var list = RedisData.Search(redisId, start, end, p["Q"], p);
 

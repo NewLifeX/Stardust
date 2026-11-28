@@ -283,6 +283,16 @@ public partial class Node : Entity<Node>, IDeviceModel2, ILogProvider
 
         return FindAll(_.ProjectId == projectId);
     }
+
+    /// <summary>统计数据表指定项目下启用的节点数</summary>
+    /// <param name="projectId">项目</param>
+    /// <returns></returns>
+    public static Int64 CountEnabledByProjectId(Int32 projectId)
+    {
+        if (projectId <= 0) return 0;
+
+        return FindCount(_.ProjectId == projectId & _.Enable == true);
+    }
     #endregion
 
     #region 高级查询
@@ -441,6 +451,40 @@ public partial class Node : Entity<Node>, IDeviceModel2, ILogProvider
         exp &= _.Enable == true;
 
         return FindAll(exp + $" Group By {groupField}", null, selects, 0, 0);
+    }
+
+    /// <summary>构造节点活跃统计的聚合列。统计最近 1/7/30 天的活跃与新增数</summary>
+    /// <param name="date">统计日期</param>
+    /// <returns></returns>
+    public static ConcatExpression BuildStatSelects(DateTime date)
+    {
+        var t1 = date;
+        var t7 = date.AddDays(-7);
+        var t30 = date.AddDays(-30);
+
+        var selects = _.ID.Count();
+        selects &= _.LastActive.SumLarge($"'{t1:yyyy-MM-dd}'", "activeT1");
+        selects &= _.LastActive.SumLarge($"'{t7:yyyy-MM-dd}'", "activeT7");
+        selects &= _.LastActive.SumLarge($"'{t30:yyyy-MM-dd}'", "activeT30");
+        selects &= _.CreateTime.SumLarge($"'{t1:yyyy-MM-dd}'", "newT1");
+        selects &= _.CreateTime.SumLarge($"'{t7:yyyy-MM-dd}'", "newT7");
+        selects &= _.CreateTime.SumLarge($"'{t30:yyyy-MM-dd}'", "newT30");
+
+        return selects;
+    }
+
+    /// <summary>按指定字段分组统计节点活跃情况</summary>
+    /// <param name="start">活跃起始时间</param>
+    /// <param name="date">统计日期</param>
+    /// <param name="field">分组字段名</param>
+    /// <returns></returns>
+    public static IList<Node> StatGroup(DateTime start, DateTime date, String field)
+    {
+        var column = Meta.Table.FindByName(field);
+        if (column is null) return [];
+
+        var selects = BuildStatSelects(date);
+        return SearchGroup(start, selects & column, column);
     }
 
     internal static IDictionary<Int32, Int32> SearchGroupByCreateTime(DateTime start, DateTime end)
@@ -840,5 +884,12 @@ public partial class Node : Entity<Node>, IDeviceModel2, ILogProvider
 
         return online;
     }
+    #endregion
+
+    #region 扩展查询
+    /// <summary>获取指定字段的最大长度</summary>
+    /// <param name="name">字段名</param>
+    /// <returns></returns>
+    public static Int32 GetFieldLength(String name) => Meta.Table.FindByName(name)?.Length ?? 0;
     #endregion
 }

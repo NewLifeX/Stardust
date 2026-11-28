@@ -298,7 +298,7 @@ public class DeployController(NodeService nodeService, DeployService deployServi
         // 安全V-4：仅允许该发布集的编译/部署关联节点上传构建产物，防止任意已注册节点覆盖升级包（供应链投毒）
         var nodeId = node?.ID ?? 0;
         if (nodeId <= 0) throw new ApiException(ApiCode.Forbidden, L.T("Unable to identify the uploading node."));
-        var buildNodes = AppBuildNode.FindAll(AppBuildNode._.DeployId == app.Id);
+        var buildNodes = AppBuildNode.FindAllByDeployId(app.Id);
         var deployNodes = AppDeployNode.FindAllByDeployId(app.Id);
         if (!buildNodes.Any(e => e.Enable && e.NodeId == nodeId) && !deployNodes.Any(e => e.Enable && e.NodeId == nodeId))
             throw new ApiException(ApiCode.Forbidden, L.T("Node [{0}] is not a build/deploy node of deployment set [{1}]; uploading build artifacts is forbidden. Configure this node in the deployment set.", node?.Name, app.Name));

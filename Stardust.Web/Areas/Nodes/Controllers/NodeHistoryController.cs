@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using NewLife;
 using NewLife.Cube;
@@ -53,7 +53,7 @@ public class NodeHistoryController : NodesEntityController<NodeHistory>
         var start = p["dtStart"].ToDateTime();
         var end = p["dtEnd"].ToDateTime();
 
-        if (p.Sort.IsNullOrEmpty()) p.OrderBy = NodeHistory._.Id.Desc();
+        if (p.Sort.IsNullOrEmpty()) p.OrderBy = NodeHistory.__.Id + " Desc";
 
         // WebSocket 连接/断开数量大，默认不展示；指定 action 或 all=true 时查看
         var exclude = action.IsNullOrEmpty() && !p["all"].ToBoolean() ? HistoryAction.ConnectionActions : null;

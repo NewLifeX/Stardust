@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Stardust.Data.Deployment;
 using Stardust.Models;
 using Stardust.Web.Services;
@@ -69,11 +69,7 @@ public class AppPipelineRunController : ProjectScopedEntityController<AppPipelin
     {
         var pipelineId = p["pipelineId"].ToInt(-1);
         var status = p["status"].ToInt(-1);
-        return AppPipelineRun.FindAll(
-            (pipelineId < 0 ? null : AppPipelineRun._.PipelineId == pipelineId) &
-            (status < 0 ? null : AppPipelineRun._.Status == status) &
-            AppPipelineRun._.CreateTime.Between(p["dtStart"].ToDateTime(), p["dtEnd"].ToDateTime()),
-            p);
+        return AppPipelineRun.Search(pipelineId, status, p["dtStart"].ToDateTime(), p["dtEnd"].ToDateTime(), p);
     }
 
     /// <summary>详情页：实体已就绪后注入客户端轮询脚本</summary>

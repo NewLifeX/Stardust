@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
 using NewLife.Cube;
@@ -101,7 +101,7 @@ public class AppController : RegistryEntityController<App>
 
         // POST 保存前：掩码值恢复原值（双键守卫）；空值放行=允许显式清空
         var ent = entity as IEntity;
-        foreach (var name in new[] { nameof(App._.Secret), nameof(App._.WebHook) })
+        foreach (var name in new[] { App.__.Secret, App.__.WebHook })
         {
             if (ent.Dirtys[name] && (String?)entity[name] == "*****")
             {

@@ -1,4 +1,4 @@
-using NewLife;
+﻿using NewLife;
 using Stardust.Data;
 using Stardust.Data.Configs;
 using Stardust.Data.Deployment;
@@ -18,7 +18,7 @@ public static class McpGuard
         // 令牌绑定了用户时，校验该用户是否为项目成员（向后兼容：UserId==0 的老令牌跳过）
         if (ctx.UserId > 0)
         {
-            var isMember = ProjectUser.FindAll(ProjectUser._.UserId == ctx.UserId & ProjectUser._.ProjectId == ctx.ProjectId & ProjectUser._.Enable == true).Any();
+            var isMember = ProjectUser.FindAllByUserIdAndProjectId(ctx.UserId, ctx.ProjectId).Any(e => e.Enable);
             if (!isMember)
                 throw new McpException(-32003, $"用户 {ctx.UserId} 不是项目 {ctx.ProjectId} 的成员，无权访问。");
         }
@@ -43,8 +43,7 @@ public static class McpGuard
         if (appId > 0) return App(ctx, appId);
         NeedProject(ctx);
         if (appName.IsNullOrEmpty()) throw new McpException(-32602, "请传 app_id 或 app_name。");
-        var list = Stardust.Data.App.FindAll(Stardust.Data.App._.ProjectId == ctx.ProjectId & Stardust.Data.App._.Name == appName);
-        var app = list.FirstOrDefault() ?? Stardust.Data.App.FindAll(Stardust.Data.App._.ProjectId == ctx.ProjectId & Stardust.Data.App._.DisplayName == appName).FirstOrDefault();
+        var app = Stardust.Data.App.FindByProjectIdAndName(ctx.ProjectId, appName) ?? Stardust.Data.App.FindByProjectIdAndDisplayName(ctx.ProjectId, appName);
         if (app == null) throw new McpException(-32003, $"当前项目里没有名为 {appName} 的应用。");
         return app;
     }
@@ -82,7 +81,7 @@ public static class McpGuard
     public static AppDeploy DeployByApp(McpContext ctx, Int32 appId)
     {
         var app = App(ctx, appId);
-        var list = AppDeploy.FindAll(AppDeploy._.AppId == app.Id & AppDeploy._.ProjectId == ctx.ProjectId);
+        var list = AppDeploy.FindAllByAppIdAndProjectId(app.Id, ctx.ProjectId);
         var deploy = list.FirstOrDefault(e => e.Enable) ?? list.FirstOrDefault();
         if (deploy == null) throw new McpException(-32602, $"应用 {app.Name} 还没有部署集。");
         return deploy;

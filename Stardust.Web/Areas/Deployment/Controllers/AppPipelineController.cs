@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Stardust;
 using Stardust.Data.Deployment;
 using Stardust.Models;
@@ -76,11 +76,7 @@ public class AppPipelineController : ProjectScopedEntityController<AppPipeline>
     {
         var deployId = p["deployId"].ToInt(-1);
         var enable = p["enable"]?.ToBoolean();
-        return AppPipeline.FindAll(
-            (deployId < 0 ? null : AppPipeline._.DeployId == deployId) &
-            (enable == null ? null : AppPipeline._.Enable == enable.Value) &
-            AppPipeline._.UpdateTime.Between(p["dtStart"].ToDateTime(), p["dtEnd"].ToDateTime()),
-            p);
+        return AppPipeline.Search(deployId, enable, p["dtStart"].ToDateTime(), p["dtEnd"].ToDateTime(), p);
     }
 
     /// <summary>复制 webhook URL 到剪贴板</summary>

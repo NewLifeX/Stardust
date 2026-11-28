@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -32,7 +32,7 @@ public class NodeTests
     {
         // 多网卡机器上报的DNS地址列表很容易超过字段长度，登录保存时曾抛 ArgumentOutOfRangeException
         var dns = String.Join(",", Enumerable.Range(0, 20).Select(e => $"223.5.5.{e}"));
-        var len = Node._.Dns.Length;
+        var len = Node.GetFieldLength("Dns");
         Assert.True(len >= 200);
         Assert.True(dns.Length > len);
 
@@ -131,7 +131,7 @@ public class NodeTests
     {
         try
         {
-            NodeHistory.Delete(NodeHistory._.NodeID == node.ID);
+            NodeHistory.DeleteByNodeID(node.ID);
         }
         catch (XCode.Exceptions.XSqlException) { }
     }

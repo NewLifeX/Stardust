@@ -476,8 +476,20 @@ public partial class App : Entity<App>, IDeviceModel2, ILogProvider
         };
     }
     #endregion
-}
+    #region 扩展查询
+    /// <summary>根据项目、应用名查找</summary>
+    /// <param name="projectId">项目</param>
+    /// <param name="name">应用名</param>
+    /// <returns>实体对象</returns>
+    public static App FindByProjectIdAndName(Int32 projectId, String name) => Find(_.ProjectId == projectId & _.Name == name);
 
+    /// <summary>根据项目、显示名查找</summary>
+    /// <param name="projectId">项目</param>
+    /// <param name="displayName">显示名</param>
+    /// <returns>实体对象</returns>
+    public static App FindByProjectIdAndDisplayName(Int32 projectId, String displayName) => Find(_.ProjectId == projectId & _.DisplayName == displayName);
+    #endregion
+}
 /// <summary>应用健康快照。在线实例数、最近错误率、当前项目编号最大的部署版本、最近一次流水线状态，以及近 24 小时错误日志。</summary>
 public class AppHealthSnapshot
 {
@@ -498,4 +510,5 @@ public class AppHealthSnapshot
 
     /// <summary>日志为空时的说明。正常查到日志时为空</summary>
     public String LogNote { get; set; }
+
 }

@@ -129,6 +129,19 @@ public partial class McpAudit : Entity<McpAudit>
     /// <summary>获取动作名列表，字段缓存10分钟，分组统计数据最多的前20种，用于魔方前台下拉选择</summary>
     /// <returns>动作名字典，键为字段值，值为显示名</returns>
     public static IDictionary<String, String> GetActionNameList() => _ActionNameCache.FindAllName();
+
+    /// <summary>根据链路追踪查找</summary>
+    /// <param name="traceId">链路追踪</param>
+    /// <returns>实体列表</returns>
+    public static IList<McpAudit> FindAllByTraceId(String traceId)
+    {
+        if (traceId.IsNullOrEmpty()) return [];
+
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.TraceId == traceId);
+
+        return FindAll(_.TraceId == traceId);
+    }
     #endregion
 
     #region 业务操作

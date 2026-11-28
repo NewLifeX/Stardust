@@ -1,4 +1,4 @@
-using NewLife;
+﻿using NewLife;
 using NewLife.Cube;
 using NewLife.Cube.Charts;
 using NewLife.Cube.ViewModels;
@@ -135,22 +135,22 @@ public class NodeStatController : ProjectScopedReadOnlyEntityController<NodeStat
         {
             var list2 = list.OrderBy(e => e.StatDate).ToList();
             var chart = new ECharts { Height = 400, };
-            chart.SetX(list2, _.StatDate);
+            chart.SetX(list2, __.StatDate);
             chart.YAxis = [
                     new YAxis{ Name = "数值", Type = "value" },
                     new YAxis{ Name = "总数", Type = "value" }
                 ];
             chart.AddDataZoom();
 
-            var line = chart.AddLine(list2, _.Total, null, true);
+            var line = chart.AddLine(list2, __.Total, null, true);
             line.YAxisIndex = 1;
 
-            chart.Add(list2, _.Actives);
-            chart.Add(list2, _.ActivesT7);
-            chart.Add(list2, _.ActivesT30);
-            chart.Add(list2, _.News);
-            chart.Add(list2, _.NewsT7);
-            chart.Add(list2, _.NewsT30);
+            chart.Add(list2, __.Actives);
+            chart.Add(list2, __.ActivesT7);
+            chart.Add(list2, __.ActivesT30);
+            chart.Add(list2, __.News);
+            chart.Add(list2, __.NewsT7);
+            chart.Add(list2, __.NewsT30);
             chart.SetTooltip();
 
             ViewBag.Charts = new[] { chart };
@@ -163,15 +163,15 @@ public class NodeStatController : ProjectScopedReadOnlyEntityController<NodeStat
             var list2 = list.Where(e => !e.Key.IsNullOrEmpty() && e.Key != "0").ToList();
 
             var chart = new ECharts { Height = 400 };
-            chart.AddPie(list2, _.Total, e => new NameValue(e.Key, e.Total));
+            chart.AddPie(list2, new DataField { Name = __.Total }, e => new NameValue(e.Key, e.Total));
 
             //list2 = list.OrderByDescending(e => e.ActivesT7).ToList();
             var chart2 = new ECharts { Height = 400 };
-            chart2.AddPie(list2, _.ActivesT30, e => new NameValue(e.Key, e.ActivesT30));
+            chart2.AddPie(list2, new DataField { Name = __.ActivesT30 }, e => new NameValue(e.Key, e.ActivesT30));
 
             //list2 = list.OrderByDescending(e => e.NewsT7).ToList();
             var chart3 = new ECharts { Height = 400 };
-            chart3.AddPie(list, _.NewsT7, e => new NameValue(e.Key, e.NewsT7));
+            chart3.AddPie(list, new DataField { Name = __.NewsT7 }, e => new NameValue(e.Key, e.NewsT7));
 
             ViewBag.Charts = new[] { chart2 };
             ViewBag.Charts2 = new[] { chart };

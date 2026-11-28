@@ -1,4 +1,4 @@
-using NewLife;
+﻿using NewLife;
 using NewLife.Cube;
 using NewLife.Cube.Charts;
 using NewLife.Web;
@@ -40,7 +40,7 @@ public class RedisDataController : ProjectScopedReadOnlyEntityController<RedisDa
             PageSetting.EnableNavbar = false;
         }
 
-        if (p.Sort.IsNullOrEmpty()) p.OrderBy = _.Id.Desc();
+        if (p.Sort.IsNullOrEmpty()) p.OrderBy = __.Id + " Desc";
 
         var list = RedisData.Search(redisId, start, end, p["Q"], p);
 
@@ -57,16 +57,16 @@ public class RedisDataController : ProjectScopedReadOnlyEntityController<RedisDa
                     Title = new ChartTitle { Text = node.Name },
                     Height = 400,
                 };
-                chart.SetX(list2, _.CreateTime);
+                chart.SetX(list2, __.CreateTime);
                 chart.SetY("指标");
                 chart.AddDataZoom();
 
-                chart.AddLine(list2, _.Speed, null, true);
-                chart.Add(list2, _.InputKbps);
-                chart.Add(list2, _.OutputKbps);
-                chart.Add(list2, _.ConnectedClients);
-                chart.Add(list2, _.UsedMemory);
-                chart.Add(list2, _.Keys);
+                chart.AddLine(list2, __.Speed, null, true);
+                chart.Add(list2, __.InputKbps);
+                chart.Add(list2, __.OutputKbps);
+                chart.Add(list2, __.ConnectedClients);
+                chart.Add(list2, __.UsedMemory);
+                chart.Add(list2, __.Keys);
                 chart.SetTooltip();
                 ViewBag.Charts = new[] { chart };
             }

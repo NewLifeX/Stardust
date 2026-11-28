@@ -281,4 +281,12 @@ public partial class ProductRelease : Entity<ProductRelease>
         return (null, null);
     }
     #endregion
+
+    #region 扩展查询
+    /// <summary>查询指定产品编码的启用版本</summary>
+    /// <param name="productCode">产品编码</param>
+    /// <param name="max">最大条数</param>
+    /// <returns>实体列表，新到旧</returns>
+    public static IList<ProductRelease> FindAllEnabledByProductCode(String productCode, Int32 max) => FindAll(_.ProductCode == productCode & _.Enable == true, _.Id.Desc(), null, 0, max);
+    #endregion
 }

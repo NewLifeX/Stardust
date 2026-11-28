@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Nodes;
 using Stardust.Data.Platform;
 using Stardust.Mcp;
@@ -20,7 +20,7 @@ public class PlatformToolsReuseTests
 
     private static void ClearAudits(Int32 tokenId)
     {
-        foreach (var row in McpAudit.FindAll(McpAudit._.TokenId == tokenId)) row.Delete();
+        foreach (var row in McpAudit.FindAllByTokenId(tokenId)) row.Delete();
     }
 
     [Fact(DisplayName = "审计列表走 Search 分页，工具名精确匹配且不串令牌")]

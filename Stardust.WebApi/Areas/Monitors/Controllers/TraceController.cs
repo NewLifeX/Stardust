@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
 using NewLife.Cube;
@@ -41,7 +41,7 @@ public class TraceController : WebEntityController<TraceData>
             p["dtEnd"] = end.ToString("yyyy-MM-dd");
         }
 
-        if (p.Sort.IsNullOrEmpty()) p.OrderBy = _.Id.Name + " Desc";
+        if (p.Sort.IsNullOrEmpty()) p.OrderBy = "Id Desc";
 
         return TraceData.Search(appId, itemId, null, null, null, -1, false, start, end, p["Q"], p);
     }

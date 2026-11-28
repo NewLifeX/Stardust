@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using NewLife;
 using NewLife.Data;
 using Stardust.Data;
@@ -161,7 +161,7 @@ public class AppLogsTool : McpToolBase
         // AppClientLog 是分表实体（按月分库+按天分表），必须带 Id 时间窗做分表感知查询；
         // 全新环境（尚无应用上报日志）分表不存在，兜底为空数据而非 -32000
         var list = AppClientLog.SearchSafe(app.Id, start, end, key, level,
-            new PageParameter { PageIndex = Page(args), PageSize = PageSize(args), Sort = AppClientLog._.Id, Desc = true }, out var note);
+            new PageParameter { PageIndex = Page(args), PageSize = PageSize(args), Sort = AppClientLog.__.Id, Desc = true }, out var note);
         var rows = list.Select(e => new { time = e.Time, level = e.Kind, message = e.Message, client = e.ClientId }).ToArray();
         var summary = $"{app.Name} 日志 {rows.Length} 条（{start:yyyy-MM-dd HH:mm:ss} ~ {end:yyyy-MM-dd HH:mm:ss}）";
         if (!note.IsNullOrEmpty()) summary += "；" + note;

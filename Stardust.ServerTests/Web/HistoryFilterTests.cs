@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using NewLife;
 using NewLife.Data;
 using NewLife.Security;
@@ -31,7 +31,7 @@ public class HistoryFilterTests
         }
         finally
         {
-            NodeHistory.Delete(NodeHistory._.NodeID == node.ID);
+            NodeHistory.DeleteByNodeID(node.ID);
             node.Delete();
         }
     }
@@ -56,7 +56,7 @@ public class HistoryFilterTests
         }
         finally
         {
-            AppHistory.Delete(AppHistory._.AppId == app.Id);
+            AppHistory.DeleteByAppId(app.Id);
             app.Delete();
         }
     }

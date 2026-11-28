@@ -138,7 +138,7 @@ public class PipelineService
         var max = StarServerSetting.Current.PipelineQueueLength;
         if (max > 0)
         {
-            var count = AppPipelineRun.FindCount(AppPipelineRun._.PipelineId == pipeline.Id & AppPipelineRun._.Status == (Int32)PipelineStatus.Pending);
+            var count = AppPipelineRun.FindCountByPipelineIdAndStatus(pipeline.Id, (Int32)PipelineStatus.Pending);
             if (count >= max) return Task.FromResult<Object>(new { result = "rejected", reason = "queue full" });
         }
 
@@ -190,7 +190,7 @@ public class PipelineService
         run.Update();
 
         // 把还在 Running 的 step 标记为 Skipped
-        var steps = AppPipelineStep.FindAll(AppPipelineStep._.RunId == runId & AppPipelineStep._.Status == "Running");
+        var steps = AppPipelineStep.FindAllByRunIdAndStatus(runId, "Running");
         foreach (var s in steps)
         {
             s.Status = "Skipped";
@@ -215,7 +215,7 @@ public class PipelineService
 
         RecoverStale(DateTime.Now);
 
-        var pending = AppPipelineRun.FindAll(AppPipelineRun._.Status == (Int32)PipelineStatus.Pending, AppPipelineRun._.Id.Asc(), null, 0, 50);
+        var pending = AppPipelineRun.FindAllByStatus((Int32)PipelineStatus.Pending, 50);
         var count = 0;
         foreach (var run in pending)
         {
@@ -266,7 +266,7 @@ public class PipelineService
 
         if (set.PipelineQueueTimeout > 0)
         {
-            foreach (var run in AppPipelineRun.FindAll(AppPipelineRun._.Status == (Int32)PipelineStatus.Pending, AppPipelineRun._.Id.Asc(), null, 0, 100))
+            foreach (var run in AppPipelineRun.FindAllByStatus((Int32)PipelineStatus.Pending, 100))
             {
                 if (run.CreateTime.Year > 2000 && run.CreateTime < now.AddSeconds(-set.PipelineQueueTimeout))
                 {
@@ -278,7 +278,7 @@ public class PipelineService
 
         if (set.PipelineBuildTimeout > 0)
         {
-            foreach (var run in AppPipelineRun.FindAll(AppPipelineRun._.Status == (Int32)PipelineStatus.Building, AppPipelineRun._.Id.Asc(), null, 0, 100))
+            foreach (var run in AppPipelineRun.FindAllByStatus((Int32)PipelineStatus.Building, 100))
             {
                 var start = run.BuildStartedTime.Year > 2000 ? run.BuildStartedTime : run.CreateTime;
                 if (start.Year > 2000 && start < now.AddSeconds(-set.PipelineBuildTimeout))
@@ -291,7 +291,7 @@ public class PipelineService
 
         if (set.PipelineDeployTimeout > 0)
         {
-            foreach (var run in AppPipelineRun.FindAll(AppPipelineRun._.Status == (Int32)PipelineStatus.Deploying, AppPipelineRun._.Id.Asc(), null, 0, 100))
+            foreach (var run in AppPipelineRun.FindAllByStatus((Int32)PipelineStatus.Deploying, 100))
             {
                 var start = run.DeployStartedTime.Year > 2000 ? run.DeployStartedTime : run.UpdateTime;
                 if (start.Year > 2000 && start < now.AddSeconds(-set.PipelineDeployTimeout))
@@ -314,7 +314,7 @@ public class PipelineService
         if (run.DeployStartedTime != default && run.DeployFinishedTime == default) run.DeployFinishedTime = DateTime.Now;
         run.Update();
 
-        foreach (var step in AppPipelineStep.FindAll(AppPipelineStep._.RunId == run.Id & AppPipelineStep._.Status == "Running"))
+        foreach (var step in AppPipelineStep.FindAllByRunIdAndStatus(run.Id, "Running"))
         {
             step.Status = "Failed";
             step.Message = AppPipelineStep.CutMessage(message);
@@ -326,9 +326,7 @@ public class PipelineService
     /// <summary>是否存在同流水线的活动运行。Pending 不计入，避免队首阻塞后续派发</summary>
     private static Boolean HasActiveRun(Int32 pipelineId)
     {
-        var exp = AppPipelineRun._.PipelineId == pipelineId &
-            (AppPipelineRun._.Status == (Int32)PipelineStatus.Building | AppPipelineRun._.Status == (Int32)PipelineStatus.Deploying);
-        return AppPipelineRun.FindAll(exp, null, null, 0, 1).Count > 0;
+        return AppPipelineRun.FindAllByPipelineIdAndStatuses(pipelineId, (Int32)PipelineStatus.Building, (Int32)PipelineStatus.Deploying).Count > 0;
     }
 
     /// <summary>加载并校验流水线、部署集与编译节点</summary>
@@ -372,7 +370,7 @@ public class PipelineService
         var max = StarServerSetting.Current.PipelineQueueLength;
         if (max <= 0) return;
 
-        var count = AppPipelineRun.FindCount(AppPipelineRun._.PipelineId == pipelineId & AppPipelineRun._.Status == (Int32)PipelineStatus.Pending);
+        var count = AppPipelineRun.FindCountByPipelineIdAndStatus(pipelineId, (Int32)PipelineStatus.Pending);
         if (count >= max) throw new InvalidOperationException(L.T("The pipeline queue is full ({0}); wait for the running tasks to finish.", max));
     }
     #endregion
@@ -504,7 +502,7 @@ public class PipelineService
         if (commitId.IsNullOrEmpty()) return false;
 
         var since = DateTime.Now - window;
-        var exists = AppPipelineRun.FindAll(AppPipelineRun._.PipelineId == pipelineId & AppPipelineRun._.CommitId == commitId & AppPipelineRun._.CreateTime >= since);
+        var exists = AppPipelineRun.FindAllByPipelineIdAndCommitIdAfter(pipelineId, commitId, since);
         return exists.Any(e => e.Status is PipelineStatus.Pending or PipelineStatus.Building or PipelineStatus.UploadSucceeded or PipelineStatus.Deploying or PipelineStatus.Success);
     }
     #endregion

@@ -51,18 +51,18 @@ public class NodeStatService(ICacheProvider cacheProvider, ITracer tracer) : IHo
             var start = now.Hour == 0 && now.Minute <= 10 ? now.Date.AddDays(-1) : now.Date;
             for (var dt = start; dt <= DateTime.Today; dt = dt.AddDays(1))
             {
-                OSKindStat(dt, GetSelects(dt));
-                ProductCodeStat(dt, GetSelects(dt));
-                VersionStat(dt, GetSelects(dt));
-                RuntimeStat(dt, GetSelects(dt));
-                FrameworkStat(dt, GetSelects(dt));
-                CityStat(dt, GetSelects(dt));
-                ArchStat(dt, GetSelects(dt));
-                VendorStat(dt, GetSelects(dt));
-                ProductStat(dt, GetSelects(dt));
-                BoardStat(dt, GetSelects(dt));
-                ProcessorStat(dt, GetSelects(dt));
-                ProjectStat(dt, GetSelects(dt));
+                OSKindStat(dt);
+                ProductCodeStat(dt);
+                VersionStat(dt);
+                RuntimeStat(dt);
+                FrameworkStat(dt);
+                CityStat(dt);
+                ArchStat(dt);
+                VendorStat(dt);
+                ProductStat(dt);
+                BoardStat(dt);
+                ProcessorStat(dt);
+                ProjectStat(dt);
             }
         }
         catch (Exception ex)
@@ -76,27 +76,10 @@ public class NodeStatService(ICacheProvider cacheProvider, ITracer tracer) : IHo
         }
     }
 
-    ConcatExpression GetSelects(DateTime dt)
-    {
-        var t1 = dt.AddDays(-0);
-        var t7 = dt.AddDays(-7);
-        var t30 = dt.AddDays(-30);
-
-        var selects = _.ID.Count();
-        selects &= _.LastActive.SumLarge($"'{t1:yyyy-MM-dd}'", "activeT1");
-        selects &= _.LastActive.SumLarge($"'{t7:yyyy-MM-dd}'", "activeT7");
-        selects &= _.LastActive.SumLarge($"'{t30:yyyy-MM-dd}'", "activeT30");
-        selects &= _.CreateTime.SumLarge($"'{t1:yyyy-MM-dd}'", "newT1");
-        selects &= _.CreateTime.SumLarge($"'{t7:yyyy-MM-dd}'", "newT7");
-        selects &= _.CreateTime.SumLarge($"'{t30:yyyy-MM-dd}'", "newT30");
-
-        return selects;
-    }
-
-    private void OSKindStat(DateTime date, ConcatExpression selects)
+    private void OSKindStat(DateTime date)
     {
         var category = "操作系统";
-        var list = SearchGroup(date.AddYears(-1), selects & _.OSKind, _.OSKind);
+        var list = StatGroup(date.AddYears(-1), date, "OSKind");
         var sts = NodeStat.FindAllByDate(category, date);
         foreach (var node in list)
         {
@@ -124,10 +107,10 @@ public class NodeStatService(ICacheProvider cacheProvider, ITracer tracer) : IHo
         sts.Delete();
     }
 
-    private void ProductCodeStat(DateTime date, ConcatExpression selects)
+    private void ProductCodeStat(DateTime date)
     {
         var category = "产品种类";
-        var list = SearchGroup(date.AddYears(-1), selects & _.ProductCode, _.ProductCode);
+        var list = StatGroup(date.AddYears(-1), date, "ProductCode");
         var sts = NodeStat.FindAllByDate(category, date);
         foreach (var node in list)
         {
@@ -155,10 +138,10 @@ public class NodeStatService(ICacheProvider cacheProvider, ITracer tracer) : IHo
         sts.Delete();
     }
 
-    private void VersionStat(DateTime date, ConcatExpression selects)
+    private void VersionStat(DateTime date)
     {
         var category = "版本";
-        var list = SearchGroup(date.AddYears(-1), selects & _.Version, _.Version);
+        var list = StatGroup(date.AddYears(-1), date, "Version");
         var sts = NodeStat.FindAllByDate(category, date);
         foreach (var node in list)
         {
@@ -186,7 +169,7 @@ public class NodeStatService(ICacheProvider cacheProvider, ITracer tracer) : IHo
         sts.Delete();
     }
 
-    private void RuntimeStat(DateTime date, ConcatExpression selects)
+    private void RuntimeStat(DateTime date)
     {
         // 运行时的戏份版本比较多，需要取前三个字符
         var category = "运行时";
@@ -204,7 +187,7 @@ public class NodeStatService(ICacheProvider cacheProvider, ITracer tracer) : IHo
         //    _ => "Rt",
         //};
         //var list = SearchGroup(date.AddYears(-1), selects & $"{func}(Runtime, 1, 3) Rt", group);
-        var list = SearchGroup(date.AddYears(-1), selects & _.Runtime, _.Runtime);
+        var list = StatGroup(date.AddYears(-1), date, "Runtime");
         var sts = NodeStat.FindAllByDate(category, date);
         // 先安装运行时版本全部取出来，再把截取版本然后二次聚合。避免了复杂的SQL兼容问题
         foreach (var item in list.GroupBy(e => (e.Runtime.IsNullOrEmpty() || e.Runtime.Length < 3) ? e.Runtime + "" : e.Runtime[..3]))
@@ -234,10 +217,10 @@ public class NodeStatService(ICacheProvider cacheProvider, ITracer tracer) : IHo
         sts.Delete();
     }
 
-    private void FrameworkStat(DateTime date, ConcatExpression selects)
+    private void FrameworkStat(DateTime date)
     {
         var category = "最高框架";
-        var list = SearchGroup(date.AddYears(-1), selects & _.Framework, _.Framework);
+        var list = StatGroup(date.AddYears(-1), date, "Framework");
         var sts = NodeStat.FindAllByDate(category, date);
         foreach (var node in list)
         {
@@ -265,10 +248,10 @@ public class NodeStatService(ICacheProvider cacheProvider, ITracer tracer) : IHo
         sts.Delete();
     }
 
-    private void CityStat(DateTime date, ConcatExpression selects)
+    private void CityStat(DateTime date)
     {
         var category = "城市";
-        var list = SearchGroup(date.AddYears(-1), selects & _.CityID, _.CityID);
+        var list = StatGroup(date.AddYears(-1), date, "CityID");
         var finder = new BatchFinder<Int32, Area>(list.Select(e => e.CityID));
         //finder.Add(list.Select(e => e.CityID));
         var sts = NodeStat.FindAllByDate(category, date);
@@ -301,10 +284,10 @@ public class NodeStatService(ICacheProvider cacheProvider, ITracer tracer) : IHo
         sts.Delete();
     }
 
-    private void ArchStat(DateTime date, ConcatExpression selects)
+    private void ArchStat(DateTime date)
     {
         var category = "芯片架构";
-        var list = SearchGroup(date.AddYears(-1), selects & _.Architecture, _.Architecture);
+        var list = StatGroup(date.AddYears(-1), date, "Architecture");
         var sts = NodeStat.FindAllByDate(category, date);
         foreach (var node in list)
         {
@@ -332,10 +315,10 @@ public class NodeStatService(ICacheProvider cacheProvider, ITracer tracer) : IHo
         sts.Delete();
     }
 
-    private void VendorStat(DateTime date, ConcatExpression selects)
+    private void VendorStat(DateTime date)
     {
         var category = "制造商";
-        var list = SearchGroup(date.AddYears(-1), selects & _.Vendor, _.Vendor);
+        var list = StatGroup(date.AddYears(-1), date, "Vendor");
         var sts = NodeStat.FindAllByDate(category, date);
 
         // 太少数据的分类合并
@@ -374,10 +357,10 @@ public class NodeStatService(ICacheProvider cacheProvider, ITracer tracer) : IHo
         sts.Delete();
     }
 
-    private void ProductStat(DateTime date, ConcatExpression selects)
+    private void ProductStat(DateTime date)
     {
         var category = "产品";
-        var list = SearchGroup(date.AddYears(-1), selects & _.Product, _.Product);
+        var list = StatGroup(date.AddYears(-1), date, "Product");
         var sts = NodeStat.FindAllByDate(category, date);
 
         // 太少数据的分类合并
@@ -416,10 +399,10 @@ public class NodeStatService(ICacheProvider cacheProvider, ITracer tracer) : IHo
         sts.Delete();
     }
 
-    private void BoardStat(DateTime date, ConcatExpression selects)
+    private void BoardStat(DateTime date)
     {
         var category = "型号";
-        var list = SearchGroup(date.AddYears(-1), selects & _.Board, _.Board);
+        var list = StatGroup(date.AddYears(-1), date, "Board");
         var sts = NodeStat.FindAllByDate(category, date);
 
         // 太少数据的分类合并
@@ -458,10 +441,10 @@ public class NodeStatService(ICacheProvider cacheProvider, ITracer tracer) : IHo
         sts.Delete();
     }
 
-    private void ProcessorStat(DateTime date, ConcatExpression selects)
+    private void ProcessorStat(DateTime date)
     {
         var category = "处理器";
-        var list = SearchGroup(date.AddYears(-1), selects & _.Processor, _.Processor);
+        var list = StatGroup(date.AddYears(-1), date, "Processor");
         var sts = NodeStat.FindAllByDate(category, date);
 
         // 处理器做二次合并，因为处理器太多，需要截取中间一部分
@@ -545,10 +528,10 @@ public class NodeStatService(ICacheProvider cacheProvider, ITracer tracer) : IHo
         sts.Delete();
     }
 
-    private void ProjectStat(DateTime date, ConcatExpression selects)
+    private void ProjectStat(DateTime date)
     {
         var category = "项目";
-        var list = SearchGroup(date.AddYears(-1), selects & _.ProjectId, _.ProjectId);
+        var list = StatGroup(date.AddYears(-1), date, "ProjectId");
         var sts = NodeStat.FindAllByDate(category, date);
         foreach (var node in list)
         {

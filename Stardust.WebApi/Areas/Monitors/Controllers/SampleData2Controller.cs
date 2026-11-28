@@ -1,4 +1,4 @@
-using NewLife;
+﻿using NewLife;
 using NewLife.Cube;
 using NewLife.Web;
 using Stardust.Data.Monitors;
@@ -35,7 +35,7 @@ public class SampleData2Controller : WebReadOnlyEntityController<SampleData2>
         {
             if (p.PageSize == 20) p.PageSize = 500;
         }
-        if (p.Sort.IsNullOrEmpty()) p.OrderBy = SampleData2._.Id.Desc();
+        if (p.Sort.IsNullOrEmpty()) p.OrderBy = SampleData2.__.Id + " Desc";
 
         return SampleData2.Search(traceId, p["Q"], p);
     }

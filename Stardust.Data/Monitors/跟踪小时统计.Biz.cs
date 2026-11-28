@@ -218,4 +218,12 @@ public static IList<TraceHourStat> FindAllByAppIdAndItemId(Int32 appId, Int32 it
         return FindAll(where.GroupBy(_.Name), null, selects);
     }
     #endregion
+    #region 扩展查询
+    /// <summary>根据应用、跟踪项、统计时间查找</summary>
+    /// <param name="appId">应用</param>
+    /// <param name="itemId">跟踪项</param>
+    /// <param name="statTime">统计时间</param>
+    /// <returns>实体对象</returns>
+    public static TraceHourStat FindByAppIdAndItemIdAndStatTime(Int32 appId, Int32 itemId, DateTime statTime) => Find(_.AppId == appId & _.ItemId == itemId & _.StatTime == statTime);
+    #endregion
 }

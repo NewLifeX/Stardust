@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Threading.Tasks;
@@ -112,7 +112,7 @@ public class NodeCommandReplySecurityTests : StarTestBase
             // 网络重试导致的重复回包不应重复写历史
             Assert.DoesNotContain("越权", await CommandReplyAsync(token, cmd.Id));
 
-            var list = NodeHistory.FindAll(NodeHistory._.NodeID == node.ID & NodeHistory._.Action == "Restart");
+            var list = NodeHistory.FindAllByNodeIDAndAction(node.ID, "Restart");
             var his = Assert.Single(list);
             Assert.True(his.Success);
             Assert.Equal("tester", his.Creator);

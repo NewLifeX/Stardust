@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using NewLife.Data;
 using Stardust.Data.Configs;
 using Stardust.Data.Deployment;
@@ -68,10 +68,7 @@ public class ChangesTool : McpToolBase
             {
                 if (pipeline.Id <= 0) continue;
                 var pipelineId = pipeline.Id;
-                foreach (var e in AppPipelineRun.FindAll(
-                    (pipelineId < 0 ? null : AppPipelineRun._.PipelineId == pipelineId) &
-                    AppPipelineRun._.CreateTime.Between(start, DateTime.MinValue),
-                    Top("CreateTime")))
+                foreach (var e in AppPipelineRun.FindAllByPipelineIdAfter(pipelineId, start, SourceCap))
                     yield return (e.CreateTime, (Object)new { time = e.CreateTime, kind = "P", id = e.Id, action = e.Status.ToString(), success = e.Status.ToString() == "Success", remark = e.CommitMessage });
             }
         }

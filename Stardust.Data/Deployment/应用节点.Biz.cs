@@ -320,4 +320,32 @@ public partial class AppDeployNode : Entity<AppDeployNode>
         LastActive = online.UpdateTime;
     }
     #endregion
+
+    #region 扩展查询
+    /// <summary>根据部署、节点查找</summary>
+    /// <param name="deployId">部署</param>
+    /// <param name="nodeId">节点</param>
+    /// <returns>实体对象</returns>
+    public static AppDeployNode FindByDeployIdAndNodeId(Int32 deployId, Int32 nodeId)
+    {
+        if (deployId <= 0 || nodeId <= 0) return null;
+
+        return Find(_.DeployId == deployId & _.NodeId == nodeId);
+    }
+
+    /// <summary>删除部署下的全部节点关联</summary>
+    /// <param name="deployId">部署</param>
+    /// <returns>受影响行数</returns>
+    public static Int32 DeleteByDeployId(Int32 deployId)
+    {
+        if (deployId <= 0) return 0;
+
+        return Delete(_.DeployId == deployId);
+    }
+
+    /// <summary>查找模式低于指定值的节点关联</summary>
+    /// <param name="mode">模式上限，不含</param>
+    /// <returns>实体列表</returns>
+    public static IList<AppDeployNode> FindAllByModeBelow(Int32 mode) => FindAll(_.Mode < mode);
+    #endregion
 }

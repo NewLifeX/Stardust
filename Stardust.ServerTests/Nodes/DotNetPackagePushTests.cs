@@ -1,4 +1,4 @@
-using Stardust.Data.Nodes;
+﻿using Stardust.Data.Nodes;
 using Stardust.Models;
 using Xunit;
 
@@ -24,7 +24,7 @@ public class DotNetPackagePushTests
     /// <summary>确保安装包表存在启用的 aspnet/Linux/Arm64 指定版本安装包，返回是否为本测试新建</summary>
     private static (DotNetPackage package, Boolean created) EnsurePackage(String version)
     {
-        var pkg = DotNetPackage.FindAll(DotNetPackage._.Kind == "aspnet" & DotNetPackage._.Version == version)
+        var pkg = DotNetPackage.FindAllByKindAndVersion("aspnet", version)
             .FirstOrDefault(e => e.Enable && e.OSKind == OSKind.Linux && e.Architecture == CpuArch.Arm64);
         if (pkg != null) return (pkg, false);
 

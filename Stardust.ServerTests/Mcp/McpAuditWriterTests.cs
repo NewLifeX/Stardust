@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Moq;
 using Stardust.Data.Platform;
 using Stardust.Mcp;
@@ -47,7 +47,7 @@ public class McpAuditWriterTests
         var tool = MakeTool(risk: McpRiskLevel.L1).Object;
 
         // 清理可能残留的同 TraceId 行
-        foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+        foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
 
         try
         {
@@ -56,7 +56,7 @@ public class McpAuditWriterTests
         }
         finally
         {
-            foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+            foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
         }
     }
 
@@ -66,7 +66,7 @@ public class McpAuditWriterTests
         var ctx = MakeCtx(projectId: 888888);
         var tool = MakeTool().Object;
 
-        foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+        foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
 
         try
         {
@@ -75,7 +75,7 @@ public class McpAuditWriterTests
         }
         finally
         {
-            foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+            foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
         }
     }
 
@@ -85,7 +85,7 @@ public class McpAuditWriterTests
         var ctx = MakeCtx();
         var tool = MakeTool().Object;
 
-        foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+        foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
 
         try
         {
@@ -95,7 +95,7 @@ public class McpAuditWriterTests
         }
         finally
         {
-            foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+            foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
         }
     }
 
@@ -106,7 +106,7 @@ public class McpAuditWriterTests
         var tool = MakeTool().Object;
         var args = "{\"key\":\"Db_Password\",\"value\":\"SuperSecret123\"}";
 
-        foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+        foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
 
         try
         {
@@ -118,7 +118,7 @@ public class McpAuditWriterTests
         }
         finally
         {
-            foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+            foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
         }
     }
 
@@ -129,7 +129,7 @@ public class McpAuditWriterTests
         var tool = MakeTool().Object;
         var args = "{\"apiKey\":\"sk-live-abc123\",\"name\":\"app1\"}";
 
-        foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+        foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
 
         try
         {
@@ -141,7 +141,7 @@ public class McpAuditWriterTests
         }
         finally
         {
-            foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+            foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
         }
     }
 
@@ -152,7 +152,7 @@ public class McpAuditWriterTests
         var tool = MakeTool().Object;
         var args = "{\"key\":\"AppName\",\"value\":\"MyApp\"}";
 
-        foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+        foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
 
         try
         {
@@ -162,7 +162,7 @@ public class McpAuditWriterTests
         }
         finally
         {
-            foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+            foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
         }
     }
 
@@ -172,7 +172,7 @@ public class McpAuditWriterTests
         var ctx = MakeCtx();
         var tool = MakeTool().Object;
 
-        foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+        foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
 
         try
         {
@@ -181,7 +181,7 @@ public class McpAuditWriterTests
         }
         finally
         {
-            foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+            foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
         }
     }
 
@@ -191,7 +191,7 @@ public class McpAuditWriterTests
         var ctx = MakeCtx();
         var tool = MakeTool().Object;
 
-        foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+        foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
 
         try
         {
@@ -205,7 +205,7 @@ public class McpAuditWriterTests
         }
         finally
         {
-            foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+            foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
         }
     }
 
@@ -216,7 +216,7 @@ public class McpAuditWriterTests
         var tool = MakeTool().Object;
         var args = "{\"key\":\"AppName\",\"value\":\"MyApp\"}";
 
-        foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+        foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
 
         try
         {
@@ -226,7 +226,7 @@ public class McpAuditWriterTests
         }
         finally
         {
-            foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+            foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
         }
     }
 
@@ -237,7 +237,7 @@ public class McpAuditWriterTests
         var tool = MakeTool().Object;
         var args = "{\"key\":\"Db_Password\",\"value\":\"SuperSecret123\"}";
 
-        foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+        foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
 
         try
         {
@@ -247,7 +247,7 @@ public class McpAuditWriterTests
         }
         finally
         {
-            foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+            foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
         }
     }
 
@@ -257,7 +257,7 @@ public class McpAuditWriterTests
         var ctx = MakeCtx();
         var tool = MakeTool().Object;
 
-        foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+        foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
 
         try
         {
@@ -271,7 +271,7 @@ public class McpAuditWriterTests
         }
         finally
         {
-            foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+            foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
         }
     }
 
@@ -281,7 +281,7 @@ public class McpAuditWriterTests
         var ctx = MakeCtx();
         var tool = MakeTool().Object;
 
-        foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+        foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
 
         try
         {
@@ -293,7 +293,7 @@ public class McpAuditWriterTests
         }
         finally
         {
-            foreach (var e in McpAudit.FindAll(McpAudit._.TraceId == "test-trace-001")) e.Delete();
+            foreach (var e in McpAudit.FindAllByTraceId("test-trace-001")) e.Delete();
         }
     }
 }

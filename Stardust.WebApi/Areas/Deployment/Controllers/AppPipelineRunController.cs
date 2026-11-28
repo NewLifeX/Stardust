@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using Microsoft.AspNetCore.Mvc;
 using Stardust.Data.Deployment;
 using Stardust.Web.Services;
@@ -69,11 +69,7 @@ public class AppPipelineRunController : DeploymentEntityController<AppPipelineRu
     {
         var pipelineId = p["pipelineId"].ToInt(-1);
         var status = p["status"].ToInt(-1);
-        return AppPipelineRun.FindAll(
-            (pipelineId < 0 ? null : AppPipelineRun._.PipelineId == pipelineId) &
-            (status < 0 ? null : AppPipelineRun._.Status == status) &
-            AppPipelineRun._.CreateTime.Between(p["dtStart"].ToDateTime(), p["dtEnd"].ToDateTime()),
-            p);
+        return AppPipelineRun.Search(pipelineId, status, p["dtStart"].ToDateTime(), p["dtEnd"].ToDateTime(), p);
     }
 
     /// <summary>重新处理（重试失败或被中断的运行）。委托 PipelineService.Reprocess</summary>

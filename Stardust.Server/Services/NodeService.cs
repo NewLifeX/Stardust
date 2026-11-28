@@ -260,11 +260,11 @@ public class NodeService : DefaultDeviceService<Node, NodeOnline>
         var diskid = di.DiskID;
 
         // 自动截断，避免超长导致对比时不一致
-        uuid = TrimLength(uuid, Node._.Uuid);
-        guid = TrimLength(guid, Node._.MachineGuid);
-        serial = TrimLength(serial, Node._.SerialNumber);
-        board = TrimLength(board, Node._.Board);
-        diskid = TrimLength(diskid, Node._.DiskID);
+        uuid = TrimLength(uuid, Node.GetFieldLength("Uuid"));
+        guid = TrimLength(guid, Node.GetFieldLength("MachineGuid"));
+        serial = TrimLength(serial, Node.GetFieldLength("SerialNumber"));
+        board = TrimLength(board, Node.GetFieldLength("Board"));
+        diskid = TrimLength(diskid, Node.GetFieldLength("DiskID"));
 
         var level = 5;
         if (!uuid.IsNullOrEmpty() && uuid != node.Uuid)
@@ -335,12 +335,12 @@ public class NodeService : DefaultDeviceService<Node, NodeOnline>
         return node;
     }
 
-    private static String TrimLength(String value, FieldItem field)
+    private static String TrimLength(String value, Int32 length)
     {
         if (value.IsNullOrEmpty()) return value;
-        if (field.Length <= 0 || value.Length < field.Length) return value;
+        if (length <= 0 || value.Length < length) return value;
 
-        return value[..field.Length];
+        return value[..length];
     }
 
     private Node AutoRegister(Node node, LoginInfo inf, String ip, StarServerSetting set)
@@ -1235,7 +1235,7 @@ public class NodeService : DefaultDeviceService<Node, NodeOnline>
 
                         // 收尾：本次实际下发的部署命令数为 0（节点为空 / 全部 Skipped / 全部下发失败）时直接完成判定，
                         // 否则永远卡 Deploying（没有回包事件来触发完成判定）
-                        var deploySteps = AppPipelineStep.FindAll(AppPipelineStep._.RunId == run.Id & AppPipelineStep._.StepType == "Deploy");
+                        var deploySteps = AppPipelineStep.FindAllByRunIdAndStepType(run.Id, "Deploy");
                         if (!deploySteps.Any(e => e.Status == "Running"))
                         {
                             run.DeployFinishedTime = DateTime.Now;
@@ -1281,7 +1281,7 @@ public class NodeService : DefaultDeviceService<Node, NodeOnline>
                 if (isSuccess)
                 {
                     // 完成判定：基于最新 DB 数据（用 FindAll 绕过实体缓存，确保读到其他部署步骤的最新状态），避免读旧快照卡 Deploying
-                    var deploySteps = AppPipelineStep.FindAll(AppPipelineStep._.RunId == run.Id & AppPipelineStep._.StepType == "Deploy");
+                    var deploySteps = AppPipelineStep.FindAllByRunIdAndStepType(run.Id, "Deploy");
                     if (!deploySteps.Any(e => e.Status == "Running"))
                     {
                         run.DeployFinishedTime = DateTime.Now;
@@ -1316,9 +1316,7 @@ public class NodeService : DefaultDeviceService<Node, NodeOnline>
     {
         // 允许 5 分钟时钟偏差：版本创建时间可能因拦截器取时与步骤取时存在毫秒级逆序
         var since = (step.StartedTime.Year > 2000 ? step.StartedTime : run.CreateTime).AddMinutes(-5);
-        var list = AppDeployVersion.FindAll(
-            AppDeployVersion._.DeployId == deployId & AppDeployVersion._.CreateTime >= since,
-            AppDeployVersion._.Id.Desc(), null, 0, 20);
+        var list = AppDeployVersion.FindAllByDeployIdAfter(deployId, since, 20);
         if (list.Count == 0) return null;
 
         if (!run.CommitId.IsNullOrEmpty())

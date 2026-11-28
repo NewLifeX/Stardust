@@ -1,4 +1,4 @@
-using NewLife;
+﻿using NewLife;
 using NewLife.Cube;
 using NewLife.Cube.ViewModels;
 using NewLife.Web;
@@ -81,7 +81,7 @@ public class SampleDataController : WebReadOnlyEntityController<SampleData>
         {
             if (p.PageSize == 20) p.PageSize = 500;
         }
-        if (p.Sort.IsNullOrEmpty()) p.OrderBy = SampleData._.Id.Desc();
+        if (p.Sort.IsNullOrEmpty()) p.OrderBy = SampleData.__.Id + " Desc";
 
         var start = DateTime.Today.AddDays(-30);
         var end = DateTime.Today;

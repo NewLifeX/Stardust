@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc.Filters;
+﻿using Microsoft.AspNetCore.Mvc.Filters;
 using NewLife;
 using NewLife.Cube;
 using NewLife.Cube.Charts;
@@ -83,7 +83,7 @@ public class AppMeterController : RegistryEntityController<AppMeter>
             }
         }
 
-        if (p.Sort.IsNullOrEmpty()) p.OrderBy = _.Id.Desc();
+        if (p.Sort.IsNullOrEmpty()) p.OrderBy = __.Id + " Desc";
 
         var list = AppMeter.Search(appId, clientId, source, start, end, p["Q"], p);
 
@@ -108,26 +108,26 @@ public class AppMeterController : RegistryEntityController<AppMeter>
                     Height = 400,
                     Grid = new ChartGrid { Left = 8, Right = 8 },
                 };
-                chart.SetX(list2, _.Time, e => (e.Time.Year > 2000 ? e.Time : e.CreateTime).ToFullString());
+                chart.SetX(list2, __.Time, e => (e.Time.Year > 2000 ? e.Time : e.CreateTime).ToFullString());
                 //chart.SetY("指标");
                 chart.YAxis = [
                     new YAxis{ Name = "指标", Type = "value" },
                     new YAxis{ Name = "百分比（%）", Type = "value" }
                 ];
                 chart.AddDataZoom();
-                chart.AddLine(list2, _.Memory, null, true);
+                chart.AddLine(list2, __.Memory, null, true);
 
-                var line = chart.AddLine(list2, _.CpuUsage, null, true);
+                var line = chart.AddLine(list2, __.CpuUsage, null, true);
                 line.YAxisIndex = 1;
 
-                chart.Add(list2, _.Threads);
-                chart.Add(list2, _.AvailableThreads);
-                chart.Add(list2, _.PendingItems);
-                chart.Add(list2, _.CompletedItems);
-                chart.Add(list2, _.Handles);
-                chart.Add(list2, _.Connections);
-                chart.Add(list2, _.HeapSize);
-                chart.Add(list2, _.GCCount);
+                chart.Add(list2, __.Threads);
+                chart.Add(list2, __.AvailableThreads);
+                chart.Add(list2, __.PendingItems);
+                chart.Add(list2, __.CompletedItems);
+                chart.Add(list2, __.Handles);
+                chart.Add(list2, __.Connections);
+                chart.Add(list2, __.HeapSize);
+                chart.Add(list2, __.GCCount);
 
                 chart.SetTooltip();
                 ViewBag.Charts = new[] { chart };

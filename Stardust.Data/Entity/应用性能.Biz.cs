@@ -102,6 +102,12 @@ public partial class AppMeter : Entity<AppMeter>
 
         return FindAll(_.AppId == appId & _.ClientId == clientId);
     }
+
+    /// <summary>查找应用最近的性能记录</summary>
+    /// <param name="appId">应用</param>
+    /// <param name="count">条数</param>
+    /// <returns>实体列表</returns>
+    public static IList<AppMeter> FindTopByAppId(Int32 appId, Int32 count) => FindAll(_.AppId == appId, _.Id.Desc(), null, 0, count);
     #endregion
 
     #region 高级查询
@@ -293,5 +299,21 @@ public partial class AppMeter : Entity<AppMeter>
     /// <param name="date"></param>
     /// <returns></returns>
     public static Int32 DeleteBefore(DateTime date) => Delete(_.Id < Meta.Factory.Snow.GetId(date));
+    #endregion
+    #region 高级查询
+    /// <summary>高级查询</summary>
+    /// <param name="appId">应用</param>
+    /// <param name="clientId">实例</param>
+    /// <param name="page">分页参数</param>
+    /// <returns>实体列表</returns>
+    public static IList<AppMeter> Search(Int32 appId, String clientId, PageParameter page)
+    {
+        var exp = new WhereExpression();
+
+        if (appId >= 0) exp &= _.AppId == appId;
+        if (!clientId.IsNullOrEmpty()) exp &= _.ClientId == clientId;
+
+        return FindAll(exp, page);
+    }
     #endregion
 }

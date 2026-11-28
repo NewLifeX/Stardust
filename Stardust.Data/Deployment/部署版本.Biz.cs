@@ -186,4 +186,13 @@ public partial class AppDeployVersion : Entity<AppDeployVersion>
         return app;
     }
     #endregion
+
+    #region 扩展查询
+    /// <summary>查找部署在指定时间之后的版本</summary>
+    /// <param name="deployId">部署</param>
+    /// <param name="since">起始时间</param>
+    /// <param name="count">最大条数</param>
+    /// <returns>实体列表</returns>
+    public static IList<AppDeployVersion> FindAllByDeployIdAfter(Int32 deployId, DateTime since, Int32 count) => FindAll(_.DeployId == deployId & _.CreateTime >= since, _.Id.Desc(), null, 0, count);
+    #endregion
 }

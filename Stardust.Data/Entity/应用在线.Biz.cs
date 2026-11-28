@@ -395,4 +395,16 @@ public partial class AppOnline : Entity<AppOnline>, IOnlineModel2
         return list2;
     }
     #endregion
+
+    #region 扩展查询
+    /// <summary>删除应用的全部在线记录</summary>
+    /// <param name="appId">应用</param>
+    /// <returns>受影响行数</returns>
+    public static Int32 DeleteByAppId(Int32 appId)
+    {
+        if (appId <= 0) return 0;
+
+        return Delete(_.AppId == appId);
+    }
+    #endregion
 }

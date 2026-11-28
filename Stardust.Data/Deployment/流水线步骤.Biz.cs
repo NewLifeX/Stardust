@@ -174,4 +174,33 @@ public partial class AppPipelineStep : Entity<AppPipelineStep>
         return rs;
     }
     #endregion
+
+    #region 扩展查询
+    /// <summary>按运行、状态查找步骤</summary>
+    /// <param name="runId">运行</param>
+    /// <param name="status">状态</param>
+    /// <returns>实体列表</returns>
+    public static IList<AppPipelineStep> FindAllByRunIdAndStatus(Int32 runId, String status) => FindAll(_.RunId == runId & _.Status == status);
+
+    /// <summary>按运行、步骤类型查找步骤</summary>
+    /// <param name="runId">运行</param>
+    /// <param name="stepType">步骤类型</param>
+    /// <returns>实体列表</returns>
+    public static IList<AppPipelineStep> FindAllByRunIdAndStepType(Int32 runId, String stepType) => FindAll(_.RunId == runId & _.StepType == stepType);
+    #endregion
+
+    #region 高级查询
+    /// <summary>高级查询</summary>
+    /// <param name="runId">运行</param>
+    /// <param name="page">分页参数</param>
+    /// <returns>实体列表</returns>
+    public static IList<AppPipelineStep> Search(Int64 runId, PageParameter page)
+    {
+        var exp = new WhereExpression();
+
+        if (runId >= 0) exp &= _.RunId == runId;
+
+        return FindAll(exp, page);
+    }
+    #endregion
 }

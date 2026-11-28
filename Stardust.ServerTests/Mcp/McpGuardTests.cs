@@ -1,4 +1,4 @@
-using NewLife;
+﻿using NewLife;
 using Stardust.Data;
 using Stardust.Data.Platform;
 using Stardust.Mcp;
@@ -94,7 +94,7 @@ public class McpGuardTests
     public void NeedProject_UserNotMember_Throws()
     {
         // 清理可能残留的同号行
-        foreach (var e in ProjectUser.FindAll(ProjectUser._.UserId == SentinelUserId_NoMember & ProjectUser._.ProjectId == SentinelProjectId))
+        foreach (var e in ProjectUser.FindAllByUserIdAndProjectId(SentinelUserId_NoMember, SentinelProjectId))
             e.Delete();
 
         var ctx = new McpContext { ProjectId = SentinelProjectId, UserId = SentinelUserId_NoMember };
@@ -108,7 +108,7 @@ public class McpGuardTests
     public void NeedProject_UserIsMember_Passes()
     {
         // 清理残留
-        foreach (var e in ProjectUser.FindAll(ProjectUser._.UserId == SentinelUserId_IsMember & ProjectUser._.ProjectId == SentinelProjectId))
+        foreach (var e in ProjectUser.FindAllByUserIdAndProjectId(SentinelUserId_IsMember, SentinelProjectId))
             e.Delete();
 
         var pu = new ProjectUser { ProjectId = SentinelProjectId, UserId = SentinelUserId_IsMember, Enable = true };

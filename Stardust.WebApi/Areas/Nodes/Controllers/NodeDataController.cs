@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using NewLife;
 using NewLife.Cube;
@@ -48,7 +48,7 @@ public class NodeDataController : NodesEntityController<NodeData>
             }
         }
 
-        if (p.Sort.IsNullOrEmpty()) p.OrderBy = _.Id.Desc();
+        if (p.Sort.IsNullOrEmpty()) p.OrderBy = __.Id + " Desc";
 
         return NodeData.Search(nodeId, start, end, p["Q"], p);
     }

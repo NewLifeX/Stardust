@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Web;
 using Microsoft.AspNetCore.Mvc;
 using Stardust.Data.Nodes;
@@ -140,7 +140,7 @@ public class MySqlNodeController : WebEntityController<MySqlNode>
         }
 
         // POST 保存前：掩码值恢复原值，防 Detail 裁剪/回显掩码经 PUT 全量展开造成静默清库
-        foreach (var name in new[] { nameof(MySqlNode._.Password), nameof(MySqlNode._.WebHook) })
+        foreach (var name in new[] { MySqlNode.__.Password, MySqlNode.__.WebHook })
         {
             if (!(entity as IEntity).Dirtys[name]) continue;
             if (entity[name] as String == "*****")

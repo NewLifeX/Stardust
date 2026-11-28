@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using NewLife;
 using NewLife.Data;
 using Stardust.Data.Deployment;
@@ -103,7 +103,7 @@ public class DeployHistoryTool : McpToolBase
         {
             PageIndex = Page(args),
             PageSize = PageSize(args),
-            Sort = AppDeployHistory._.Id,
+            Sort = AppDeployHistory.__.Id,
             Desc = true,
             RetrieveTotalCount = true,
         };

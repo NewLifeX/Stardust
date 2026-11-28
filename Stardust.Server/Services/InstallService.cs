@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using Microsoft.AspNetCore.Http;
 using NewLife;
 using NewLife.Caching;
@@ -82,7 +82,7 @@ public class InstallService
         // 产品编码固定为完整版 StarAgent：原生 Agent 的编码是 StarAgent-Go/Rust/Cpp，直接匹配会落空
         foreach (var release in QueryReleases(50))
         {
-            var packages = ProductPackage.FindAll(ProductPackage._.ReleaseId == release.Id);
+            var packages = ProductPackage.FindAllByReleaseId(release.Id);
             if (packages == null || packages.Count == 0) continue;
 
             var models = packages.Select(e => ToPackage(e, release.Version)).ToList();
@@ -395,11 +395,7 @@ fi
     /// <returns>产品版本，新到旧</returns>
     private static IList<ProductRelease> QueryReleases(Int32 max)
     {
-        var exp = new WhereExpression();
-        exp &= ProductRelease._.ProductCode == AgentProductCode;
-        exp &= ProductRelease._.Enable == true;
-
-        return ProductRelease.FindAll(exp, "Id Desc", null, 0, max);
+        return ProductRelease.FindAllEnabledByProductCode(AgentProductCode, max);
     }
 
     /// <summary>查询启用中的 .NET 运行时安装包</summary>
@@ -407,11 +403,7 @@ fi
     /// <returns>运行时安装包，新到旧</returns>
     private static IList<DotNetPackage> QueryRuntimes(Int32 max)
     {
-        var exp = new WhereExpression();
-        exp &= DotNetPackage._.Enable == true;
-        exp &= DotNetPackage._.Kind == "runtime";
-
-        return DotNetPackage.FindAll(exp, "Id Desc", null, 0, max);
+        return DotNetPackage.FindAllEnabledByKind("runtime", max);
     }
 
     /// <summary>为指定系统架构与 .NET 主版本挑选运行时安装包。优先匹配主版本，缺失时退回该平台最新运行时</summary>
@@ -460,7 +452,7 @@ fi
         // 产品版本：只取完整版 StarAgent，新版本在前。通道不再参与展示，是否上架由 Enable 控制
         foreach (var release in QueryReleases(20))
         {
-            var packages = ProductPackage.FindAll(ProductPackage._.ReleaseId == release.Id);
+            var packages = ProductPackage.FindAllByReleaseId(release.Id);
             if (packages == null || packages.Count == 0) continue;
 
             var version = new InstallVersion

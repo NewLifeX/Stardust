@@ -178,4 +178,28 @@ public partial class AppCommand : Entity<AppCommand>
         };
     }
     #endregion
+
+    #region 扩展查询
+    /// <summary>删除应用的全部命令</summary>
+    /// <param name="appId">应用</param>
+    /// <returns>受影响行数</returns>
+    public static Int32 DeleteByAppId(Int32 appId)
+    {
+        if (appId <= 0) return 0;
+
+        return Delete(_.AppId == appId);
+    }
+    #endregion
+
+    #region 扩展查询
+    /// <summary>根据应用查找</summary>
+    /// <param name="appId">应用</param>
+    /// <returns>实体对象</returns>
+    public static AppCommand FindByAppId(Int32 appId) => Find(_.AppId == appId);
+
+    /// <summary>根据应用查找</summary>
+    /// <param name="appId">应用</param>
+    /// <returns>实体列表</returns>
+    public static IList<AppCommand> FindAllByAppId(Int32 appId) => FindAll(_.AppId == appId);
+    #endregion
 }

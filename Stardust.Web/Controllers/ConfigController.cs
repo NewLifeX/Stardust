@@ -57,7 +57,7 @@ public class ConfigController(ConfigService configService, AppTokenService token
         var ap = tokenService.Authorize(appId, secret, false, ip);
 
         var app = ProjectScopeRules.FilterVisible(AppConfig.FindByName(appId));
-        app ??= AppConfig.Find(AppConfig._.Name == appId);
+        app ??= ProjectScopeRules.FilterVisible(AppConfig.FindByName(appId));
         if (app == null)
         {
             app = new AppConfig

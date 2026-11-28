@@ -306,4 +306,17 @@ public partial class AppDeploy : Entity<AppDeploy>
 
 
     #endregion
+
+    #region 扩展查询
+    /// <summary>查找模式低于指定值的部署</summary>
+    /// <param name="mode">模式上限，不含</param>
+    /// <returns>实体列表</returns>
+    public static IList<AppDeploy> FindAllByModeBelow(Int32 mode) => FindAll(_.Mode < mode);
+
+    /// <summary>根据应用、项目查找</summary>
+    /// <param name="appId">应用</param>
+    /// <param name="projectId">项目</param>
+    /// <returns>实体列表</returns>
+    public static IList<AppDeploy> FindAllByAppIdAndProjectId(Int32 appId, Int32 projectId) => FindAll(_.AppId == appId & _.ProjectId == projectId);
+    #endregion
 }

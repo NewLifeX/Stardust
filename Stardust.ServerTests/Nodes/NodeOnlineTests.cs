@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using Stardust.Data.Nodes;
 using XCode;
@@ -15,8 +15,8 @@ public class NodeOnlineTests
         // 多网卡机器上报的DNS地址列表很容易超过字段长度，心跳保存时曾抛 ArgumentOutOfRangeException
         var dns = String.Join(",", Enumerable.Range(0, 20).Select(e => $"223.5.5.{e}"));
         var gateway = String.Join(",", Enumerable.Range(0, 10).Select(e => $"192.168.1.{e}/00-11-22-33-44-{e:D2}"));
-        var dnsLen = NodeOnline._.Dns.Length;
-        var gatewayLen = NodeOnline._.Gateway.Length;
+        var dnsLen = NodeOnline.GetFieldLength("Dns");
+        var gatewayLen = NodeOnline.GetFieldLength("Gateway");
         Assert.True(dns.Length > dnsLen);
         Assert.True(gateway.Length > gatewayLen);
 

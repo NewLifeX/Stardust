@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Stardust.Data.Monitors;
 using Stardust.WebApiTests.Fixtures;
 using Xunit;
@@ -49,7 +49,7 @@ public class TraceStatTypeFilterTests
 
         private static TraceItem GetOrAddItem(Int32 appId, String name)
         {
-            var entity = TraceItem.Find(TraceItem._.AppId == appId & TraceItem._.Name == name);
+            var entity = TraceItem.FindByAppIdAndName(appId, name);
             if (entity != null) return entity;
 
             entity = new TraceItem { AppId = appId, Name = name, Kind = TraceItem.GetKind(name), Enable = true };
@@ -59,7 +59,7 @@ public class TraceStatTypeFilterTests
 
         private static void GetOrAddHour(Int32 appId, Int32 itemId, String name, DateTime statTime)
         {
-            var entity = TraceHourStat.Find(TraceHourStat._.AppId == appId & TraceHourStat._.ItemId == itemId & TraceHourStat._.StatTime == statTime);
+            var entity = TraceHourStat.FindByAppIdAndItemIdAndStatTime(appId, itemId, statTime);
             if (entity != null) return;
 
             entity = new TraceHourStat { AppId = appId, ItemId = itemId, Name = name, StatTime = statTime, Total = 100 };
@@ -68,7 +68,7 @@ public class TraceStatTypeFilterTests
 
         private static void GetOrAddMinute(Int32 appId, Int32 itemId, String name, DateTime statTime)
         {
-            var entity = TraceMinuteStat.Find(TraceMinuteStat._.AppId == appId & TraceMinuteStat._.ItemId == itemId & TraceMinuteStat._.StatTime == statTime);
+            var entity = TraceMinuteStat.FindByAppIdAndItemIdAndStatTime(appId, itemId, statTime);
             if (entity != null) return;
 
             entity = new TraceMinuteStat { AppId = appId, ItemId = itemId, Name = name, StatTime = statTime, Total = 100 };

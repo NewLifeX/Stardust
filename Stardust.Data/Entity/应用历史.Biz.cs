@@ -98,6 +98,19 @@ public partial class AppHistory : Entity<AppHistory>
 
         return FindAll(_.AppId == appId & _.Action == action);
     }
+
+    /// <summary>查找应用最近的记录</summary>
+    /// <param name="appId">应用</param>
+    /// <param name="count">条数</param>
+    /// <returns>实体列表</returns>
+    public static IList<AppHistory> FindTopByAppId(Int32 appId, Int32 count) => FindAll(_.AppId == appId, _.Id.Desc(), null, 0, count);
+
+    /// <summary>查找时间区间内最近的记录</summary>
+    /// <param name="start">开始时间</param>
+    /// <param name="end">结束时间</param>
+    /// <param name="count">条数</param>
+    /// <returns>实体列表</returns>
+    public static IList<AppHistory> FindTopByTime(DateTime start, DateTime end, Int32 count) => FindAll(_.Id.Between(start, end, Meta.Factory.Snow), _.Id.Desc(), null, 0, count);
     #endregion
 
     #region 高级查询
@@ -214,5 +227,17 @@ public partial class AppHistory : Entity<AppHistory>
     /// <param name="date"></param>
     /// <returns></returns>
     public static Int32 DeleteBefore(DateTime date) => Delete(_.Id < Meta.Factory.Snow.GetId(date));
+    #endregion
+
+    #region 扩展查询
+    /// <summary>删除应用的全部历史</summary>
+    /// <param name="appId">应用</param>
+    /// <returns>受影响行数</returns>
+    public static Int32 DeleteByAppId(Int32 appId)
+    {
+        if (appId <= 0) return 0;
+
+        return Delete(_.AppId == appId);
+    }
     #endregion
 }

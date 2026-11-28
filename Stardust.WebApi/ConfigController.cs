@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using NewLife;
 using NewLife.Cube;
 using NewLife.Remoting;
@@ -83,7 +83,7 @@ public class ConfigController(ConfigService configService, AppTokenService token
         var ap = tokenService.Authorize(appId, secret, false, ip);
 
         var app = AppConfig.FindByName(appId);
-        app ??= AppConfig.Find(AppConfig._.Name == appId);
+        app ??= AppConfig.FindByName(appId);
         if (app == null)
         {
             app = new AppConfig

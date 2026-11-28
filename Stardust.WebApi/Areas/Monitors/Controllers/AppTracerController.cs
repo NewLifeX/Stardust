@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
 using NewLife.Cube;
@@ -155,13 +155,13 @@ public class AppTracerController : WebEntityController<AppTracer>
         // task-95 二期刀4：POST 保存前哨兵恢复原值——必须先于既有 Fix/Update 链，
         // 否则掩码哨兵会随 entity.Update() 写库（F2 消解：前端行回填+PUT 恒带键）
         var ent = entity as IEntity;
-        if (ent.Dirtys[nameof(AppTracer._.WebHook)] && entity.WebHook == MaskPlaceholder)
+        if (ent.Dirtys[AppTracer.__.WebHook] && entity.WebHook == MaskPlaceholder)
         {
             var old = ProjectScopeRules.FilterVisible(AppTracer.FindByKey(entity.ID));
             if (old != null)
             {
                 entity.WebHook = old.WebHook;
-                ent.Dirtys[nameof(AppTracer._.WebHook)] = false;
+                ent.Dirtys[AppTracer.__.WebHook] = false;
             }
         }
 

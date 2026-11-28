@@ -461,4 +461,11 @@ public partial class TraceData : Entity<TraceData>
         return Delete(whereExp, maximumRows);
     }
     #endregion
+
+    #region 扩展查询
+    /// <summary>获取指定字段的最大长度</summary>
+    /// <param name="name">字段名</param>
+    /// <returns></returns>
+    public static Int32 GetFieldLength(String name) => Meta.Table.FindByName(name)?.Length ?? 0;
+    #endregion
 }

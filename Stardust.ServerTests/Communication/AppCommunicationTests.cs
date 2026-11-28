@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
@@ -64,7 +64,7 @@ public class AppCommunicationTests
         var app = App.FindByName(name);
         if (app == null) return;
 
-        AppOnline.Delete(AppOnline._.AppId == app.Id);
+        AppOnline.DeleteByAppId(app.Id);
         app.Delete();
     }
 
@@ -145,7 +145,7 @@ public class AppCommunicationTests
 
             var app = App.FindByName(name);
             Assert.NotNull(app);
-            Assert.NotNull(AppOnline.Find(AppOnline._.AppId == app!.Id));
+            Assert.NotNull(AppOnline.FindAllByAppId(app!.Id).FirstOrDefault());
         }
         finally
         {
@@ -251,8 +251,8 @@ public class AppCommunicationTests
             service ??= Service.FindByName(serviceName);
             if (service != null)
             {
-                AppService.Delete(AppService._.ServiceId == service.Id);
-                AppConsume.Delete(AppConsume._.ServiceId == service.Id);
+                AppService.DeleteByServiceId(service.Id);
+                AppConsume.DeleteByServiceId(service.Id);
                 service.Delete();
             }
             CleanupApp(publisherName);
@@ -303,8 +303,8 @@ public class AppCommunicationTests
             service ??= Service.FindByName(serviceName);
             if (service != null)
             {
-                AppService.Delete(AppService._.ServiceId == service.Id);
-                AppConsume.Delete(AppConsume._.ServiceId == service.Id);
+                AppService.DeleteByServiceId(service.Id);
+                AppConsume.DeleteByServiceId(service.Id);
                 service.Delete();
             }
             CleanupApp(publisherName);

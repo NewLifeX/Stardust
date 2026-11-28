@@ -137,4 +137,65 @@ public partial class AppPipelineRun : Entity<AppPipelineRun>
 
     #region 业务操作
     #endregion
+
+    #region 扩展查询
+    /// <summary>统计流水线指定状态的任务数</summary>
+    /// <param name="pipelineId">流水线</param>
+    /// <param name="status">状态</param>
+    /// <returns></returns>
+    public static Int64 FindCountByPipelineIdAndStatus(Int32 pipelineId, Int32 status) => FindCount(_.PipelineId == pipelineId & _.Status == status);
+
+    /// <summary>按状态查找任务</summary>
+    /// <param name="status">状态</param>
+    /// <param name="count">最大条数</param>
+    /// <returns>实体列表</returns>
+    public static IList<AppPipelineRun> FindAllByStatus(Int32 status, Int32 count) => FindAll(_.Status == status, _.Id.Asc(), null, 0, count);
+
+    /// <summary>按流水线、状态查找任务</summary>
+    /// <param name="pipelineId">流水线</param>
+    /// <param name="status">状态</param>
+    /// <returns>实体列表</returns>
+    public static IList<AppPipelineRun> FindAllByPipelineIdAndStatus(Int32 pipelineId, Int32 status) => FindAll(_.PipelineId == pipelineId & _.Status == status);
+
+    /// <summary>按流水线、多个状态查找任务</summary>
+    /// <param name="pipelineId">流水线</param>
+    /// <param name="status1">状态一</param>
+    /// <param name="status2">状态二</param>
+    /// <returns>实体列表</returns>
+    public static IList<AppPipelineRun> FindAllByPipelineIdAndStatuses(Int32 pipelineId, Int32 status1, Int32 status2) => FindAll(_.PipelineId == pipelineId & (_.Status == status1 | _.Status == status2));
+
+    /// <summary>判断流水线在指定时间之后是否已有该提交的任务</summary>
+    /// <param name="pipelineId">流水线</param>
+    /// <param name="commitId">提交号</param>
+    /// <param name="since">起始时间</param>
+    /// <returns>实体列表</returns>
+    public static IList<AppPipelineRun> FindAllByPipelineIdAndCommitIdAfter(Int32 pipelineId, String commitId, DateTime since) => FindAll(_.PipelineId == pipelineId & _.CommitId == commitId & _.CreateTime >= since);
+    #endregion
+    #region 扩展查询
+    /// <summary>查找流水线在指定时间之后的任务</summary>
+    /// <param name="pipelineId">流水线</param>
+    /// <param name="start">起始时间</param>
+    /// <param name="count">最大条数</param>
+    /// <returns>实体列表</returns>
+    public static IList<AppPipelineRun> FindAllByPipelineIdAfter(Int32 pipelineId, DateTime start, Int32 count) => FindAll(_.PipelineId == pipelineId & _.CreateTime >= start, _.CreateTime.Desc(), null, 0, count);
+    #endregion
+    #region 高级查询
+    /// <summary>高级查询</summary>
+    /// <param name="pipelineId">流水线</param>
+    /// <param name="status">状态</param>
+    /// <param name="start">创建时间开始</param>
+    /// <param name="end">创建时间结束</param>
+    /// <param name="page">分页参数</param>
+    /// <returns>实体列表</returns>
+    public static IList<AppPipelineRun> Search(Int32 pipelineId, Int32 status, DateTime start, DateTime end, PageParameter page)
+    {
+        var exp = new WhereExpression();
+
+        if (pipelineId >= 0) exp &= _.PipelineId == pipelineId;
+        if (status >= 0) exp &= _.Status == status;
+        exp &= _.CreateTime.Between(start, end);
+
+        return FindAll(exp, page);
+    }
+    #endregion
 }

@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using NewLife;
 using NewLife.Cube;
@@ -60,7 +60,7 @@ public class NodeDataController : NodesEntityController<NodeData>
             //}
         }
 
-        if (p.Sort.IsNullOrEmpty()) p.OrderBy = _.Id.Desc();
+        if (p.Sort.IsNullOrEmpty()) p.OrderBy = __.Id + " Desc";
 
         return NodeData.Search(nodeId, start, end, p["Q"], p);
     }
@@ -85,7 +85,7 @@ public class NodeDataController : NodesEntityController<NodeData>
                     Height = 400,
                     Grid = new ChartGrid { Left = 8, Right = 8 },
                 };
-                chart.SetX(list2, _.LocalTime);
+                chart.SetX(list2, __.LocalTime);
                 //chart.SetY("指标");
                 chart.YAxis = [
                     new YAxis{ Name = "指标", Type = "value" },
@@ -93,38 +93,38 @@ public class NodeDataController : NodesEntityController<NodeData>
                 ];
                 chart.AddDataZoom();
                 // 系统负载是负载值/队列长度，不是百分比，不能乘 100
-                chart.AddLine(list2, _.SystemLoad, e => Math.Round(e.SystemLoad, 2), true);
-                chart.AddLine(list2, _.CpuRate, e => Math.Round(e.CpuRate * 100), true);
+                chart.AddLine(list2, __.SystemLoad, e => Math.Round(e.SystemLoad, 2), true);
+                chart.AddLine(list2, __.CpuRate, e => Math.Round(e.CpuRate * 100), true);
 
-                var series = chart.Add(list2, _.AvailableMemory, "line", e => node.Memory == 0 ? 0 : (100 - ((e.FreeMemory > 0 ? e.FreeMemory : e.AvailableMemory) * 100 / node.Memory)));
+                var series = chart.Add(list2, __.AvailableMemory, "line", e => node.Memory == 0 ? 0 : (100 - ((e.FreeMemory > 0 ? e.FreeMemory : e.AvailableMemory) * 100 / node.Memory)));
                 series.Name = "已用内存";
-                series = chart.Add(list2, _.AvailableFreeSpace, "line", e => node.TotalSize == 0 ? 0 : (100 - (e.AvailableFreeSpace * 100 / node.TotalSize)));
+                series = chart.Add(list2, __.AvailableFreeSpace, "line", e => node.TotalSize == 0 ? 0 : (100 - (e.AvailableFreeSpace * 100 / node.TotalSize)));
                 series.Name = "已用磁盘";
 
-                chart.AddLine(list2, _.DiskIOPS);
-                chart.AddLine(list2, _.DiskActiveTime, e => Math.Round(e.DiskActiveTime * 100));
+                chart.AddLine(list2, __.DiskIOPS);
+                chart.AddLine(list2, __.DiskActiveTime, e => Math.Round(e.DiskActiveTime * 100));
 
                 if (list2.Any(e => e.Temperature > 0))
-                    chart.AddLine(list2, _.Temperature, e => Math.Round(e.Temperature, 2), true);
+                    chart.AddLine(list2, __.Temperature, e => Math.Round(e.Temperature, 2), true);
                 if (list2.Any(e => e.Battery > 0))
-                    chart.AddLine(list2, _.Battery, e => Math.Round(e.Battery * 100), true);
+                    chart.AddLine(list2, __.Battery, e => Math.Round(e.Battery * 100), true);
 
                 if (list2.Any(e => e.UplinkSpeed > 0))
                 {
-                    var line = chart.Add(list2, _.UplinkSpeed, "line", e => e.UplinkSpeed / 1000);
+                    var line = chart.Add(list2, __.UplinkSpeed, "line", e => e.UplinkSpeed / 1000);
                     line.Name = "网络上行";
                     line.YAxisIndex = 1;
                 }
                 if (list2.Any(e => e.DownlinkSpeed > 0))
                 {
-                    var line = chart.Add(list2, _.DownlinkSpeed, "line", e => e.DownlinkSpeed / 1000);
+                    var line = chart.Add(list2, __.DownlinkSpeed, "line", e => e.DownlinkSpeed / 1000);
                     line.Name = "网络下行";
                     line.YAxisIndex = 1;
                 }
 
                 if (list2.Any(e => e.TcpConnections > 0))
                 {
-                    var line = chart.Add(list2, _.TcpConnections);
+                    var line = chart.Add(list2, __.TcpConnections);
                     line.YAxisIndex = 1;
                 }
                 //if (list2.Any(e => e.TcpTimeWait > 0))
@@ -138,8 +138,8 @@ public class NodeDataController : NodesEntityController<NodeData>
                 //    line.YAxisIndex = 1;
                 //}
 
-                chart.AddLine(list2, _.IntranetScore, e => Math.Round(e.IntranetScore * 100));
-                chart.AddLine(list2, _.InternetScore, e => Math.Round(e.InternetScore * 100));
+                chart.AddLine(list2, __.IntranetScore, e => Math.Round(e.IntranetScore * 100));
+                chart.AddLine(list2, __.InternetScore, e => Math.Round(e.InternetScore * 100));
 
                 //chart.Add(list2, _.Offset);
                 chart.SetTooltip();

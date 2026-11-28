@@ -1,4 +1,4 @@
-using NewLife.Security;
+﻿using NewLife.Security;
 using Stardust.Data.Deployment;
 using Stardust.Data.Nodes;
 using Stardust.WebApiTests.Fixtures;
@@ -127,7 +127,7 @@ public class DeploymentDeployLogApiTests
         dn.Insert();
         try
         {
-            var loaded = AppDeployNode.Find(AppDeployNode._.Id == dn.Id);
+            var loaded = AppDeployNode.FindById(dn.Id);
             Assert.NotNull(loaded);
             Assert.Equal(@"D:\logs-from-node", loaded!.GetEffectiveLogDirectory());
             Assert.Equal("*.txt", loaded.GetEffectiveLogFilePattern());
@@ -156,7 +156,7 @@ public class DeploymentDeployLogApiTests
         dn.Insert();
         try
         {
-            var loaded = AppDeployNode.Find(AppDeployNode._.Id == dn.Id);
+            var loaded = AppDeployNode.FindById(dn.Id);
             Assert.Equal(@"D:\logs-deploy-only", loaded!.GetEffectiveLogDirectory());
             Assert.Equal("*.log", loaded.GetEffectiveLogFilePattern());
         }

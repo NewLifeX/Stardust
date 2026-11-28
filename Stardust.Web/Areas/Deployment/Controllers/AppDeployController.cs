@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Mvc;
@@ -162,7 +162,7 @@ public class AppDeployController : DeploymentEntityController<AppDeploy>
         }
 
         // 处理 RepoPassword
-        if ((entity as IEntity).Dirtys[nameof(AppDeploy._.RepoPassword)])
+        if ((entity as IEntity).Dirtys[AppDeploy.__.RepoPassword])
         {
             if (entity.RepoPassword == "*****")
             {
@@ -171,7 +171,7 @@ public class AppDeployController : DeploymentEntityController<AppDeploy>
                 if (old != null)
                 {
                     entity.RepoPassword = old.RepoPassword;
-                    (entity as IEntity).Dirtys[nameof(AppDeploy._.RepoPassword)] = false;
+                    (entity as IEntity).Dirtys[AppDeploy.__.RepoPassword] = false;
                 }
             }
             else if (!entity.RepoPassword.IsNullOrEmpty())

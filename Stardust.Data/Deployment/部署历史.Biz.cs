@@ -125,6 +125,17 @@ public partial class AppDeployHistory : Entity<AppDeployHistory>
 
         return FindAll(_.NodeId == nodeId);
     }
+
+    /// <summary>查找时间区间内最近的记录</summary>
+    /// <param name="start">开始时间</param>
+    /// <param name="end">结束时间</param>
+    /// <param name="count">条数</param>
+    /// <returns>实体列表</returns>
+    public static IList<AppDeployHistory> FindTopByTime(DateTime start, DateTime end, Int32 count) => FindAll(_.Id.Between(start, end, Meta.Factory.Snow), _.Id.Desc(), null, 0, count);
+
+    /// <summary>统计今日部署次数</summary>
+    /// <returns></returns>
+    public static Int64 CountToday() => FindCount(_.CreateTime >= DateTime.Today);
     #endregion
 
     #region 高级查询

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Text.Json;
 using Stardust.Data;
@@ -168,7 +168,7 @@ public class ConfigReadReuseTests
     {
         if (cfg == null || cfg.Id <= 0) return;
         foreach (var row in ConfigData.FindAllByApp(cfg.Id).ToList()) row.Delete();
-        ConfigHistory.Delete(ConfigHistory._.ConfigId == cfg.Id);
+        ConfigHistory.DeleteByConfigId(cfg.Id);
         cfg.Delete();
     }
 }

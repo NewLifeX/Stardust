@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -48,12 +48,12 @@ public class ConfigRollbackToolTests
             ops.Verify(e => e.RollbackConfigAsync(history.Id), Times.Once);
 
             // 工具本身不落 Rollback 历史；写操作全部由宿主服务执行
-            var rollback = ConfigHistory.FindAll(ConfigHistory._.ConfigId == cfg.Id & ConfigHistory._.Action == "Rollback");
+            var rollback = ConfigHistory.FindAllByConfigIdAndAction(cfg.Id, "Rollback");
             Assert.Empty(rollback);
         }
         finally
         {
-            ConfigHistory.Delete(ConfigHistory._.ConfigId == cfg.Id);
+            ConfigHistory.DeleteByConfigId(cfg.Id);
             cfg.Delete();
         }
     }

@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
 using NewLife.Cube;
@@ -63,7 +63,7 @@ public class ConfigHistoryController : ConfigsEntityController<ConfigHistory>
 
         // 找同一配置更早的最近一次发布历史，作为上一版本
         // 条件必须下推到数据库，避免 FindAll() 全表加载后在内存中过滤
-        var old = ConfigHistory.FindAll(ConfigHistory._.ConfigId == hi.ConfigId & ConfigHistory._.Action == "Publish" & ConfigHistory._.CreateTime < hi.CreateTime)
+        var old = ProjectScopeRules.FilterVisible(ConfigHistory.FindAllByConfigIdAndActionBefore(hi.ConfigId, "Publish", hi.CreateTime))
             .OrderByDescending(e => e.CreateTime)
             .FirstOrDefault();
 

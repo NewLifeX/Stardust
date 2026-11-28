@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using NewLife;
 using NewLife.Cube;
@@ -154,7 +154,7 @@ public class NodeController : NodesEntityController<Node>
         // 默认排序。一个设备可能多次注册节点，导致重复，这里按最后登录时间降序
         if (page.Sort.IsNullOrEmpty())
         {
-            page.Sort = _.LastActive;
+            page.Sort = __.LastActive;
             page.Desc = true;
         }
 

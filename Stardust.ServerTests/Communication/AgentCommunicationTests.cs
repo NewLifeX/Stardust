@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -93,7 +93,7 @@ public class AgentCommunicationTests
     {
         if (app == null) return;
 
-        AppOnline.Delete(AppOnline._.AppId == app.Id);
+        AppOnline.DeleteByAppId(app.Id);
         app.Delete();
     }
 
@@ -261,13 +261,13 @@ public class AgentCommunicationTests
             var deploy = AppDeploy.FindByName(name);
             if (deploy != null)
             {
-                AppDeployNode.Delete(AppDeployNode._.DeployId == deploy.Id);
+                AppDeployNode.DeleteByDeployId(deploy.Id);
                 deploy.Delete();
             }
             var app = App.FindByName(name);
             if (app != null)
             {
-                AppOnline.Delete(AppOnline._.AppId == app.Id);
+                AppOnline.DeleteByAppId(app.Id);
                 app.Delete();
             }
             Cleanup(node);
@@ -298,7 +298,7 @@ public class AgentCommunicationTests
             Assert.NotNull(deploy);
             Assert.Equal("e2e.dll", deploy!.FileName);
 
-            var dn = AppDeployNode.Find(AppDeployNode._.DeployId == deploy.Id & AppDeployNode._.NodeId == node.ID);
+            var dn = AppDeployNode.FindByDeployIdAndNodeId(deploy.Id, node.ID);
             Assert.NotNull(dn);
         }
         finally
@@ -308,7 +308,7 @@ public class AgentCommunicationTests
             var deploy = AppDeploy.FindByName(name);
             if (deploy != null)
             {
-                AppDeployNode.Delete(AppDeployNode._.DeployId == deploy.Id);
+                AppDeployNode.DeleteByDeployId(deploy.Id);
                 deploy.Delete();
             }
             Cleanup(node);

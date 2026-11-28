@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
@@ -209,7 +209,7 @@ public class PipelineResumeTests
     {
         foreach (var h in AppDeployHistory.FindAllByDeployId(data.app.Id)) h.Delete();
 
-        foreach (var s in AppPipelineStep.FindAll(AppPipelineStep._.RunId == data.run.Id))
+        foreach (var s in AppPipelineStep.FindAllByRunId(data.run.Id))
         {
             if (s.CommandId > 0)
             {
@@ -381,8 +381,8 @@ public class PipelineResumeTests
 
             var app = AppDeploy.FindById(data.app.Id);
             var run = AppPipelineRun.FindById(data.run.Id);
-            var deploySteps = AppPipelineStep.FindAll(AppPipelineStep._.RunId == run.Id & AppPipelineStep._.StepType == "Deploy");
-            var buildSteps = AppPipelineStep.FindAll(AppPipelineStep._.RunId == run.Id & AppPipelineStep._.StepType == "Build");
+            var deploySteps = AppPipelineStep.FindAllByRunIdAndStepType(run.Id, "Deploy");
+            var buildSteps = AppPipelineStep.FindAllByRunIdAndStepType(run.Id, "Build");
 
             Assert.Single(deploySteps); // 续跑只发生一次，不重复创建部署步骤
             Assert.True(deploySteps[0].CommandId > 0); // 且真实下发了部署命令（记录 CommandId）
@@ -406,7 +406,7 @@ public class PipelineResumeTests
             await InvokeAsync(CreateService(), data.cmd, CommandStatus.已完成);
 
             var run = AppPipelineRun.FindById(data.run.Id);
-            var deployStep = AppPipelineStep.FindAll(AppPipelineStep._.RunId == run.Id & AppPipelineStep._.StepType == "Deploy").FirstOrDefault();
+            var deployStep = AppPipelineStep.FindAllByRunIdAndStepType(run.Id, "Deploy").FirstOrDefault();
 
             Assert.NotNull(deployStep);
             Assert.Equal("Running", deployStep.Status); // 部署步骤已下发，等待节点回包
@@ -430,7 +430,7 @@ public class PipelineResumeTests
             await InvokeAsync(CreateService(), data.cmd, CommandStatus.已完成);
 
             var run = AppPipelineRun.FindById(data.run.Id);
-            var deploySteps = AppPipelineStep.FindAll(AppPipelineStep._.RunId == run.Id & AppPipelineStep._.StepType == "Deploy");
+            var deploySteps = AppPipelineStep.FindAllByRunIdAndStepType(run.Id, "Deploy");
 
             Assert.Equal(PipelineStatus.Failed, run.Status); // 未勾选任何部署节点，标记 Failed 而非假成功
             Assert.NotEqual(default(DateTime), run.DeployFinishedTime); // 但仍直接完成判定，不卡 Deploying

@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Stardust.Data;
 using Stardust.Data.Deployment;
 using Stardust.Data.Nodes;
@@ -56,7 +56,7 @@ public class DeploymentAppDeployNodeTests
 
         private static Node GetOrAddNode(String name)
         {
-            var entity = Node.Find(Node._.Name == name);
+            var entity = Node.FindByName(name);
             if (entity != null) return entity;
 
             entity = new Node { Name = name, Enable = true };
@@ -66,7 +66,7 @@ public class DeploymentAppDeployNodeTests
 
         private static App GetOrAddApp(String name)
         {
-            var entity = App.Find(App._.Name == name);
+            var entity = App.FindByName(name);
             if (entity != null) return entity;
 
             entity = new App { Name = name, DisplayName = name, Enable = true };
@@ -76,7 +76,7 @@ public class DeploymentAppDeployNodeTests
 
         private static AppDeploy GetOrAddSet(App app, String name, Int32 nodes)
         {
-            var entity = AppDeploy.Find(AppDeploy._.Name == name);
+            var entity = AppDeploy.FindByName(name);
             if (entity != null) return entity;
 
             entity = new AppDeploy { Name = name, AppId = app.Id, Enable = true, Nodes = nodes };
@@ -86,7 +86,7 @@ public class DeploymentAppDeployNodeTests
 
         private static void AddOrSkipNode(AppDeploy set, Node node, Boolean enable)
         {
-            var exist = AppDeployNode.Find(AppDeployNode._.DeployId == set.Id & AppDeployNode._.NodeId == node.ID);
+            var exist = AppDeployNode.FindByDeployIdAndNodeId(set.Id, node.ID);
             if (exist != null) return;
 
             new AppDeployNode { DeployId = set.Id, NodeId = node.ID, Enable = enable }.Insert();
@@ -152,7 +152,7 @@ public class DeploymentAppDeployNodeTests
     public void Entity_WritePath_FixesDeployCount()
     {
         var app2 = _seed.Value.App2;
-        var set = AppDeploy.Find(AppDeploy._.Name == "DepSet4");
+        var set = AppDeploy.FindByName("DepSet4");
         if (set == null)
         {
             set = new AppDeploy { Name = "DepSet4", AppId = app2.Id, Enable = true, Nodes = 0 };
@@ -186,7 +186,7 @@ public class DeploymentAppDeployNodeTests
         Assert.Equal(0, Recount(set.Id));
     }
 
-    private static Int32 Recount(Int32 deployId) => AppDeploy.FindAll(AppDeploy._.Id == deployId)[0].Nodes;
+    private static Int32 Recount(Int32 deployId) => AppDeploy.FindById(deployId).Nodes;
 
     private async Task<List<JsonElement>> QueryAsync(String query)
     {

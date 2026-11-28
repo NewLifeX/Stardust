@@ -206,7 +206,7 @@ public class TraceController(ITraceStatService stat, IAppDayStatService appStat,
 
         // 新建应用配置
         var app = AppTracer.FindByName(appId);
-        app ??= AppTracer.Find(AppTracer._.Name == appId);
+        app ??= AppTracer.FindByName(appId);
         if (app == null)
         {
             var obj = AppTracer.Meta.Table;
@@ -367,7 +367,7 @@ public class TraceController(ITraceStatService stat, IAppDayStatService appStat,
                 }
 
                 // 拒收超长项
-                if (item.Name.Length > TraceData._.Name.Length)
+                if (item.Name.Length > TraceData.GetFieldLength("Name"))
                 {
                     using var span = tracer?.NewSpan("trace:LongName", new { item.Name, ip });
                     continue;

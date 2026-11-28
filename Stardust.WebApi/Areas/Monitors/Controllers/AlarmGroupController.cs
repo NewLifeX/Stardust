@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
 using NewLife.Cube;
@@ -117,13 +117,13 @@ public class AlarmGroupController : WebEntityController<AlarmGroup>
 
         // POST 保存前：哨兵值恢复原值
         var ent = entity as IEntity;
-        if (ent.Dirtys[nameof(AlarmGroup._.WebHook)] && entity.WebHook == MaskPlaceholder)
+        if (ent.Dirtys[AlarmGroup.__.WebHook] && entity.WebHook == MaskPlaceholder)
         {
             var old = ProjectScopeRules.FilterVisible(AlarmGroup.FindById(entity.Id));
             if (old != null)
             {
                 entity.WebHook = old.WebHook;
-                ent.Dirtys[nameof(AlarmGroup._.WebHook)] = false;
+                ent.Dirtys[AlarmGroup.__.WebHook] = false;
             }
         }
 

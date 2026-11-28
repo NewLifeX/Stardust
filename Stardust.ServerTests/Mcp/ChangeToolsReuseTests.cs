@@ -1,10 +1,10 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ServerTest.Mcp;
 
 /// <summary>
 /// stardust_now_changes 必须复用 MVC/API 已有查询。
-/// 部署历史、配置历史走 Biz Search；流水线运行与列表控制器一样用 FindAll + CreateTime。
+/// 部署历史、配置历史走 Biz Search；流水线运行走 Biz FindAllByPipelineIdAfter（CreateTime 过滤）。
 /// 纯源码契约，不连数据库。
 /// </summary>
 public class ChangeToolsReuseTests
@@ -24,10 +24,8 @@ public class ChangeToolsReuseTests
         Assert.Contains("AppDeployHistory.Search(deploy.Id, -1, null, start, DateTime.MinValue, null, Top(\"Id\"))", source);
         // Biz：Search(configId, action, success, start, end, key, page)。
         Assert.Contains("ConfigHistory.Search(config.Id, null, null, start, DateTime.MinValue, null, Top(\"CreateTime\"))", source);
-        // MVC 与 WebApi 的 AppPipelineRunController 都是 FindAll + CreateTime，不调用按 UpdateTime 过滤的 Search。
-        Assert.Contains("AppPipelineRun.FindAll(", source);
-        Assert.Contains("AppPipelineRun._.PipelineId == pipelineId", source);
-        Assert.Contains("AppPipelineRun._.CreateTime.Between(start, DateTime.MinValue)", source);
+        // MVC 与 WebApi 的 AppPipelineRunController 都是按 CreateTime 过滤，不调用按 UpdateTime 过滤的 Search。
+        Assert.Contains("AppPipelineRun.FindAllByPipelineIdAfter(pipelineId, start, SourceCap)", source);
         Assert.DoesNotContain("AppPipelineRun.Search", source);
         Assert.DoesNotContain("UpdateTime", source);
 

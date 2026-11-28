@@ -247,4 +247,16 @@ public partial class AppService : Entity<AppService>
         };
     }
     #endregion
+
+    #region 扩展查询
+    /// <summary>删除服务下的全部应用服务</summary>
+    /// <param name="serviceId">服务</param>
+    /// <returns>受影响行数</returns>
+    public static Int32 DeleteByServiceId(Int32 serviceId)
+    {
+        if (serviceId <= 0) return 0;
+
+        return Delete(_.ServiceId == serviceId);
+    }
+    #endregion
 }

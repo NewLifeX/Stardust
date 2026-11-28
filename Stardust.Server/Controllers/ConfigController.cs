@@ -147,7 +147,7 @@ public class ConfigController(ConfigService configService, ITokenService tokenSe
 
         // 新建应用配置
         var config = AppConfig.FindByName(appId);
-        config ??= AppConfig.Find(AppConfig._.Name == appId);
+        config ??= AppConfig.FindByName(appId);
         if (config == null)
         {
             var obj = AppConfig.Meta.Table;

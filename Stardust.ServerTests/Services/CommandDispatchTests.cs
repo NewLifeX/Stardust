@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Reflection;
@@ -118,7 +118,7 @@ public class CommandDispatchTests
             Assert.Equal("TestCommand", received.Command);
 
             // 命令记录已落库
-            cmd = AppCommand.Find(AppCommand._.AppId == app.Id);
+            cmd = AppCommand.FindByAppId(app.Id);
             Assert.NotNull(cmd);
             Assert.Equal("TestCommand", cmd.Command);
         }
@@ -186,13 +186,13 @@ public class CommandDispatchTests
             await svc.SendCommand(app, null, new CommandInModel { Command = "registry/register", Argument = arg1, Expire = 600, Timeout = 0 }, "tester", default, key);
             await svc.SendCommand(app, null, new CommandInModel { Command = "registry/register", Argument = arg2, Expire = 600, Timeout = 0 }, "tester", default, key);
 
-            var list = AppCommand.FindAll(AppCommand._.AppId == app.Id & AppCommand._.Command == "registry/register");
+            var list = AppCommand.FindAllByAppIdAndCommand(app.Id, "registry/register");
             Assert.Single(list);
             Assert.Contains("http://b", list[0].Argument);
         }
         finally
         {
-            AppCommand.Delete(AppCommand._.AppId == app.Id);
+            AppCommand.DeleteByAppId(app.Id);
             app.Delete();
         }
     }
@@ -220,7 +220,7 @@ public class CommandDispatchTests
         }
         finally
         {
-            AppCommand.Delete(AppCommand._.AppId == app.Id);
+            AppCommand.DeleteByAppId(app.Id);
             app.Delete();
         }
     }
@@ -243,7 +243,7 @@ public class CommandDispatchTests
             Assert.Null(reply);
 
             // 命令记录仍然落库，便于审计
-            cmd = AppCommand.Find(AppCommand._.AppId == app.Id);
+            cmd = AppCommand.FindByAppId(app.Id);
             Assert.NotNull(cmd);
         }
         finally

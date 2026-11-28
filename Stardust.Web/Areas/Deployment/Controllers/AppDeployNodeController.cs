@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
 using NewLife.Cube;
@@ -165,7 +165,7 @@ public class AppDeployNodeController : DeploymentEntityController<AppDeployNode>
     [EntityAuthorize(PermissionFlags.Detail)]
     public async Task<ActionResult> LogFiles(Int32 id)
     {
-        var dn = AppDeployNode.Find(AppDeployNode._.Id == id);
+        var dn = ProjectScopeRules.FilterVisible(AppDeployNode.FindById(id));
         if (dn == null || dn.Node == null) return Json(500, $"[{id}]不存在");
 
         try
@@ -183,7 +183,7 @@ public class AppDeployNodeController : DeploymentEntityController<AppDeployNode>
     [EntityAuthorize(PermissionFlags.Detail)]
     public async Task<ActionResult> LogTail(Int32 id, String file, Int64 offset = 0, Int32 maxBytes = 262144)
     {
-        var dn = AppDeployNode.Find(AppDeployNode._.Id == id);
+        var dn = ProjectScopeRules.FilterVisible(AppDeployNode.FindById(id));
         if (dn == null || dn.Node == null) return Json(500, $"[{id}]不存在");
         if (file.IsNullOrEmpty()) return Json(500, "请指定日志文件名");
 

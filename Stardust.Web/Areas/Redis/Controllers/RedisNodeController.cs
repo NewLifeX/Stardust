@@ -1,4 +1,4 @@
-using System.Web;
+﻿using System.Web;
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
 using NewLife.Cube;
@@ -95,7 +95,7 @@ public class RedisNodeController : ProjectScopedEntityController<RedisNode>
         var page = new PageParameter { PageSize = 20 };
 
         // 默认排序
-        if (page.Sort.IsNullOrEmpty()) page.Sort = RedisNode._.Name;
+        if (page.Sort.IsNullOrEmpty()) page.Sort = RedisNode.__.Name;
 
         var list = RedisNode.Search(null, category, true, DateTime.MinValue, DateTime.MinValue, key, page);
 

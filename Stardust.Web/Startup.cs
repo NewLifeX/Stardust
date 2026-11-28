@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.FileProviders;
@@ -489,7 +489,7 @@ public class Startup
         }
 
         // 把旧版本的 ServiceModes 一次性转换为 DeployMode
-        var dps = AppDeploy.FindAll(AppDeploy._.Mode < 10);
+        var dps = AppDeploy.FindAllByModeBelow(10);
         if (dps.Count > 0)
         {
             XTrace.WriteLine("Converting legacy ServiceModes to DeployMode in one pass");
@@ -504,7 +504,7 @@ public class Startup
                 dp.Update();
             }
 
-            var dns = AppDeployNode.FindAll(AppDeployNode._.Mode < 10);
+            var dns = AppDeployNode.FindAllByModeBelow(10);
             foreach (var dn in dns)
             {
                 if (dn.Mode.IsNewVersion()) continue;

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using NewLife;
 using NewLife.Serialization;
 using Stardust.Data.Configs;
@@ -56,14 +56,14 @@ public class ConfigRollbackTests
             Assert.Equal(0, rs.Republished);
             Assert.NotNull(rs.Config);
 
-            var rollback = ConfigHistory.FindAll(ConfigHistory._.ConfigId == cfg.Id & ConfigHistory._.Action == "Rollback");
+            var rollback = ConfigHistory.FindAllByConfigIdAndAction(cfg.Id, "Rollback");
             Assert.Single(rollback);
             Assert.True(rollback[0].Success);
         }
         finally
         {
-            ConfigHistory.Delete(ConfigHistory._.ConfigId == cfg.Id);
-            ConfigData.Delete(ConfigData._.ConfigId == cfg.Id);
+            ConfigHistory.DeleteByConfigId(cfg.Id);
+            ConfigData.DeleteByConfigId(cfg.Id);
             cfg.Delete();
         }
     }
@@ -83,7 +83,7 @@ public class ConfigRollbackTests
         }
         finally
         {
-            ConfigHistory.Delete(ConfigHistory._.ConfigId == cfg.Id);
+            ConfigHistory.DeleteByConfigId(cfg.Id);
             cfg.Delete();
         }
     }

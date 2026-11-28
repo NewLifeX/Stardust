@@ -97,6 +97,19 @@ public partial class NodeHistory : Entity<NodeHistory>
 
         return FindAll(_.NodeID == nodeId & _.Action == action);
     }
+
+    /// <summary>查找节点最近的记录</summary>
+    /// <param name="nodeId">节点</param>
+    /// <param name="count">条数</param>
+    /// <returns>实体列表</returns>
+    public static IList<NodeHistory> FindTopByNodeId(Int32 nodeId, Int32 count) => FindAll(_.NodeID == nodeId, _.CreateTime.Desc(), null, 0, count);
+
+    /// <summary>查找时间区间内最近的记录</summary>
+    /// <param name="start">开始时间</param>
+    /// <param name="end">结束时间</param>
+    /// <param name="count">条数</param>
+    /// <returns>实体列表</returns>
+    public static IList<NodeHistory> FindTopByTime(DateTime start, DateTime end, Int32 count) => FindAll(_.Id.Between(start, end, Meta.Factory.Snow), _.Id.Desc(), null, 0, count);
     #endregion
 
     #region 高级查询
@@ -197,5 +210,21 @@ public partial class NodeHistory : Entity<NodeHistory>
     /// <param name="date"></param>
     /// <returns></returns>
     public static Int32 DeleteBefore(DateTime date) => Delete(_.Id < Meta.Factory.Snow.GetId(date));
+    #endregion
+
+    #region 扩展查询
+    /// <summary>根据节点查找</summary>
+    /// <param name="nodeId">节点</param>
+    /// <returns>实体列表</returns>
+    public static IList<NodeHistory> FindAllByNodeID(Int32 nodeId) => FindAll(_.NodeID == nodeId);
+    /// <summary>删除节点的全部历史</summary>
+    /// <param name="nodeId">节点</param>
+    /// <returns>受影响行数</returns>
+    public static Int32 DeleteByNodeID(Int32 nodeId)
+    {
+        if (nodeId <= 0) return 0;
+
+        return Delete(_.NodeID == nodeId);
+    }
     #endregion
 }

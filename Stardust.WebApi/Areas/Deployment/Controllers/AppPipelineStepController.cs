@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Stardust.Data.Deployment;
 using NewLife;
 using NewLife.Cube;
@@ -28,8 +28,6 @@ public class AppPipelineStepController : WebReadOnlyEntityController<AppPipeline
     protected override IEnumerable<AppPipelineStep> Search(Pager p)
     {
         var runId = p["runId"].ToLong(-1);
-        return AppPipelineStep.FindAll(
-            runId < 0 ? null : AppPipelineStep._.RunId == runId,
-            p);
+        return AppPipelineStep.Search(runId, p);
     }
 }

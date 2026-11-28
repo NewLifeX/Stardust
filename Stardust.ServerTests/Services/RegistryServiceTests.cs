@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading;
@@ -50,7 +50,7 @@ public class RegistryServiceTests
         finally
         {
             // 清理 SendCommand 内部插入的命令与应用
-            AppCommand.Delete(AppCommand._.AppId == app.Id);
+            AppCommand.DeleteByAppId(app.Id);
             app.Delete();
         }
     }
@@ -103,8 +103,8 @@ public class RegistryServiceTests
         finally
         {
             // 清理 SendCommand 内部插入的命令、在线记录与应用
-            AppCommand.Delete(AppCommand._.AppId == app.Id);
-            AppOnline.Delete(AppOnline._.AppId == app.Id);
+            AppCommand.DeleteByAppId(app.Id);
+            AppOnline.DeleteByAppId(app.Id);
             app.Delete();
         }
     }

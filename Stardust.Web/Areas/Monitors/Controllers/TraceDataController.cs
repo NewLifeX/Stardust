@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using NewLife;
 using NewLife.Cube;
 using NewLife.Cube.Charts;
@@ -59,7 +59,7 @@ public class TraceDataController : ProjectScopedReadOnlyEntityController<TraceDa
         }
 
         if (appId > 0 && p.PageSize == 20) p.PageSize = 100;
-        if (p.Sort.IsNullOrEmpty()) p.OrderBy = _.Id.Desc();
+        if (p.Sort.IsNullOrEmpty()) p.OrderBy = __.Id + " Desc";
 
         // 标记热门应用，缩短统计计算周期
         if (appId > 0) _hotApp.SetHotAppAsync(appId);
@@ -79,15 +79,15 @@ public class TraceDataController : ProjectScopedReadOnlyEntityController<TraceDa
                     //Title = new ChartTitle { Text = "调用次数" },
                     Height = 400,
                 };
-                chart.SetX(list2, _.StartTime, e => e.StartTime.ToDateTime().ToLocalTime().ToFullString());
+                chart.SetX(list2, __.StartTime, e => e.StartTime.ToDateTime().ToLocalTime().ToFullString());
                 //chart.SetY("次数");
                 chart.YAxis = [
                     new YAxis{ Name = "调用次数", Type = "value" },
                     new YAxis{ Name = "错误数", Type = "value" }
                 ];
-                chart.AddLine(list2, _.Total, null, true);
+                chart.AddLine(list2, __.Total, null, true);
 
-                var line = chart.Add(list2, _.Errors);
+                var line = chart.Add(list2, __.Errors);
                 line.YAxisIndex = 1;
                 line["itemStyle"] = new { color = "rgba(255, 0, 0, 0.5)", };
 
@@ -101,16 +101,16 @@ public class TraceDataController : ProjectScopedReadOnlyEntityController<TraceDa
                     //Title = new ChartTitle { Text = "耗时" },
                     Height = 400,
                 };
-                chart.SetX(list2, _.StartTime, e => e.StartTime.ToDateTime().ToLocalTime().ToFullString());
+                chart.SetX(list2, __.StartTime, e => e.StartTime.ToDateTime().ToLocalTime().ToFullString());
                 //chart.SetY("耗时");
                 chart.YAxis = [
                     new YAxis{ Name = "耗时（ms）", Type = "value" },
                     new YAxis{ Name = "最大耗时（ms）", Type = "value" }
                 ];
-                chart.AddLine(list2, _.Cost, null, true);
-                chart.Add(list2, _.MinCost);
+                chart.AddLine(list2, __.Cost, null, true);
+                chart.Add(list2, __.MinCost);
 
-                var line = chart.Add(list2, _.MaxCost);
+                var line = chart.Add(list2, __.MaxCost);
                 line.YAxisIndex = 1;
 
                 chart.SetTooltip();

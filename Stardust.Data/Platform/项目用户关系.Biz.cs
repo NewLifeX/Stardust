@@ -200,4 +200,12 @@ public partial class ProjectUser : Entity<ProjectUser>
 
     #region 业务操作
     #endregion
+
+    #region 扩展查询
+    /// <summary>根据用户、项目查找</summary>
+    /// <param name="userId">用户</param>
+    /// <param name="projectId">项目</param>
+    /// <returns>实体列表</returns>
+    public static IList<ProjectUser> FindAllByUserIdAndProjectId(Int32 userId, Int32 projectId) => FindAll(_.UserId == userId & _.ProjectId == projectId);
+    #endregion
 }

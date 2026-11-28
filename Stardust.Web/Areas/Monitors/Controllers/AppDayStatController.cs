@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using NewLife;
 using NewLife.Cube;
@@ -76,21 +76,21 @@ public class AppDayStatController : MonitorsEntityController<AppDayStat>
                 {
                     Height = 400,
                 };
-                chart.SetX(list2, _.StatDate);
+                chart.SetX(list2, __.StatDate);
                 chart.SetY(["调用次数", "错误数"], "value");
                 chart.AddDataZoom();
                 chart.Grid.Left = -5;
                 chart.Grid.Right = -5;
-                chart.AddLine(list2, _.Total, null, true);
+                chart.AddLine(list2, __.Total, null, true);
 
-                chart.Add(list2, _.Apis);
-                chart.Add(list2, _.Https);
-                chart.Add(list2, _.Dbs);
-                chart.Add(list2, _.Mqs);
-                chart.Add(list2, _.Redis);
-                chart.Add(list2, _.Others);
+                chart.Add(list2, __.Apis);
+                chart.Add(list2, __.Https);
+                chart.Add(list2, __.Dbs);
+                chart.Add(list2, __.Mqs);
+                chart.Add(list2, __.Redis);
+                chart.Add(list2, __.Others);
 
-                var line = chart.Add(list2, _.Errors);
+                var line = chart.Add(list2, __.Errors);
                 line.YAxisIndex = 1;
                 line["itemStyle"] = new { color = "rgba(255, 0, 0, 0.5)", };
 
@@ -103,17 +103,17 @@ public class AppDayStatController : MonitorsEntityController<AppDayStat>
                 {
                     Height = 400,
                 };
-                chart.SetX(list2, _.StatDate);
+                chart.SetX(list2, __.StatDate);
                 //chart.SetY("耗时");
                 chart.YAxis = [
                     new YAxis{ Name = "耗时（ms）", Type = "value" },
                     new YAxis{ Name = "最大耗时（ms）", Type = "value" }
                 ];
                 chart.AddDataZoom();
-                chart.AddLine(list2, _.Cost, null, true);
-                chart.Add(list2, _.MinCost);
+                chart.AddLine(list2, __.Cost, null, true);
+                chart.Add(list2, __.MinCost);
 
-                var line = chart.Add(list2, _.MaxCost);
+                var line = chart.Add(list2, __.MaxCost);
                 line.YAxisIndex = 1;
 
                 chart.SetTooltip();

@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using NewLife.Data;
 using Stardust.Data.Platform;
 
@@ -49,7 +49,7 @@ public class AuditListTool : McpToolBase
         {
             PageIndex = Page(args),
             PageSize = PageSize(args),
-            Sort = McpAudit._.Id,
+            Sort = McpAudit.__.Id,
             Desc = true,
             RetrieveTotalCount = true,
         };

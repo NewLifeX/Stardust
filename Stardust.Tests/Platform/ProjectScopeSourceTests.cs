@@ -19,12 +19,15 @@ public class ProjectScopeSourceTests
         var root = FindRepoRoot();
         Assert.NotNull(root);
 
-        // 看板与启动期后台任务自行处理范围；MCP 令牌守卫读取的是令牌自身资源
+        // 看板与启动期后台任务自行处理范围；MCP 令牌守卫读取的是令牌自身资源；
+        // 流水线服务每个入口先用 GetContext/FilterVisible 校验流水线可见性；变更流先过滤可见流水线
         var allow = new HashSet<String>(StringComparer.OrdinalIgnoreCase)
         {
             "DashboardService.cs",
             "FixDataHostedService.cs",
             "McpGuard.cs",
+            "PipelineService.cs",
+            "ChangeTools.cs",
         };
 
         var hits = new List<String>();

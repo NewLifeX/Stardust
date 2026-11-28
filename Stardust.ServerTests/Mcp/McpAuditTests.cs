@@ -1,4 +1,4 @@
-using Stardust.Data.Platform;
+﻿using Stardust.Data.Platform;
 using Xunit;
 
 namespace ServerTest.Mcp;
@@ -133,7 +133,7 @@ public class McpAuditTests
         var end = DateTime.Now.AddYears(10);
 
         // 清理可能残留的同号行，保证断言只针对“过滤语义”而非全局空表
-        foreach (var e in McpAudit.FindAll(McpAudit._.TokenId == sentinel)) e.Delete();
+        foreach (var e in McpAudit.FindAllByTokenId(sentinel)) e.Delete();
 
         var entity = new McpAudit
         {

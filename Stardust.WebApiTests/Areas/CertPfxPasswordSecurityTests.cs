@@ -1,4 +1,4 @@
-using System.Net.Http.Json;
+﻿using System.Net.Http.Json;
 using System.Text.Json;
 using NewLife.Cube;
 using Stardust.Data.Deployment;
@@ -53,7 +53,7 @@ public class CertPfxPasswordSecurityTests
     }
 
     /// <summary>按主键直查数据库（Find=直连查询，绕过实体缓存/单对象缓存）。</summary>
-    private static SslCertificate FindInDb(Int32 id) => SslCertificate.Find(SslCertificate._.Id == id);
+    private static SslCertificate FindInDb(Int32 id) => SslCertificate.FindById(id);
     #endregion
 
     #region Gateway/GatewayCert

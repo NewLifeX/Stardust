@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc.Filters;
+﻿using Microsoft.AspNetCore.Mvc.Filters;
 using NewLife;
 using NewLife.Cube;
 using NewLife.Cube.Extensions;
@@ -49,7 +49,7 @@ public class NodeHistoryController : NodesEntityController<NodeHistory>
         var start = p["dtStart"].ToDateTime();
         var end = p["dtEnd"].ToDateTime();
 
-        if (p.Sort.IsNullOrEmpty()) p.OrderBy = NodeHistory._.Id.Desc();
+        if (p.Sort.IsNullOrEmpty()) p.OrderBy = NodeHistory.__.Id + " Desc";
 
         return NodeHistory.Search(nodeId, provinceId, cityId, action, success, start, end, p["Q"], p);
     }

@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using NewLife;
 using NewLife.Data;
 using Stardust.Data;
@@ -90,7 +90,7 @@ public class NodeDetailTool : McpToolBase
         {
             PageIndex = 1,
             PageSize = 10,
-            Sort = NodeCommand._.Id,
+            Sort = NodeCommand.__.Id,
             Desc = true,
         }).Select(e => new { e.Command, e.Result, e.StartTime }).ToArray();
         return Task.FromResult<Object>(McpResult.Ok($"{node.Name} {(online == null ? "离线" : "在线")}", new

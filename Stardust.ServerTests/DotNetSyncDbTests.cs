@@ -1,4 +1,4 @@
-using NewLife;
+﻿using NewLife;
 using NewLife.Serialization;
 using Stardust.Data.Nodes;
 using Stardust.Models;
@@ -68,11 +68,11 @@ public class DotNetSyncDbTests
         Assert.NotEmpty(releases);
 
         // 清空 10.0 相关已有记录（幂等）。按表达式批量删除，避免分页残留导致后续去重跳过插入
-        var deleted = DotNetPackage.Delete(DotNetPackage._.Version.StartsWith("10."));
+        var deleted = DotNetPackage.DeleteByVersionPrefix("10.");
         _output.WriteLine("已清理 {0} 条 10.x 旧记录", deleted);
 
         // 残留校验：清理不彻底会让去重逻辑跳过插入，导致入库数量异常
-        var leftOver = DotNetPackage.FindCount(DotNetPackage._.Version.StartsWith("10."));
+        var leftOver = DotNetPackage.FindCountByVersionPrefix("10.");
         Assert.Equal(0, leftOver);
 
         var totalParsed = 0;
@@ -81,7 +81,7 @@ public class DotNetSyncDbTests
         var archs = new HashSet<CpuArch>();
 
         // 预取已有记录并在内存去重，最后批量落库，避免逐条查库与插入带来的大量往返
-        var keys = DotNetPackage.FindAll(DotNetPackage._.Version.StartsWith("10."))
+        var keys = DotNetPackage.FindAllByVersionPrefix("10.")
             .Select(e => (e.Version, e.Kind, e.OSKind, e.Architecture))
             .ToHashSet();
         var pending = new List<DotNetPackage>();

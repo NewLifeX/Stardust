@@ -221,8 +221,7 @@ public class DotNetSyncService : IHostedService
         if (releases == null) return;
 
         // 预查当前大版本下所有 SDK 记录，供 SyncSdk 复用，避免循环内反复查库
-        var sdkPkgs = DotNetPackage.FindAll(DotNetPackage._.Kind == "sdk" &
-            DotNetPackage._.Version.StartsWith(versionPrefix));
+        var sdkPkgs = DotNetPackage.FindAllByKindAndVersionPrefix("sdk", versionPrefix);
 
         foreach (var item in releases)
         {

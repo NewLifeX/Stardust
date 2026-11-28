@@ -244,4 +244,18 @@ public partial class TraceMinuteStat : Entity<TraceMinuteStat>
     /// <returns></returns>
     public static Int32 DeleteBefore(DateTime time) => Delete(_.StatTime < time);
     #endregion
+
+    #region 扩展查询
+    /// <summary>根据应用查找</summary>
+    /// <param name="appId">应用</param>
+    /// <returns>实体列表</returns>
+    public static IList<TraceMinuteStat> FindAllByAppId(Int32 appId) => FindAll(_.AppId == appId);
+
+    /// <summary>根据应用、跟踪项、统计时间查找</summary>
+    /// <param name="appId">应用</param>
+    /// <param name="itemId">跟踪项</param>
+    /// <param name="statTime">统计时间</param>
+    /// <returns>实体对象</returns>
+    public static TraceMinuteStat FindByAppIdAndItemIdAndStatTime(Int32 appId, Int32 itemId, DateTime statTime) => Find(_.AppId == appId & _.ItemId == itemId & _.StatTime == statTime);
+    #endregion
 }

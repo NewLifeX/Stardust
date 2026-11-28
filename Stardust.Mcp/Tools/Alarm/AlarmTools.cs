@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using NewLife;
 using NewLife.Data;
 using Stardust.Data;
@@ -32,7 +32,7 @@ public class AlarmListTool : McpToolBase
         {
             PageIndex = Page(args),
             PageSize = PageSize(args),
-            Sort = AlarmRecord._.Id,
+            Sort = AlarmRecord.__.Id,
             Desc = true,
             RetrieveTotalCount = true,
         };

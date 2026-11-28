@@ -118,14 +118,11 @@ public class CubeFileStorage : DefaultFileStorage
     /// <returns></returns>
     protected override IEnumerable<IFileInfo> GetMissingAttachments(DateTime startTime)
     {
-        var exp = new WhereExpression();
-        if (startTime.Year > 2000) exp &= Attachment._.CreateTime >= startTime;
-
-        var page = new PageParameter { PageIndex = 1, PageSize = 100, Sort = Attachment._.Id, Desc = true };
+        var page = new PageParameter { PageIndex = 1, PageSize = 100, Sort = Attachment.__.Id, Desc = true };
 
         while (true)
         {
-            var list = Attachment.FindAll(exp, page);
+            var list = Attachment.SearchByTime(startTime, page);
             if (list == null || list.Count == 0) break;
 
             foreach (var att in list)

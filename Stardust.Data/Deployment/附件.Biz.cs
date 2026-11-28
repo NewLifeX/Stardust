@@ -302,5 +302,27 @@ namespace Stardust.Data.Deployment
             return uploadPath.CombinePath(file).GetBasePath();
         }
         #endregion
+
+    #region 扩展查询
+    /// <summary>查找指定时间之后上传的附件</summary>
+    /// <param name="start">起始时间</param>
+    /// <param name="count">最大条数</param>
+    /// <returns>实体列表</returns>
+    public static IList<Attachment> FindAllByCreateTimeAfter(DateTime start, Int32 count) => FindAll(_.CreateTime >= start, _.Id.Desc(), null, 0, count);
+    #endregion
+
+    #region 高级查询
+    /// <summary>按上传时间查询附件</summary>
+    /// <param name="startTime">从指定时间开始</param>
+    /// <param name="page">分页参数</param>
+    /// <returns>实体列表</returns>
+    public static IList<Attachment> SearchByTime(DateTime startTime, PageParameter page)
+    {
+        var exp = new WhereExpression();
+        if (startTime.Year > 2000) exp &= _.CreateTime >= startTime;
+
+        return FindAll(exp, page);
+    }
+    #endregion
     }
 }

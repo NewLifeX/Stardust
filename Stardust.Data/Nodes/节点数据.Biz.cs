@@ -97,6 +97,13 @@ public partial class NodeData : Entity<NodeData>
         return FindAll(_.NodeID == nodeId);
     }
 
+    /// <summary>根据节点、时间区间查找</summary>
+    /// <param name="nodeId">节点</param>
+    /// <param name="start">开始时间</param>
+    /// <param name="end">结束时间</param>
+    /// <returns>实体列表</returns>
+    public static IList<NodeData> FindAllByNodeIdAndTime(Int32 nodeId, DateTime start, DateTime end) => FindAll(_.NodeID == nodeId & _.CreateTime.Between(start, end));
+
     /// <summary>获取最后一条节点数据</summary>
     /// <param name="nodeId"></param>
     /// <returns></returns>

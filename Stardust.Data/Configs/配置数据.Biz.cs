@@ -344,4 +344,16 @@ public partial class ConfigData : Entity<ConfigData>
         return rs;
     }
     #endregion
+
+    #region 扩展查询
+    /// <summary>删除配置的全部数据</summary>
+    /// <param name="configId">配置</param>
+    /// <returns>受影响行数</returns>
+    public static Int32 DeleteByConfigId(Int32 configId)
+    {
+        if (configId <= 0) return 0;
+
+        return Delete(_.ConfigId == configId);
+    }
+    #endregion
 }

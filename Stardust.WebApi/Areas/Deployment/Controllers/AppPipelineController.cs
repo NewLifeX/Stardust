@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Stardust;
 using Stardust.Data.Deployment;
 using Stardust.Models;
@@ -60,11 +60,7 @@ public class AppPipelineController : DeploymentEntityController<AppPipeline>
     {
         var deployId = p["deployId"].ToInt(-1);
         var enable = p["enable"]?.ToBoolean();
-        return AppPipeline.FindAll(
-            (deployId < 0 ? null : AppPipeline._.DeployId == deployId) &
-            (enable == null ? null : AppPipeline._.Enable == enable.Value) &
-            AppPipeline._.UpdateTime.Between(p["dtStart"].ToDateTime(), p["dtEnd"].ToDateTime()),
-            p);
+        return AppPipeline.Search(deployId, enable, p["dtStart"].ToDateTime(), p["dtEnd"].ToDateTime(), p);
     }
 
     /// <summary>行级掩码规则（声明式，替代分散的 CropRow 与 Detail/Insert/Update/Delete override，语义逐键保真）：

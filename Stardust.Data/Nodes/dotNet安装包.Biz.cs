@@ -550,4 +550,46 @@ public partial class DotNetPackage : Entity<DotNetPackage>
         return result;
     }
     #endregion
+
+    #region 扩展查询
+    /// <summary>根据安装类型查找</summary>
+    /// <param name="kind">安装类型</param>
+    /// <returns>实体列表</returns>
+    public static IList<DotNetPackage> FindAllByKind(String kind) => FindAll(_.Kind == kind);
+
+    /// <summary>根据安装类型、版本查找</summary>
+    /// <param name="kind">安装类型</param>
+    /// <param name="version">版本号</param>
+    /// <returns>实体列表</returns>
+    public static IList<DotNetPackage> FindAllByKindAndVersion(String kind, String version) => FindAll(_.Kind == kind & _.Version == version);
+
+    /// <summary>根据版本前缀查找</summary>
+    /// <param name="versionPrefix">版本前缀</param>
+    /// <returns>实体列表</returns>
+    public static IList<DotNetPackage> FindAllByVersionPrefix(String versionPrefix) => FindAll(_.Version.StartsWith(versionPrefix));
+
+    /// <summary>根据安装类型、版本前缀查找</summary>
+    /// <param name="kind">安装类型</param>
+    /// <param name="versionPrefix">版本前缀</param>
+    /// <returns>实体列表</returns>
+    public static IList<DotNetPackage> FindAllByKindAndVersionPrefix(String kind, String versionPrefix) => FindAll(_.Kind == kind & _.Version.StartsWith(versionPrefix));
+
+    /// <summary>统计版本前缀匹配的安装包数</summary>
+    /// <param name="versionPrefix">版本前缀</param>
+    /// <returns></returns>
+    public static Int64 FindCountByVersionPrefix(String versionPrefix) => FindCount(_.Version.StartsWith(versionPrefix));
+
+    /// <summary>删除版本前缀匹配的安装包</summary>
+    /// <param name="versionPrefix">版本前缀</param>
+    /// <returns>受影响行数</returns>
+    public static Int32 DeleteByVersionPrefix(String versionPrefix) => Delete(_.Version.StartsWith(versionPrefix));
+    #endregion
+
+    #region 扩展查询
+    /// <summary>查询指定类型的启用安装包</summary>
+    /// <param name="kind">安装类型</param>
+    /// <param name="max">最大条数</param>
+    /// <returns>实体列表，新到旧</returns>
+    public static IList<DotNetPackage> FindAllEnabledByKind(String kind, Int32 max) => FindAll(_.Enable == true & _.Kind == kind, _.Id.Desc(), null, 0, max);
+    #endregion
 }
