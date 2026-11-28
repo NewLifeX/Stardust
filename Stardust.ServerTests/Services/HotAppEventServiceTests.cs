@@ -39,8 +39,8 @@ public class HotAppEventServiceTests
         var webOnline = new AppOnline { AppId = web.Id, Name = web.Name, Client = webClient, CreateTime = DateTime.Now, UpdateTime = DateTime.Now };
         webOnline.Insert();
 
-        // 插入后清理实体缓存，保证 FindByClient 立即可见
-        AppOnline.Meta.Cache.Clear(nameof(HotAppEventServiceTests));
+        // 插入后清理实体缓存，保证 FindByClient 立即可见。force=true 阻塞到新快照就绪，否则下一次访问仍读旧快照
+        AppOnline.Meta.Cache.Clear(nameof(HotAppEventServiceTests), true);
 
         try
         {
