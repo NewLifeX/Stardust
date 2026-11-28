@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using System.Text.RegularExpressions;
 using NewLife;
 using NewLife.Log;
@@ -141,7 +141,7 @@ internal class NginxDeploy
 
         if (!String.IsNullOrEmpty(bestDir))
         {
-            _nginxConfig = bestDir;
+            _nginxConfig = bestDir!;
             _nginxExtension = bestExt ?? ".conf";
         }
         else

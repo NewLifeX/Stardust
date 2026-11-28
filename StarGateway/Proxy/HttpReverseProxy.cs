@@ -328,7 +328,7 @@ public class HttpReverseProxy : ProxyServer
         // 解析本地兜底配置文件（Server 与 DB 均不可达时的最终兜底）
         // 格式: [{ "name":"route1", "domain":"*.example.com", "path":"/api/*", "methods":"GET", "target":"http://localhost:5000" }]
         // 采用直连 target（ClusterId=0），由 SelectNode 直接转发，不经数据库节点查询
-        var list = json.ToJsonEntity<IList<IDictionary<String, Object?>>>();
+        var list = json.ToJsonEntity<IList<IDictionary<String, Object>>>();
         if (list == null || list.Count == 0) return;
 
         var routes = new List<GatewayRoute>();
@@ -731,7 +731,7 @@ public class HttpReverseProxy : ProxyServer
             {
                 Timeout = 5_000,
             };
-            var rs = await client.InvokeAsync<ServiceOperationResult>("StartService", new Dictionary<String, Object?> { ["serviceName"] = serviceName, ["token"] = LocalApiToken.Read() });
+            var rs = await client.InvokeAsync<ServiceOperationResult>("StartService", new Dictionary<String, Object> { ["serviceName"] = serviceName, ["token"] = LocalApiToken.Read() });
             AdminLog?.Info("StarAgent StartService {0}: {1}", serviceName, rs?.Message);
             return rs?.Success == true;
         }
@@ -751,7 +751,7 @@ public class HttpReverseProxy : ProxyServer
             {
                 Timeout = 5_000,
             };
-            var rs = await client.InvokeAsync<ServiceOperationResult>("StopService", new Dictionary<String, Object?> { ["serviceName"] = serviceName, ["token"] = LocalApiToken.Read() });
+            var rs = await client.InvokeAsync<ServiceOperationResult>("StopService", new Dictionary<String, Object> { ["serviceName"] = serviceName, ["token"] = LocalApiToken.Read() });
             AdminLog?.Info("StarAgent StopService {0}: {1}", serviceName, rs?.Message);
             return rs?.Success == true;
         }

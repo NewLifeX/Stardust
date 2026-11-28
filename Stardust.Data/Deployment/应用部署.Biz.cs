@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable enable
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.Serialization;
@@ -55,25 +56,25 @@ public partial class AppDeploy : Entity<AppDeploy>
     #region 扩展属性
     /// <summary>应用</summary>
     [XmlIgnore, ScriptIgnore, IgnoreDataMember]
-    public App App => Extends.Get(nameof(App), k => App.FindById(AppId));
+    public App? App => Extends.Get(nameof(App), k => App.FindById(AppId));
 
     /// <summary>应用</summary>
     [Map(__.AppId, typeof(App), "Id")]
-    public String AppName => App?.Name;
+    public String? AppName => App?.Name;
 
     /// <summary>完整包名。项目名/部署集名，项目为空时只用部署集名</summary>
     public String FullName => ProjectName.IsNullOrEmpty() ? Name : $"{ProjectName}/{Name}";
 
     /// <summary>节点集合</summary>
     [XmlIgnore, ScriptIgnore, IgnoreDataMember]
-    public IList<AppDeployNode> DeployNodes => Extends.Get(nameof(DeployNodes), k => AppDeployNode.FindAllByAppId(Id));
+    public IList<AppDeployNode>? DeployNodes => Extends.Get(nameof(DeployNodes), k => AppDeployNode.FindAllByAppId(Id));
     #endregion
 
     #region 扩展查询
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static AppDeploy FindById(Int32 id)
+    public static AppDeploy? FindById(Int32 id)
     {
         if (id <= 0) return null;
 
@@ -102,7 +103,7 @@ public partial class AppDeploy : Entity<AppDeploy>
     /// <summary>根据名称查找</summary>
     /// <param name="name"></param>
     /// <returns></returns>
-    public static AppDeploy FindByName(String name)
+    public static AppDeploy? FindByName(String name)
     {
         if (name.IsNullOrEmpty()) return null;
 
@@ -223,7 +224,7 @@ public partial class AppDeploy : Entity<AppDeploy>
     /// 共享实现（自 Stardust.Server.Services.DeployService 下沉，2026-11-12）：服务端选包（Agent 拉取）与控制台 install 下发回填节点版本，必须同一口径。</summary>
     /// <param name="node">目标节点</param>
     /// <returns>匹配的部署版本，未找到时返回 null</returns>
-    public AppDeployVersion GetDeployVersion(Node node)
+    public AppDeployVersion? GetDeployVersion(Node node)
     {
         // 目标节点的操作系统和架构
         var (nodeOS, nodeArch) = PlatformHelper.GetNodePlatform(node);

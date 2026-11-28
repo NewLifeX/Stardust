@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -266,7 +266,7 @@ public static class PackageCommand
                 {
                     Name = item.Name,
                     Service = item,
-                    WorkingDirectory = item.WorkingDirectory,
+                    WorkingDirectory = item.WorkingDirectory!,
                     Arguments = item.Arguments,
                     StartWait = 3_000,
                     Log = new ActionLog((format, args) => WriteLine(format, args)),

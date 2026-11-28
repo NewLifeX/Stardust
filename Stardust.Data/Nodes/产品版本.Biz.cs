@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable enable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -154,7 +155,7 @@ public partial class ProductRelease : Entity<ProductRelease>
     /// <summary>匹配节点，找到当前Release中适合指定节点的Package</summary>
     /// <param name="node">节点</param>
     /// <returns>匹配的Package，若无匹配返回null</returns>
-    public ProductPackage MatchPackage(Node node)
+    public ProductPackage? MatchPackage(Node node)
     {
         if (!Enable || node == null) return null;
 
@@ -234,7 +235,7 @@ public partial class ProductRelease : Entity<ProductRelease>
     /// <summary>识别原生Agent运行时，返回 go/rust/cpp，非原生返回null</summary>
     /// <param name="runtime">节点运行时</param>
     /// <returns>原生运行时标识</returns>
-    private static String GetNativeRuntime(String runtime)
+    private static String? GetNativeRuntime(String runtime)
     {
         if (runtime.IsNullOrEmpty()) return null;
 

@@ -504,7 +504,7 @@ public class ServiceManager : DisposeBase
         {
             var svc = deploy.Service ??= new ServiceInfo();
             if (svc.Name.IsNullOrEmpty())
-                svc.Name = deploy.Name;
+                svc.Name = deploy.Name!;
         }
 
         // 过滤应用

@@ -1,4 +1,4 @@
-#if !NET40
+﻿#if !NET40
 using System.Diagnostics;
 using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
@@ -230,7 +230,7 @@ public class StarApi : IHttpController
 
             // 持久化到配置
             var set = StarAgentSetting.Current;
-            set.Services = manager.Services;
+            set.Services = manager.Services ?? [];
             set.Save();
 
             return Result(0, L.T("Service [{0}] added or updated.", info.Name), info.Name);
@@ -263,7 +263,7 @@ public class StarApi : IHttpController
 
             // 持久化到配置
             var set = StarAgentSetting.Current;
-            set.Services = manager.Services;
+            set.Services = manager.Services ?? [];
             set.Save();
 
             return Result(0, L.T("Service [{0}] removed.", serviceName), serviceName);

@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using NewLife;
@@ -673,7 +673,7 @@ public class StarService : DisposeBase, IApi
     private void PersistServices()
     {
         var set = AgentSetting ?? StarAgentSetting.Current;
-        set.Services = Manager?.Services;
+        set.Services = Manager?.Services ?? [];
         set.Save();
     }
     #endregion
