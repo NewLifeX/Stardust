@@ -759,3 +759,6 @@
 "唤醒": "Væk"
 "确认唤醒该节点？需要同网段在线节点代发，目标机器需开启 WOL。": "Bekræft vækning af denne node? En online node i samme undernet skal videresende pakken, og WOL skal være aktiveret på målmaskinen."
 "节点离线时，由同局域网在线节点广播唤醒魔术包": "Når noden er offline, broadcaster en online node på samme lokale netværk wake-on magic-pakken"
+"认证方式": "Godkendelsestilstand"
+"私钥": "Privat nøgle"
+"使用sudo": "Brug sudo"

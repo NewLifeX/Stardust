@@ -465,3 +465,6 @@
 "唤醒": "Wake"
 "确认唤醒该节点？需要同网段在线节点代发，目标机器需开启 WOL。": "Wake this node? An online node in the same LAN must relay the magic packet; the target must have Wake-on-LAN enabled."
 "节点离线时，由同局域网在线节点广播唤醒魔术包": "When the node is offline, an online node in the same LAN broadcasts the Wake-on-LAN magic packet"
+"认证方式": "Authentication"
+"私钥": "Private key"
+"使用sudo": "Use sudo"

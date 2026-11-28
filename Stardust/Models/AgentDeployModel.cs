@@ -1,5 +1,6 @@
 #nullable enable
 using System.ComponentModel;
+using NewLife;
 
 namespace Stardust.Models;
 
@@ -18,9 +19,24 @@ public class AgentDeployModel
     [DisplayName("用户名")]
     public String UserName { get; set; } = null!;
 
-    /// <summary>SSH密码</summary>
+    /// <summary>SSH密码。认证方式为密码时必填</summary>
     [DisplayName("密码")]
-    public String Password { get; set; } = null!;
+    public String? Password { get; set; }
+
+    /// <summary>认证方式。Password按密码登录，PrivateKey按私钥登录</summary>
+    [DisplayName("认证方式")]
+    public String AuthMode { get; set; } = "Password";
+
+    /// <summary>SSH私钥。OpenSSH/PEM 文本，认证方式为 PrivateKey 时使用</summary>
+    [DisplayName("私钥")]
+    public String? PrivateKey { get; set; }
+
+    /// <summary>使用sudo执行。以普通用户登录且已配置免密sudo时启用</summary>
+    [DisplayName("使用sudo")]
+    public Boolean Sudo { get; set; }
+
+    /// <summary>是否私钥认证</summary>
+    public Boolean UsePrivateKey() => AuthMode.EqualIgnoreCase("PrivateKey");
 
     /// <summary>操作系统类型。Linux/Windows</summary>
     [DisplayName("操作系统")]

@@ -39,9 +39,31 @@
                     </div>
 
                     <div class="form-group">
+                        <label class="col-sm-2 control-label">@L.T("认证方式")</label>
+                        <div class="col-sm-4">
+                            <select id="authMode" name="authMode" class="form-control" onchange="toggleAuthMode()">
+                                <option value="Password">@L.T("密码 *")</option>
+                                <option value="PrivateKey">@L.T("私钥")</option>
+                            </select>
+                        </div>
+                        <label class="col-sm-2 control-label">@L.T("使用sudo")</label>
+                        <div class="col-sm-2">
+                            <input type="checkbox" id="sudo" name="sudo" value="true" />
+                        </div>
+                    </div>
+
+                    <div class="form-group" id="passwordGroup">
                         <label class="col-sm-2 control-label">@L.T("密码 *")</label>
                         <div class="col-sm-8">
                             <input type="password" id="password" name="password" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="form-group" id="privateKeyGroup" style="display:none;">
+                        <label class="col-sm-2 control-label">@L.T("私钥")</label>
+                        <div class="col-sm-8">
+                            <textarea id="privateKey" name="privateKey" class="form-control" rows="6"></textarea>
+                            <span class="help-block">@L.T("仅用于本次部署，落盘临时文件后自动删除")</span>
                         </div>
                     </div>
 
@@ -127,13 +149,24 @@ function getFormData() {
         hosts: $('#hosts').val().trim(),
         port: parseInt($('#port').val()) || 22,
         userName: $('#userName').val().trim(),
+        authMode: $('#authMode').val(),
         password: $('#password').val(),
+        privateKey: $('#privateKey').val(),
+        sudo: $('#sudo').is(':checked'),
         osType: $('#osType').val(),
         serverUrl: $('#serverUrl').val().trim(),
         downloadUrl: $('#downloadUrl').val().trim(),
         dotnetVersion: parseInt($('#dotnetVersion').val()) || 9
     };
 }
+
+// 认证方式切换：密码与私钥二选一
+function toggleAuthMode() {
+    var isKey = $('#authMode').val() === 'PrivateKey';
+    $('#passwordGroup').toggle(!isKey);
+    $('#privateKeyGroup').toggle(isKey);
+}
+$(toggleAuthMode);
 
 function validateForm() {
     var data = getFormData();
@@ -145,7 +178,13 @@ function validateForm() {
         alert('@L.T("请输入用户名")');
         return false;
     }
-    if (!data.password) {
+    if (data.authMode === 'PrivateKey') {
+        if (!data.privateKey) {
+            alert('@L.T("私钥")');
+            return false;
+        }
+    }
+    else if (!data.password) {
         alert('@L.T("请输入密码")');
         return false;
     }

@@ -344,3 +344,6 @@
 "The node has no MAC address and cannot be woken.": "节点没有 MAC 地址，无法唤醒。"
 "No online node in the same LAN; unable to wake the node.": "同一局域网内没有在线节点，无法唤醒。"
 "Wake-on-LAN command sent to {0} node(s).": "唤醒命令已发送到 {0} 个节点。"
+"认证方式": "认证方式"
+"私钥": "私钥"
+"使用sudo": "使用sudo"

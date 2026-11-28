@@ -38,39 +38,82 @@ public class AgentDeployService
         if (model == null) throw new ArgumentNullException(nameof(model));
         if (model.Hosts.IsNullOrEmpty()) throw new ArgumentNullException(nameof(model.Hosts));
         if (model.UserName.IsNullOrEmpty()) throw new ArgumentNullException(nameof(model.UserName));
-        if (model.Password.IsNullOrEmpty()) throw new ArgumentNullException(nameof(model.Password));
+        if (!model.UsePrivateKey() && model.Password.IsNullOrEmpty()) throw new ArgumentNullException(nameof(model.Password));
+        if (model.UsePrivateKey() && model.PrivateKey.IsNullOrEmpty()) throw new ArgumentNullException(nameof(model.PrivateKey));
 
-        using var span = _tracer?.NewSpan("AgentDeploy", model);
+        // 凭据不入链路标签，避免密码与私钥随追踪数据和日志外泄
+        using var span = _tracer?.NewSpan("AgentDeploy", new { model.Hosts, model.Port, model.UserName, model.OSType, model.AuthMode, model.Sudo, model.DotnetVersion, model.ServerUrl });
 
         // 解析主机列表
         var hosts = ParseHosts(model.Hosts);
         XTrace.WriteLine(L.TLog("Resolved {0} target host(s)", hosts.Count));
 
         var results = new List<AgentDeployResult>();
-        foreach (var host in hosts)
+        String? keyFile = null;
+        try
         {
-            try
+            keyFile = PrepareKeyFile(model.UsePrivateKey() ? model.PrivateKey : null);
+
+            foreach (var host in hosts)
             {
-                var result = DeploySingle(host, model);
-                results.Add(result);
-            }
-            catch (Exception ex)
-            {
-                XTrace.WriteException(ex);
-                results.Add(new AgentDeployResult
+                try
                 {
-                    Host = host,
-                    Success = false,
-                    Message = L.T("Deployment failed: {0}", ex.Message)
-                });
+                    var result = DeploySingle(host, model, keyFile);
+                    results.Add(result);
+                }
+                catch (Exception ex)
+                {
+                    XTrace.WriteException(ex);
+                    results.Add(new AgentDeployResult
+                    {
+                        Host = host,
+                        Success = false,
+                        Message = L.T("Deployment failed: {0}", ex.Message)
+                    });
+                }
+            }
+        }
+        finally
+        {
+            // 私钥只在本轮部署期间存在
+            if (keyFile != null)
+            {
+                try { File.Delete(keyFile); } catch { }
             }
         }
 
         return results;
     }
 
+    /// <summary>私钥认证时把私钥落到临时文件（仅当前用户可读）</summary>
+    /// <param name="privateKey">OpenSSH/PEM 私钥文本</param>
+    /// <returns>私钥文件路径，无有效私钥时返回空</returns>
+    internal static String? PrepareKeyFile(String? privateKey)
+    {
+        if (privateKey.IsNullOrEmpty()) return null;
+
+        var file = Path.Combine(Path.GetTempPath(), $"stardust-ssh-{Rand.NextString(8)}.key");
+        File.WriteAllText(file, privateKey);
+        if (!Runtime.Windows) File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+
+        return file;
+    }
+
+    /// <summary>SSH 认证前缀。密码走 sshpass 环境变量，命令行不再出现明文</summary>
+    /// <param name="model">部署参数</param>
+    /// <returns>sshpass 前缀，私钥认证时为空</returns>
+    private static String GetAuthPrefix(AgentDeployModel model) => model.UsePrivateKey() ? "" : "sshpass -e ";
+
+    /// <summary>SSH 连接参数</summary>
+    /// <param name="model">部署参数</param>
+    /// <param name="keyFile">私钥文件</param>
+    /// <returns>参数串</returns>
+    private static String GetSshOptions(AgentDeployModel model, String? keyFile) => keyFile.IsNullOrEmpty()
+        ? "-o StrictHostKeyChecking=no"
+        : $"-i '{keyFile}' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=no";
+
     /// <summary>部署到单个主机</summary>
-    private AgentDeployResult DeploySingle(String host, AgentDeployModel model)
+    private AgentDeployResult DeploySingle(String host, AgentDeployModel model, String? keyFile)
     {
         XTrace.WriteLine(L.TLog("Starting deployment to {0}", host));
 
@@ -87,21 +130,22 @@ public class AgentDeployService
             {
                 scriptContent = GenerateWindowsScript(model);
                 scriptFile = $"/tmp/deploy_agent_{Rand.Next()}.ps1";
-                executeCmd = GenerateWindowsDeployCommand(host, model, scriptFile);
+                executeCmd = GenerateWindowsDeployCommand(host, model, scriptFile, keyFile);
             }
             else
             {
                 scriptContent = GenerateLinuxScript(model);
                 scriptFile = $"/tmp/deploy_agent_{Rand.Next()}.sh";
-                executeCmd = GenerateLinuxDeployCommand(host, model, scriptFile);
+                executeCmd = GenerateLinuxDeployCommand(host, model, scriptFile, keyFile);
             }
 
             // 写入脚本文件
             File.WriteAllText(scriptFile, scriptContent);
             XTrace.WriteLine(L.TLog("Generated script file: {0}", scriptFile));
 
-            // 执行部署命令
-            var output = ExecuteCommand(executeCmd, 300000); // 5分钟超时
+            // 执行部署命令。密码通过进程环境变量 SSHPASS 传递，不进入命令行
+            var sshPass = model.UsePrivateKey() ? null : model.Password;
+            var output = ExecuteCommand(executeCmd, 300000, sshPass); // 5分钟超时
             result.Output = output;
 
             // 清理临时文件
@@ -254,40 +298,47 @@ Write-Host ""StarAgent安装成功""
     }
 
     /// <summary>生成Linux部署命令</summary>
-    private String GenerateLinuxDeployCommand(String host, AgentDeployModel model, String scriptFile)
+    private String GenerateLinuxDeployCommand(String host, AgentDeployModel model, String scriptFile, String? keyFile = null)
     {
-        // 使用sshpass传递密码（如果系统中有），否则需要手动输入
-        // 由于不引入第三方依赖，这里使用expect或直接ssh
         var remoteScript = "/tmp/install_staragent.sh";
 
         var sb = new StringBuilder();
 
-        // 先上传脚本
-        sb.AppendLine($"sshpass -p '{model.Password}' scp -P {model.Port} -o StrictHostKeyChecking=no {scriptFile} {model.UserName}@{host}:{remoteScript} && \\");
+        var auth = GetAuthPrefix(model);
+        var options = GetSshOptions(model, keyFile);
 
-        // 然后执行脚本
-        sb.Append($"sshpass -p '{model.Password}' ssh -p {model.Port} -o StrictHostKeyChecking=no {model.UserName}@{host} 'chmod +x {remoteScript} && bash {remoteScript}'");
+        // 先上传脚本，再执行；普通用户登录时可选择 sudo 执行安装脚本
+        sb.AppendLine($"{auth}scp -P {model.Port} {options} {scriptFile} {model.UserName}@{host}:{remoteScript} && \\");
+
+        var remote = model.Sudo ? $"chmod +x {remoteScript} && sudo -n bash {remoteScript}" : $"chmod +x {remoteScript} && bash {remoteScript}";
+        sb.Append($"{auth}ssh -p {model.Port} {options} {model.UserName}@{host} '{remote}'");
 
         return sb.ToString();
     }
 
     /// <summary>生成Windows部署命令</summary>
-    private String GenerateWindowsDeployCommand(String host, AgentDeployModel model, String scriptFile)
+    private String GenerateWindowsDeployCommand(String host, AgentDeployModel model, String scriptFile, String? keyFile = null)
     {
         // Windows使用PowerShell远程执行
         var remoteScript = "$env:TEMP\\install_staragent.ps1";
 
         var sb = new StringBuilder();
 
-        // 使用pscp（PuTTY）或scp上传脚本，然后通过ssh执行PowerShell
-        sb.Append($"sshpass -p '{model.Password}' scp -P {model.Port} -o StrictHostKeyChecking=no {scriptFile} {model.UserName}@{host}:{remoteScript} && ");
-        sb.Append($"sshpass -p '{model.Password}' ssh -p {model.Port} -o StrictHostKeyChecking=no {model.UserName}@{host} 'powershell -ExecutionPolicy Bypass -File {remoteScript}'");
+        var auth = GetAuthPrefix(model);
+        var options = GetSshOptions(model, keyFile);
+
+        // 使用scp上传脚本，然后通过ssh执行PowerShell
+        sb.Append($"{auth}scp -P {model.Port} {options} {scriptFile} {model.UserName}@{host}:{remoteScript} && ");
+        sb.Append($"{auth}ssh -p {model.Port} {options} {model.UserName}@{host} 'powershell -ExecutionPolicy Bypass -File {remoteScript}'");
 
         return sb.ToString();
     }
 
     /// <summary>执行命令</summary>
-    private String ExecuteCommand(String command, Int32 timeout = 60000)
+    /// <param name="command">命令</param>
+    /// <param name="timeout">超时时间（毫秒）</param>
+    /// <param name="sshPass">SSH 密码。通过环境变量 SSHPASS 传给 sshpass，避免出现在命令行与进程列表</param>
+    private String ExecuteCommand(String command, Int32 timeout = 60000, String? sshPass = null)
     {
         var psi = new ProcessStartInfo
         {
@@ -298,6 +349,8 @@ Write-Host ""StarAgent安装成功""
             UseShellExecute = false,
             CreateNoWindow = true
         };
+
+        if (!sshPass.IsNullOrEmpty()) psi.Environment["SSHPASS"] = sshPass;
 
         using var process = Process.Start(psi);
         if (process == null) throw new InvalidOperationException(L.T("Unable to start the process."));

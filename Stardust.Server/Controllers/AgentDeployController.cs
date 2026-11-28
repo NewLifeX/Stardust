@@ -47,7 +47,8 @@ public class AgentDeployController(AgentDeployService deployService, ITokenServi
     {
         Valid();
 
-        using var span = tracer?.NewSpan("AgentDeploy-Deploy", model);
+        // 凭据不入链路标签
+        using var span = tracer?.NewSpan("AgentDeploy-Deploy", new { model.Hosts, model.Port, model.UserName, model.OSType, model.AuthMode, model.Sudo, model.ServerUrl });
 
         try
         {
@@ -82,16 +83,26 @@ public class AgentDeployController(AgentDeployService deployService, ITokenServi
         var host = model?.Host;
         var port = model?.Port ?? 0;
         var userName = model?.UserName;
-        var password = model?.Password;
 
         if (host.IsNullOrEmpty()) throw new ArgumentNullException(nameof(host));
         if (userName.IsNullOrEmpty()) throw new ArgumentNullException(nameof(userName));
-        if (password.IsNullOrEmpty()) throw new ArgumentNullException(nameof(password));
+        if (model!.UsePrivateKey())
+        {
+            if (model.PrivateKey.IsNullOrEmpty()) throw new ArgumentNullException(nameof(model.PrivateKey));
+        }
+        else if (model.Password.IsNullOrEmpty()) throw new ArgumentNullException(nameof(model.Password));
 
+        String? keyFile = null;
         try
         {
-            // 简单测试：尝试SSH连接并执行echo命令
-            var cmd = $"sshpass -p '{password}' ssh -p {port} -o StrictHostKeyChecking=no -o ConnectTimeout=10 {userName}@{host} 'echo connected'";
+            // 尝试SSH连接并执行echo命令。密码走 SSHPASS 环境变量，私钥落临时文件，命令行不出现凭据
+            keyFile = model.UsePrivateKey() ? AgentDeployService.PrepareKeyFile(model.PrivateKey) : null;
+
+            var auth = keyFile.IsNullOrEmpty() ? "sshpass -e " : "";
+            var options = keyFile.IsNullOrEmpty()
+                ? "-o StrictHostKeyChecking=no -o ConnectTimeout=10"
+                : $"-i '{keyFile}' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=10";
+            var cmd = $"{auth}ssh -p {port} {options} {userName}@{host} 'echo connected'";
 
             var psi = new System.Diagnostics.ProcessStartInfo
             {
@@ -102,6 +113,8 @@ public class AgentDeployController(AgentDeployService deployService, ITokenServi
                 UseShellExecute = false,
                 CreateNoWindow = true
             };
+
+            if (keyFile.IsNullOrEmpty() && !model.Password.IsNullOrEmpty()) psi.Environment["SSHPASS"] = model.Password;
 
             using var process = System.Diagnostics.Process.Start(psi);
             if (process == null) return new { success = false, message = L.T("Unable to start the process.") };
@@ -129,6 +142,13 @@ public class AgentDeployController(AgentDeployService deployService, ITokenServi
             XTrace.WriteException(ex);
             return new { success = false, message = ex.Message };
         }
+        finally
+        {
+            if (keyFile != null)
+            {
+                try { System.IO.File.Delete(keyFile); } catch { }
+            }
+        }
     }
 }
 
@@ -144,6 +164,15 @@ public class TestConnectionModel
     /// <summary>用户名</summary>
     public String UserName { get; set; } = null!;
 
-    /// <summary>密码</summary>
-    public String Password { get; set; } = null!;
+    /// <summary>密码。认证方式为密码时必填</summary>
+    public String? Password { get; set; }
+
+    /// <summary>认证方式。Password按密码登录，PrivateKey按私钥登录</summary>
+    public String AuthMode { get; set; } = "Password";
+
+    /// <summary>SSH私钥。认证方式为 PrivateKey 时使用</summary>
+    public String? PrivateKey { get; set; }
+
+    /// <summary>是否私钥认证</summary>
+    public Boolean UsePrivateKey() => AuthMode.EqualIgnoreCase("PrivateKey");
 }
