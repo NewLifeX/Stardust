@@ -35,6 +35,14 @@ public class NodeOnlineController : NodesEntityController<NodeOnline>
             list.AddListField(item);
         }
 
+        // 内存/磁盘/偏移等列补单位，避免各语言界面只显示裸数字
+        list.SetUnit("AvailableMemory", "(M)");
+        list.SetUnit("MemoryUsed", "(M)");
+        list.SetUnit("AvailableFreeSpace", "(M)");
+        list.SetUnit("SpaceUsed", "(M)");
+        list.SetUnit(__.Offset, "(ms)");
+        list.SetUnit("CpuRate", "(%)");
+
         {
             var df = ListFields.GetField("Name") as ListField;
             df.Text = "{Name}";

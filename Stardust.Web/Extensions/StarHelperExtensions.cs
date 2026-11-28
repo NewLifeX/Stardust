@@ -20,4 +20,19 @@ public static class StarHelperExtensions
 
         return df;
     }
+
+    /// <summary>给列表列补计量单位。表头改用「描述(单位)」词条，单位随语言词表走，避免裸数字难读</summary>
+    /// <param name="fields">字段集合</param>
+    /// <param name="fieldName">字段名</param>
+    /// <param name="unit">单位，如 (M)、(ms)、(%)</param>
+    public static void SetUnit(this NewLife.Cube.FieldCollection fields, String fieldName, String unit)
+    {
+        if (fields.GetField(fieldName) is not ListField df) return;
+
+        var name = df.DisplayName + "";
+        if (name.IsNullOrEmpty() || name.EndsWith(unit)) return;
+
+        df.DisplayName = name + unit;
+        df.Header = name + unit;
+    }
 }
