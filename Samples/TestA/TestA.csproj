@@ -18,7 +18,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="NewLife.Core" Version="12.0.2026.1125-beta0539" />
+    <PackageReference Include="NewLife.Core" Version="12.0.2026.1128-beta0257" />
   </ItemGroup>
 
 </Project>

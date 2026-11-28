@@ -39,8 +39,9 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(UseLocalNewLifeSource)' != 'true'">
-    <!-- 待 NewLife.XCode 发布包含 ConfigSync 的版本后升级此版本号；在此之前本地联调用 -p:UseLocalNewLifeSource=true -->
-    <PackageReference Include="NewLife.XCode" Version="12.3.2026.1125-beta0540" />
+    <!-- 12.3.2026.1127 起实体过滤器统一为 EntityFilters（Meta.Filters），需配套 NewLife.Cube 6.16.2026.1128 及以上版本，
+         旧版 Cube 仍引用 Meta.Interceptors 返回 EntityInterceptors，运行期会抛 MissingMethodException -->
+    <PackageReference Include="NewLife.XCode" Version="12.3.2026.1128-beta0445" />
   </ItemGroup>
 
   <!-- 本地联调：NewLife 源码仓库与本仓库同处一个根目录（默认 C:\X）时，
