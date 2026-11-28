@@ -67,6 +67,11 @@ public abstract class DeployStrategyBase : IDeployStrategy, ITracerFeature
     /// <param name="targetDir">目标目录</param>
     /// <param name="deploy">部署信息</param>
     /// <param name="log">日志</param>
+    /// <remarks>
+    /// 先按 <see cref="DeployInfo.Mode"/> 清理目标目录，再解压：完整包清理可执行文件与配置文件，标准包只清理可执行文件，增量包不清理。
+    /// 解压到临时目录后逐个文件决定是否覆盖：目标不存在的新文件总是拷贝；未配置 <see cref="DeployInfo.Overwrite"/> 清单时覆盖除配置文件以外的已有文件（保护部署时改过的本地配置）；
+    /// 配置了清单时只有清单命中的文件或目录才覆盖。
+    /// </remarks>
     protected void ExtractZip(String zipFile, String targetDir, DeployInfo? deploy, ILog log)
     {
         var fi = zipFile.AsFile();
@@ -79,20 +84,155 @@ public abstract class DeployStrategyBase : IDeployStrategy, ITracerFeature
         log?.Info("Extracting {0} to {1}", fi.Name, targetDir);
 
         targetDir.EnsureDirectory(false);
-        fi.Extract(targetDir, true);
 
-        // 根据部署模式处理文件覆盖
-        var ovs = deploy?.Overwrite?.Split(';');
-        if (ovs != null && ovs.Length > 0)
+        var mode = deploy?.Mode ?? DeployModes.Partial;
+        ClearBeforeExtract(targetDir, mode, log);
+
+        var ovs = deploy?.Overwrite?.Split(';', StringSplitOptions.RemoveEmptyEntries);
+        var list = ovs?.Select(e => e.Trim()).Where(e => e.Length > 0).ToArray();
+        if (list != null && list.Length > 0) log?.Info("Overwrite file list: {0}", deploy?.Overwrite);
+
+        // 先解压到临时目录，再逐个文件决定是否覆盖，避免清单外的已有文件被替换
+        var temp = Path.Combine(Path.GetTempPath(), "stardust-extract-" + Guid.NewGuid().ToString("n")[..8]);
+        try
         {
-            log?.Info("Overwrite file list: {0}", deploy?.Overwrite);
+            Directory.CreateDirectory(temp);
+            fi.Extract(temp, true);
+
+            CopyExtracted(temp, temp, targetDir, list, log);
         }
+        finally
+        {
+            try
+            {
+                if (Directory.Exists(temp)) Directory.Delete(temp, true);
+            }
+            catch (Exception ex)
+            {
+                log?.Warn("Failed to delete temporary directory {0}: {1}", temp, ex.Message);
+            }
+        }
+    }
+
+    /// <summary>按发布模式清理目标目录</summary>
+    /// <param name="dir">目标目录</param>
+    /// <param name="mode">发布模式</param>
+    /// <param name="log">日志</param>
+    private void ClearBeforeExtract(String dir, DeployModes mode, ILog? log)
+    {
+        // 增量包与未指定（0）不清理，保持历史行为
+        if (mode != DeployModes.Standard && mode != DeployModes.Full) return;
+
+        var rdi = dir.AsDirectory();
+        if (rdi == null || !rdi.Exists) return;
+
+        if (mode == DeployModes.Standard)
+        {
+            log?.Info("Standard package: clearing executable files in {0}", dir);
+            foreach (var item in rdi.GetFiles("*", SearchOption.AllDirectories))
+            {
+                if (IsExe(item.Extension)) TryDelete(item, log);
+            }
+
+            return;
+        }
+
+        // 完整包：递归清理可执行文件与配置文件，再清理顶层全部文件，保留子目录中的数据
+        log?.Info("Full package: clearing all files in {0}", dir);
+        foreach (var item in rdi.GetFiles("*", SearchOption.AllDirectories))
+        {
+            if (IsExe(item.Extension) || IsConfig(item.Extension)) TryDelete(item, log);
+        }
+        foreach (var item in rdi.GetFiles())
+        {
+            TryDelete(item, log);
+        }
+    }
+
+    /// <summary>删除文件，失败（如被占用）时只记日志</summary>
+    /// <param name="fi">文件</param>
+    /// <param name="log">日志</param>
+    private static void TryDelete(FileInfo fi, ILog? log)
+    {
+        try
+        {
+            fi.Delete();
+        }
+        catch (Exception ex)
+        {
+            log?.Warn("Failed to delete {0}: {1}", fi.FullName, ex.Message);
+        }
+    }
+
+    /// <summary>把临时目录中的解压结果按覆盖规则拷贝到目标目录</summary>
+    /// <param name="root">解压根目录</param>
+    /// <param name="dir">当前遍历目录</param>
+    /// <param name="targetDir">目标目录</param>
+    /// <param name="ovs">覆盖清单</param>
+    /// <param name="log">日志</param>
+    private void CopyExtracted(String root, String dir, String targetDir, String[]? ovs, ILog? log)
+    {
+        var di = dir.AsDirectory();
+        if (di == null || !di.Exists) return;
+
+        foreach (var item in di.GetFiles())
+        {
+            var rel = item.FullName[root.Length..].TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var dst = targetDir.CombinePath(rel);
+
+            // 新文件直接拷贝；有覆盖清单时只覆盖清单命中的文件，否则覆盖除配置文件以外的已有文件
+            var copy = !File.Exists(dst) || (ovs != null && ovs.Length > 0 ? IsOverwrite(rel, item.Name, ovs) : !IsConfig(item.Extension));
+            if (copy)
+            {
+                dst.EnsureDirectory(true);
+                item.CopyTo(dst, true);
+            }
+            else
+                log?.Info("Skip existing file: {0}", rel);
+        }
+
+        foreach (var item in di.GetDirectories())
+        {
+            // 保留空目录结构
+            var rel = item.FullName[root.Length..].TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            targetDir.CombinePath(rel).EnsureDirectory(false);
+
+            CopyExtracted(root, item.FullName, targetDir, ovs, log);
+        }
+    }
+
+    /// <summary>判断文件是否在覆盖清单内，支持通配符与目录（前缀）匹配</summary>
+    /// <param name="rel">相对路径</param>
+    /// <param name="name">文件名</param>
+    /// <param name="ovs">覆盖清单</param>
+    /// <returns>是否覆盖</returns>
+    private static Boolean IsOverwrite(String rel, String name, String[]? ovs)
+    {
+        if (ovs == null || ovs.Length == 0) return false;
+
+        var path = rel.Replace('\\', '/');
+        foreach (var item in ovs)
+        {
+            var pattern = item.Replace('\\', '/');
+
+            // 命中文件（相对路径或文件名），或命中目录前缀
+            if (StringHelper.IsMatch(pattern, path, StringComparison.OrdinalIgnoreCase)) return true;
+            if (StringHelper.IsMatch(pattern, name, StringComparison.OrdinalIgnoreCase)) return true;
+            if (path.StartsWith(pattern.EnsureEnd("/"), StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        return false;
     }
 
     /// <summary>判断是否为配置文件</summary>
     /// <param name="ext">文件扩展名</param>
     /// <returns>是否为配置文件</returns>
     protected Boolean IsConfig(String ext) => ext.EndsWithIgnoreCase(".json", ".config", ".xml", ".yml", ".ini");
+
+    /// <summary>判断是否为可执行文件</summary>
+    /// <param name="ext">文件扩展名</param>
+    /// <returns>是否为可执行文件</returns>
+    protected Boolean IsExe(String ext) => ext.EndsWithIgnoreCase(".exe", ".dll", ".pdb", ".jar", ".go", ".py", ".so") || Runtime.Linux && ext.IsNullOrEmpty();
 
     /// <summary>检索可执行文件，并设置到上下文</summary>
     /// <param name="context"></param>

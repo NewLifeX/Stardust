@@ -37,13 +37,31 @@ public class DeployStrategyTests
         return zip;
     }
 
-    private static DeployContext CreateContext(String name, String workDir, String? zipFile, ServiceInfo? service = null) => new()
+    private static DeployContext CreateContext(String name, String workDir, String? zipFile, ServiceInfo? service = null, DeployInfo? deploy = null) => new()
     {
         Name = name,
         Service = service ?? new ServiceInfo { Name = name, FileName = name + ".dll", Enable = true },
         WorkingDirectory = workDir,
         ZipFile = zipFile,
+        Deploy = deploy,
     };
+
+    /// <summary>创建包含指定文件与内容的压缩包</summary>
+    private static String CreateZipFiles(String dir, params (String Name, String Content)[] files)
+    {
+        var zip = Path.Combine(dir, "app-" + Guid.NewGuid().ToString("n")[..8] + ".zip");
+        using var fs = File.Create(zip);
+        using var za = new ZipArchive(fs, ZipArchiveMode.Create);
+        foreach (var item in files)
+        {
+            var entry = za.CreateEntry(item.Name);
+            using var es = entry.Open();
+            using var sw = new StreamWriter(es);
+            sw.Write(item.Content);
+        }
+
+        return zip;
+    }
 
     [Fact(DisplayName = "工厂按新版模式创建对应策略")]
     public void Factory_NewModes()
@@ -259,6 +277,142 @@ public class DeployStrategyTests
 
             Assert.False(rs);
             Assert.True(ctx.ExecuteFile.IsNullOrEmpty());
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [Fact(DisplayName = "标准包清理旧可执行文件并保留本地配置")]
+    public void Standard_Mode_ClearExecutables_KeepConfig()
+    {
+        var dir = CreateTempDir();
+        try
+        {
+            var name = "stdapp";
+            var workDir = Path.Combine(dir, "work");
+            Directory.CreateDirectory(workDir);
+            File.WriteAllText(Path.Combine(workDir, "stale.dll"), "old");
+            File.WriteAllText(Path.Combine(workDir, "appsettings.json"), "local");
+            File.WriteAllText(Path.Combine(workDir, "deploy.txt"), "keep");
+
+            var zip = CreateZipFiles(dir, (name + ".dll", "new"), ("appsettings.json", "packaged"));
+            var ctx = CreateContext(name, workDir, zip, deploy: new DeployInfo { Mode = DeployModes.Standard });
+            var rs = new StandardDeployStrategy().Extract(ctx);
+
+            Assert.True(rs);
+            Assert.False(File.Exists(Path.Combine(workDir, "stale.dll")));
+            Assert.Equal("local", File.ReadAllText(Path.Combine(workDir, "appsettings.json")));
+            Assert.Equal("keep", File.ReadAllText(Path.Combine(workDir, "deploy.txt")));
+            Assert.Equal("new", File.ReadAllText(Path.Combine(workDir, name + ".dll")));
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [Fact(DisplayName = "完整包清理顶层文件后按包内容重建")]
+    public void Full_Mode_ClearAllFiles()
+    {
+        var dir = CreateTempDir();
+        try
+        {
+            var name = "fullapp";
+            var workDir = Path.Combine(dir, "work");
+            Directory.CreateDirectory(workDir);
+            File.WriteAllText(Path.Combine(workDir, "stale.dll"), "old");
+            File.WriteAllText(Path.Combine(workDir, "appsettings.json"), "local");
+            File.WriteAllText(Path.Combine(workDir, "deploy.txt"), "keep");
+
+            var zip = CreateZipFiles(dir, (name + ".dll", "new"), ("appsettings.json", "packaged"));
+            var ctx = CreateContext(name, workDir, zip, deploy: new DeployInfo { Mode = DeployModes.Full });
+            var rs = new StandardDeployStrategy().Extract(ctx);
+
+            Assert.True(rs);
+            Assert.False(File.Exists(Path.Combine(workDir, "stale.dll")));
+            Assert.False(File.Exists(Path.Combine(workDir, "deploy.txt")));
+            Assert.Equal("packaged", File.ReadAllText(Path.Combine(workDir, "appsettings.json")));
+            Assert.Equal("new", File.ReadAllText(Path.Combine(workDir, name + ".dll")));
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [Fact(DisplayName = "增量包保留已有配置文件")]
+    public void Partial_Mode_KeepExistingConfig()
+    {
+        var dir = CreateTempDir();
+        try
+        {
+            var name = "partapp";
+            var workDir = Path.Combine(dir, "work");
+            Directory.CreateDirectory(workDir);
+            File.WriteAllText(Path.Combine(workDir, "appsettings.json"), "local");
+
+            var zip = CreateZipFiles(dir, (name + ".dll", "new"), ("appsettings.json", "packaged"));
+            var ctx = CreateContext(name, workDir, zip, deploy: new DeployInfo { Mode = DeployModes.Partial });
+            var rs = new StandardDeployStrategy().Extract(ctx);
+
+            Assert.True(rs);
+            Assert.Equal("local", File.ReadAllText(Path.Combine(workDir, "appsettings.json")));
+            Assert.Equal("new", File.ReadAllText(Path.Combine(workDir, name + ".dll")));
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [Fact(DisplayName = "覆盖清单只覆盖命中的已有文件")]
+    public void Overwrite_List_RestrictExistingFiles()
+    {
+        var dir = CreateTempDir();
+        try
+        {
+            var name = "ovapp";
+            var workDir = Path.Combine(dir, "work");
+            Directory.CreateDirectory(workDir);
+            File.WriteAllText(Path.Combine(workDir, "a.txt"), "old-a");
+            File.WriteAllText(Path.Combine(workDir, "b.txt"), "old-b");
+
+            var zip = CreateZipFiles(dir, (name + ".dll", "new"), ("a.txt", "new-a"), ("b.txt", "new-b"));
+            var ctx = CreateContext(name, workDir, zip, deploy: new DeployInfo { Mode = DeployModes.Partial, Overwrite = "a.txt" });
+            var rs = new StandardDeployStrategy().Extract(ctx);
+
+            Assert.True(rs);
+            Assert.Equal("new-a", File.ReadAllText(Path.Combine(workDir, "a.txt")));
+            Assert.Equal("old-b", File.ReadAllText(Path.Combine(workDir, "b.txt")));
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [Fact(DisplayName = "覆盖清单支持目录前缀匹配")]
+    public void Overwrite_List_DirectoryPattern()
+    {
+        var dir = CreateTempDir();
+        try
+        {
+            var name = "ovdir";
+            var workDir = Path.Combine(dir, "work");
+            Directory.CreateDirectory(Path.Combine(workDir, "lib"));
+            Directory.CreateDirectory(Path.Combine(workDir, "other"));
+            File.WriteAllText(Path.Combine(workDir, "lib", "x.dll"), "old-x");
+            File.WriteAllText(Path.Combine(workDir, "other", "y.dll"), "old-y");
+
+            var zip = CreateZipFiles(dir, (name + ".dll", "new"), ("lib/x.dll", "new-x"), ("other/y.dll", "new-y"));
+            var ctx = CreateContext(name, workDir, zip, deploy: new DeployInfo { Mode = DeployModes.Partial, Overwrite = "lib/*" });
+            var rs = new StandardDeployStrategy().Extract(ctx);
+
+            Assert.True(rs);
+            Assert.Equal("new-x", File.ReadAllText(Path.Combine(workDir, "lib", "x.dll")));
+            Assert.Equal("old-y", File.ReadAllText(Path.Combine(workDir, "other", "y.dll")));
         }
         finally
         {
