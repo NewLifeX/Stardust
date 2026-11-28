@@ -1,3 +1,4 @@
+﻿#nullable enable
 using System;
 using System.IO;
 using System.IO.Compression;
@@ -93,7 +94,7 @@ public class AppPackageHelperTests
 
             var saved = AppDeploy.FindById(deploy.Id);
             Assert.Equal("1.0", entity.Version);
-            Assert.Equal("StarServer.dll", saved.FileName);
+            Assert.Equal("StarServer.dll", saved!.FileName);
             Assert.Equal("--urls http://*:${port}", saved.Arguments);
             Assert.True(saved.MultiVersion);
             // 上传只准备版本，不自动应用；必须由管理员点“使用版本”

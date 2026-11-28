@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable enable
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
@@ -325,7 +326,7 @@ public class AppCommunicationTests
         {
             // 注册命令处理器
             var received = new TaskCompletionSource<String>(TaskCreationOptions.RunContinuationsAsynchronously);
-            Func<String, String> handler = arg => { received.TrySetResult(arg ?? ""); return "pong:" + arg; };
+            Func<String?, String?> handler = arg => { received.TrySetResult(arg ?? ""); return "pong:" + arg; };
             target.RegisterCommand("e2e/echo", handler);
 
             // 打开连接（登录并启动心跳定时器，触发 WebSocket 通知通道）
@@ -345,7 +346,7 @@ public class AppCommunicationTests
             Assert.Equal("pong:hello", reply!.Data);
 
             // 目标应用确实执行了处理器
-            Assert.True(received.Task.Wait(TimeSpan.FromSeconds(3)), "目标应用未执行命令处理器");
+            Assert.True(await Task.WhenAny(received.Task, Task.Delay(3000)) == received.Task, "目标应用未执行命令处理器");
         }
         finally
         {
@@ -381,7 +382,7 @@ public class AppCommunicationTests
             for (var i = 0; i < 60 && sessions.Get(code) == null; i++) await Task.Delay(250);
             Assert.NotNull(sessions.Get(code));
 
-            var reply = await SendAppCommandAsync(token, code, "app/reportLog", null, 15);
+            var reply = await SendAppCommandAsync(token, code, "app/reportLog", null!, 15);
             Assert.NotNull(reply);
             Assert.Equal(CommandStatus.已完成, reply!.Status);
 

@@ -186,7 +186,7 @@ public class DeploymentAppDeployNodeTests
         Assert.Equal(0, Recount(set.Id));
     }
 
-    private static Int32 Recount(Int32 deployId) => AppDeploy.FindById(deployId).Nodes;
+    private static Int32 Recount(Int32 deployId) => AppDeploy.FindById(deployId)!.Nodes;
 
     private async Task<List<JsonElement>> QueryAsync(String query)
     {

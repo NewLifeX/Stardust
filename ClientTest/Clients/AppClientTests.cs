@@ -13,9 +13,9 @@ public class AppClientTests
 {
     private sealed class TestStringHandler : IEventHandler<String>
     {
-        public String Received { get; private set; }
+        public String? Received { get; private set; }
 
-        public Task HandleAsync(String @event, IEventContext context = null, CancellationToken cancellationToken = default)
+        public Task HandleAsync(String @event, IEventContext? context = null, CancellationToken cancellationToken = default)
         {
             Received = @event;
             return Task.CompletedTask;

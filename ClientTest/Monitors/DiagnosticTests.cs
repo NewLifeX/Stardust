@@ -28,7 +28,7 @@ public class DiagnosticTests
 
         var builders = tracer.TakeAll();
         Assert.True(builders.Length > 0);
-        Assert.Single(builders[0].Samples);
+        Assert.Single(builders[0].Samples!);
         Assert.Null(builders[0].ErrorSamples);
     }
 
@@ -52,7 +52,7 @@ public class DiagnosticTests
         Assert.True(builders.Length <= 1);
         if (builders.Length == 1)
         {
-            Assert.Single(builders[0].Samples);
+            Assert.Single(builders[0].Samples!);
             Assert.Null(builders[0].ErrorSamples);
         }
     }
@@ -68,7 +68,7 @@ public class DiagnosticTests
         var tracer = new DefaultTracer { Period = 33 };
 
         var observer = new DiagnosticListenerObserver { Tracer = tracer };
-        observer.Subscribe("HttpHandlerDiagnosticListener", null, null, null);
+        observer.Subscribe("HttpHandlerDiagnosticListener", null!, null!, null!);
 
         var http = new HttpClient();
         await http.GetStringAsync("http://newlifex.com?id=1234");
@@ -77,7 +77,7 @@ public class DiagnosticTests
         Assert.True(builders.Length <= 1);
         if (builders.Length == 1)
         {
-            Assert.Single(builders[0].Samples);
+            Assert.Single(builders[0].Samples!);
             Assert.Null(builders[0].ErrorSamples);
         }
     }

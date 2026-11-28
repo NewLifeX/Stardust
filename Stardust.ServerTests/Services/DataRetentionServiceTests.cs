@@ -1,3 +1,4 @@
+﻿#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -16,7 +17,7 @@ public class DataRetentionServiceTests
     private static void RunWork(DataRetentionService service)
     {
         var mi = typeof(DataRetentionService).GetMethod("DoWork", BindingFlags.NonPublic | BindingFlags.Instance);
-        mi.Invoke(service, [null]);
+        mi!.Invoke(service!, [null]);
     }
 
     private static AppMinuteStat CreateMinuteStat(DateTime statTime) => new()
@@ -31,7 +32,7 @@ public class DataRetentionServiceTests
     [Fact(DisplayName = "保留期为零时跳过清理，过期数据保留")]
     public void DoWork_Disabled_KeepsData()
     {
-        var service = new DataRetentionService(new StarServerSetting { DataRetention = 0 }, null);
+        var service = new DataRetentionService(new StarServerSetting { DataRetention = 0 }, null!);
 
         var entity = CreateMinuteStat(DateTime.Now.AddDays(-30));
         entity.Insert();
@@ -51,7 +52,7 @@ public class DataRetentionServiceTests
     public void DoWork_Enabled_RemovesExpiredKeepsFresh()
     {
         // 三级保留期分别为 1/2/3 天，分钟统计使用第一级
-        var service = new DataRetentionService(new StarServerSetting { DataRetention = 1, DataRetention2 = 2, DataRetention3 = 3 }, null);
+        var service = new DataRetentionService(new StarServerSetting { DataRetention = 1, DataRetention2 = 2, DataRetention3 = 3 }, null!);
 
         var old = CreateMinuteStat(DateTime.Now.AddDays(-10));
         old.Insert();
@@ -84,7 +85,7 @@ public class DataRetentionServiceTests
         expired.Insert();
         try
         {
-            var service = new DataRetentionService(new StarServerSetting { DataRetention = 1, DataRetention2 = 2, DataRetention3 = 3 }, null);
+            var service = new DataRetentionService(new StarServerSetting { DataRetention = 1, DataRetention2 = 2, DataRetention3 = 3 }, null!);
             RunWork(service);
         }
         finally

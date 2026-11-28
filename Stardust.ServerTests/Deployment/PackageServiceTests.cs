@@ -1,3 +1,4 @@
+﻿#nullable enable
 using System;
 using System.Linq;
 using NewLife.Caching;
@@ -293,7 +294,7 @@ public class PackageServiceTests
 
             Assert.NotNull(info);
             Assert.Equal(package.FullName, info.Name);
-            Assert.Equal("app.dll", info.Manifest.ToJsonEntity<StarPackage>().Apps[0].FileName);
+            Assert.Equal("app.dll", info.Manifest!.ToJsonEntity<StarPackage>()!.Apps![0].FileName);
         }
         finally
         {

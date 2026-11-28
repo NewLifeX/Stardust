@@ -1,3 +1,4 @@
+﻿#nullable enable
 using System.Text.Json;
 using ModelContextProtocol;
 using ModelContextProtocol.Client;

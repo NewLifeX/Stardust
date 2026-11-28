@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable enable
+using System;
 using System.Diagnostics;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -328,7 +329,7 @@ public class AgentCommunicationTests
         {
             // 注册命令处理器
             var received = new TaskCompletionSource<String>(TaskCreationOptions.RunContinuationsAsynchronously);
-            Func<String, String> handler = arg => { received.TrySetResult(arg ?? ""); return "pong:" + arg; };
+            Func<String?, String?> handler = arg => { received.TrySetResult(arg ?? ""); return "pong:" + arg; };
             client.RegisterCommand("e2e/echo", handler);
 
             // 打开连接（登录并启动心跳定时器，触发 WebSocket 通知通道）
@@ -350,7 +351,7 @@ public class AgentCommunicationTests
             Assert.Equal("pong:hello", reply!.Data);
 
             // 节点确实执行了处理器
-            Assert.True(received.Task.Wait(TimeSpan.FromSeconds(3)), "节点未执行命令处理器");
+            Assert.True(await Task.WhenAny(received.Task, Task.Delay(3000)) == received.Task, "节点未执行命令处理器");
         }
         finally
         {

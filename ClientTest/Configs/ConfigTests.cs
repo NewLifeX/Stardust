@@ -49,7 +49,7 @@ public class ConfigTests
 
         using var star = new StarFactory("http://star.newlifex.com:6600", "Test", null);
         // 外部服务端未配置 redis6 时跳过，避免依赖测试环境数据
-        if (String.IsNullOrEmpty(star.Config["redis6"])) return;
+        if (String.IsNullOrEmpty(star.Config!["redis6"])) return;
 
         var services = ObjectContainer.Current;
         services.AddSingleton(star.Config);
@@ -59,6 +59,6 @@ public class ConfigTests
         var provider = services.BuildServiceProvider();
 
         var rds = provider.GetService<Redis>();
-        Assert.Equal(6, rds.Db);
+        Assert.Equal(6, rds!.Db);
     }
 }

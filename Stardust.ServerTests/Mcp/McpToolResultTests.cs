@@ -1,3 +1,4 @@
+﻿#nullable enable
 using System.Linq;
 using System.Text.Json;
 using Moq;

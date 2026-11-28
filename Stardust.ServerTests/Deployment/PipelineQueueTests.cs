@@ -1,3 +1,4 @@
+﻿#nullable enable
 extern alias web;
 
 using System;
@@ -17,7 +18,7 @@ public class PipelineQueueTests
 {
     private static web::Stardust.Web.Services.PipelineService CreateService() => new(null!, null!);
 
-    private static Object InvokeStatic(String name, params Object[] args)
+    private static Object? InvokeStatic(String name, params Object[] args)
     {
         var m = typeof(web::Stardust.Web.Services.PipelineService).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static)
             ?? throw new InvalidOperationException($"找不到 {name}");
@@ -49,7 +50,7 @@ public class PipelineQueueTests
         var pipeline = new AppPipeline { Branch = pipelineBranch };
         var app = new AppDeploy { Branch = appBranch };
 
-        var rs = (String?)InvokeStatic("ResolveBuildBranch", pipeline, app, requested);
+        var rs = (String?)InvokeStatic("ResolveBuildBranch", pipeline, app, requested!);
         Assert.Equal(expected, rs);
     }
 

@@ -1,3 +1,4 @@
+﻿#nullable enable
 using System;
 using System.Text;
 using NewLife;
@@ -19,7 +20,7 @@ class DeployCredentialsTests
     {
         XTrace.WriteLine("=== 测试 BuildCloneUrl：SSH 密钥 + 用户名 ===");
 
-        var url = BuildCloneUrl("https://github.com/NewLifeX/Stardust.git", "git", "-----BEGIN RSA PRIVATE KEY-----\nkeydata\n-----END RSA PRIVATE KEY-----", null);
+        var url = BuildCloneUrl("https://github.com/NewLifeX/Stardust.git", "git", "-----BEGIN RSA PRIVATE KEY-----\nkeydata\n-----END RSA PRIVATE KEY-----", null)!;
         XTrace.WriteLine("结果：{0}", url);
 
         // 应该返回 SSH 格式
@@ -39,7 +40,7 @@ class DeployCredentialsTests
         XTrace.WriteLine("=== 测试 BuildCloneUrl：仅有 SSH 密钥 ===");
 
         var originalUrl = "git@github.com:NewLifeX/Stardust.git";
-        var url = BuildCloneUrl(originalUrl, null, "-----BEGIN RSA PRIVATE KEY-----\nkeydata\n-----END RSA PRIVATE KEY-----", null);
+        var url = BuildCloneUrl(originalUrl, null, "-----BEGIN RSA PRIVATE KEY-----\nkeydata\n-----END RSA PRIVATE KEY-----", null)!;
 
         // 已有 SSH 格式 URL，不应改变
         if (url != originalUrl)
@@ -57,7 +58,7 @@ class DeployCredentialsTests
     {
         XTrace.WriteLine("=== 测试 BuildCloneUrl：用户名 + 密码 ===");
 
-        var url = BuildCloneUrl("https://github.com/NewLifeX/Stardust.git", "myuser", null, "mypassword");
+        var url = BuildCloneUrl("https://github.com/NewLifeX/Stardust.git", "myuser", null, "mypassword")!;
         XTrace.WriteLine("结果：{0}", url);
 
         // 应该包含凭据
@@ -76,7 +77,7 @@ class DeployCredentialsTests
     {
         XTrace.WriteLine("=== 测试 BuildCloneUrl：SSH 优先于密码 ===");
 
-        var url = BuildCloneUrl("https://github.com/NewLifeX/Stardust.git", "git", "-----BEGIN RSA PRIVATE KEY-----\nkeydata\n-----END RSA PRIVATE KEY-----", "mypassword");
+        var url = BuildCloneUrl("https://github.com/NewLifeX/Stardust.git", "git", "-----BEGIN RSA PRIVATE KEY-----\nkeydata\n-----END RSA PRIVATE KEY-----", "mypassword")!;
 
         // SSH 优先，应返回 SSH 格式
         if (!url.StartsWith("git@github.com:NewLifeX/Stardust.git") && !url.Contains("git@github.com"))
@@ -95,7 +96,7 @@ class DeployCredentialsTests
         XTrace.WriteLine("=== 测试 BuildCloneUrl：无凭据 ===");
 
         var originalUrl = "https://github.com/NewLifeX/Stardust.git";
-        var url = BuildCloneUrl(originalUrl, null, null, null);
+        var url = BuildCloneUrl(originalUrl, null, null, null)!;
 
         if (url != originalUrl)
         {
@@ -112,7 +113,7 @@ class DeployCredentialsTests
     {
         XTrace.WriteLine("=== 测试 BuildCloneUrl：空 URL ===");
 
-        var url = BuildCloneUrl("", "user", null, "pass");
+        var url = BuildCloneUrl("", "user", null, "pass")!;
         if (url != "")
         {
             throw new Exception($"期望空字符串，实际：{url}");
@@ -128,7 +129,7 @@ class DeployCredentialsTests
     {
         XTrace.WriteLine("=== 测试 BuildCloneUrl：null URL ===");
 
-        var url = BuildCloneUrl(null, "user", null, "pass");
+        var url = BuildCloneUrl(null, "user", null, "pass")!;
         if (url != null)
         {
             throw new Exception($"期望 null，实际：{url}");
@@ -241,11 +242,11 @@ class DeployCredentialsTests
     {
         XTrace.WriteLine("=== 测试日志脱敏 ===");
 
-        var url = BuildCloneUrl("https://github.com/NewLifeX/Stardust.git", "myuser", null, "secret123");
+        var url = BuildCloneUrl("https://github.com/NewLifeX/Stardust.git", "myuser", null, "secret123")!;
         XTrace.WriteLine("克隆 URL：{0}", url);
 
         // 直接断言 RedactUrlForLog 的返回值，不依赖 BuildCloneUrl 的行为
-        var redactedUrl = RedactUrlForLog(url);
+        var redactedUrl = RedactUrlForLog(url!);
         XTrace.WriteLine("脱敏后克隆 URL：{0}", redactedUrl);
 
         if (redactedUrl.Contains("secret123"))
@@ -276,7 +277,7 @@ class DeployCredentialsTests
         XTrace.WriteLine("=== 测试 BuildCloneUrl：密码含特殊字符 ===");
 
         // 密码中包含 @ 和 : 字符
-        var url = BuildCloneUrl("https://github.com/NewLifeX/Stardust.git", "myuser", null, "pass@word:123#");
+        var url = BuildCloneUrl("https://github.com/NewLifeX/Stardust.git", "myuser", null, "pass@word:123#")!;
         XTrace.WriteLine("结果：{0}", url);
 
         // 密码应原样拼接（Git 会处理 URL 编码）
@@ -295,7 +296,7 @@ class DeployCredentialsTests
     {
         XTrace.WriteLine("=== 测试 BuildCloneUrl：SSH URL 替换用户名 ===");
 
-        var url = BuildCloneUrl("git@github.com:NewLifeX/Stardust.git", "deploy", "-----BEGIN RSA PRIVATE KEY-----\nkeydata\n-----END RSA PRIVATE KEY-----", null);
+        var url = BuildCloneUrl("git@github.com:NewLifeX/Stardust.git", "deploy", "-----BEGIN RSA PRIVATE KEY-----\nkeydata\n-----END RSA PRIVATE KEY-----", null)!;
         XTrace.WriteLine("结果：{0}", url);
 
         // 应替换为新的用户名
@@ -405,7 +406,7 @@ class DeployCredentialsTests
         }
 
         // 用解密后的密码组装 URL
-        var url = BuildCloneUrl("https://github.com/NewLifeX/Stardust.git", "gituser", null, decryptedPassword);
+        var url = BuildCloneUrl("https://github.com/NewLifeX/Stardust.git", "gituser", null, decryptedPassword)!;
         XTrace.WriteLine("克隆 URL：{0}", url);
 
         if (!url.Contains("gituser:my_secret_pass@"))

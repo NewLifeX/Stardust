@@ -36,16 +36,16 @@ public class StarClientTests
         Assert.Equal(client.Secret, inf.Secret);
 
         var node = client.GetNodeInfo();
-        var mi = MachineInfo.Current;
-        Assert.Equal(mi.UUID, node.UUID);
-        Assert.Equal(mi.Guid, node.MachineGuid);
+        var mi = MachineInfo.Current!;
+        Assert.Equal(mi.UUID, node!.UUID);
+        Assert.Equal(mi.Guid, node!.MachineGuid);
     }
 
     [Theory(DisplayName = "登录测试")]
     [InlineData("abcd", "1234")]
     [InlineData(null, "1234")]
     [InlineData("abcd", null)]
-    public async Task LoginTest(String code, String secret)
+    public async Task LoginTest(String? code, String? secret)
     {
         if (!await TestEnvironment.CanGetAsync(Server)) return;
 
@@ -78,6 +78,6 @@ public class StarClientTests
         var client = new StarClient();
         var inf = client.BuildPingRequest() as PingInfo;
         Assert.NotNull(inf);
-        Assert.NotEmpty(inf.Macs);
+        Assert.NotEmpty(inf.Macs!);
     }
 }

@@ -1,3 +1,4 @@
+﻿#nullable enable
 using System.Text;
 using NewLife;
 using NewLife.Log;
@@ -55,7 +56,7 @@ public sealed class McpTestLog : Logger
     /// <summary>核心写日志：缓冲条目并转发原日志</summary>
     protected override void OnWrite(LogLevel level, String format, params Object?[] args)
     {
-        var msg = FormatSafe(format, args);
+        var msg = FormatSafe(format, args!);
         lock (_lock) _entries.Add(new Entry(level, msg));
         _next?.Write(level, format, args);
     }

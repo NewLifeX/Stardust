@@ -23,7 +23,7 @@ public class AppInfoTests
         var current = new AppInfo(Process.GetCurrentProcess());
         Assert.Equal(Environment.ProcessId, current.Id);
         Assert.NotNull(current.CommandLine);
-        Assert.NotEmpty(current.MachineName);
+        Assert.NotEmpty(current.MachineName!);
     }
 
     [Fact]

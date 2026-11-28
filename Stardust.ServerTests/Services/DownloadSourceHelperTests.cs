@@ -1,3 +1,4 @@
+﻿#nullable enable
 using Stardust.Server.Services;
 using Xunit;
 

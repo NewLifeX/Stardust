@@ -34,14 +34,14 @@ public class StarFactoryTests
 
             var inf = star.Local.Info;
             // CI 无本机 StarAgent 时 Info 为空，跳过本地探测相关断言
-            if (inf != null) Assert.NotEmpty(inf.Server);
+            if (inf != null) Assert.NotEmpty(inf.Server!);
 
             // 服务端不可达时，Tracer 初始化会触发客户端登录重试，耗时数秒且无法完成断言，直接跳过联网部分
             if (!TestEnvironment.CanGet("http://127.0.0.1:6600")) return;
 
             var tracer = star.Tracer as StarTracer;
             Assert.NotNull(tracer);
-            Assert.NotEmpty(tracer.ClientId);
+            Assert.NotEmpty(tracer.ClientId!);
 
             var config = star.Config as HttpConfigProvider;
             Assert.NotNull(config);
@@ -70,7 +70,7 @@ public class StarFactoryTests
         if (!await TestEnvironment.CanGetAsync("http://127.0.0.1:6600")) return;
 
         using var star = new StarFactory("http://127.0.0.1:6600", "test", "xxx");
-        await star.Service.RegisterAsync("testService", "http://localhost:1234", "tA,tagB,ttC");
+        await star.Service!.RegisterAsync("testService", "http://localhost:1234", "tA,tagB,ttC");
 
         var client = star.Service!.GetClient("testService", "tagB") as ApiHttpClient;
         Assert.NotNull(client);

@@ -259,7 +259,7 @@ public class ProjectScopeIsolationTests
         {
             Name = "scopeb_" + suffix,
             DisplayName = "scopeb",
-            Password = ManageProvider.Provider.PasswordProvider.Hash(password),
+            Password = ManageProvider.Provider!.PasswordProvider!.Hash(password),
             RoleId = role.Id,
             RoleIds = role.Id + "",
             Enable = true,
@@ -289,10 +289,10 @@ public class ProjectScopeIsolationTests
         }
     }
 
-    private static String GetName(JsonElement item)
+    private static String? GetName(JsonElement item)
     {
-        if (item.TryGetProperty("name", out var name)) return name.GetString();
-        if (item.TryGetProperty("Name", out name)) return name.GetString();
+        if (item.TryGetProperty("name", out var name)) return name.GetString()!;
+        if (item.TryGetProperty("Name", out name)) return name.GetString()!;
 
         return null;
     }
