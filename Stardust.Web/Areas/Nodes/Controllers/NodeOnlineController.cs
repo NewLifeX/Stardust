@@ -74,6 +74,10 @@ public class NodeOnlineController : NodesEntityController<NodeOnline>
         var start = p["dtStart"].ToDateTime();
         var end = p["dtEnd"].ToDateTime();
 
+        // 由产品版本页跳转时带上目标版本，工具栏据此显示升级按钮
+        var releaseId = p["releaseId"].ToInt(0);
+        if (releaseId > 0) ViewBag.UpgradeRelease = ProjectScopeRules.FilterVisible(ProductRelease.FindById(releaseId));
+
         PageSetting.EnableSelect = true;
         p.RetrieveState = true;
 

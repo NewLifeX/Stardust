@@ -38,6 +38,15 @@ public class ProductReleaseController : ProjectScopedEntityController<ProductRel
         }
 
         {
+            // 从版本页直达节点在线，预置目标版本后再批量升级，避免先跨页筛选节点
+            var df = ListFields.AddListField("Upgrade", "Packages");
+            df.DisplayName = "升级到版本";
+            df.Header = "升级到版本";
+            df.Url = "/Nodes/NodeOnline?releaseId={Id}";
+            df.Target = "_blank";
+        }
+
+        {
             var df = ListFields.AddListField("Log", "UpdateTime");
             df.DisplayName = "审计日志";
             df.Header = "审计日志";

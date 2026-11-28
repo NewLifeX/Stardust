@@ -1,12 +1,19 @@
 @using NewLife.Common;
 @using System.Collections.Generic;
+@using Stardust.Data.Nodes;
 @{
     var set = ViewBag.PageSetting as PageSetting;
     var page = ViewBag.Page as Pager;
+    var release = ViewBag.UpgradeRelease as ProductRelease;
 }
 @if (set.EnableSelect)
 {
     <button type="button" class="btn btn-success btn-sm" data-action="action" data-url="@Url.Action("CheckUpgrade")" data-fields="keys" disabled>@L.T("检查更新")</button>
+    @if (release != null)
+    {
+        <input type="hidden" name="releaseId" value="@release.Id" />
+        <button type="button" class="btn btn-warning btn-sm" data-action="action" data-url="@Url.Action("UpgradeTo")" data-fields="keys,releaseId" disabled>@L.T("升级到版本")：@release.Version</button>
+    }
     <button type="button" class="btn btn-success btn-sm" data-action="action" data-url="@Url.Action("SyncTime")" data-fields="keys" disabled>@L.T("同步时间")</button>
     <button type="button" class="btn btn-success btn-sm" data-action="action" data-url="@Url.Action("Restart")" data-fields="keys" disabled>@L.T("重启服务")</button>
     <button type="button" class="btn btn-success btn-sm" data-action="action" data-url="@Url.Action("Reboot")" data-fields="keys" disabled>@L.T("重启系统")</button>
