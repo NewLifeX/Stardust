@@ -115,7 +115,7 @@ internal class DeployService : ServiceBase
         File.WriteAllText(keyFile, trimmedKey, new UTF8Encoding(false));
 
         // Linux 下设置仅 owner 可读写权限
-        if (!Runtime.Windows)
+        if (!OperatingSystem.IsWindows())
         {
             try { File.SetUnixFileMode(keyFile, UnixFileMode.UserRead | UnixFileMode.UserWrite); }
             catch { }

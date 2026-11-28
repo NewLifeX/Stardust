@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using System.Reflection;
 using System.Runtime.Serialization;
 using System.Text.Json;
@@ -30,7 +30,7 @@ public class McpToolContractTests
     }
 
     /// <summary>创建未初始化实例（元数据均为硬编码返回值，不依赖实例字段）</summary>
-    private static IMcpTool Create(Type type) => (IMcpTool)FormatterServices.GetUninitializedObject(type);
+    private static IMcpTool Create(Type type) => (IMcpTool)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(type);
 
     private static IMcpTool FindTool(String name)
     {

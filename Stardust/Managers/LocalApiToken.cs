@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using NewLife;
 using NewLife.Log;
 
@@ -166,7 +166,7 @@ public static class LocalApiToken
             if (!Runtime.Windows)
             {
 #if NET7_0_OR_GREATER
-                File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+                if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite);
 #else
                 RunTool("chmod", $"600 \"{file}\"");
 #endif

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -179,8 +179,8 @@ public class CertManagerTests
                 using var stream = client.GetStream();
 
                 var buffer = new Byte[1024];
-                await stream.ReadAsync(buffer, 0, buffer.Length);
-
+                var read = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length));
+                Assert.True(read > 0);
                 var payload = Encoding.UTF8.GetBytes(body);
                 var header = Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Length: {payload.Length}\r\nConnection: close\r\n\r\n");
                 await stream.WriteAsync(header, 0, header.Length);

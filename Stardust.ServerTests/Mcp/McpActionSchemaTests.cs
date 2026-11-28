@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Runtime.Serialization;
 using System.Text.Json;
 using NewLife;
@@ -21,7 +21,7 @@ public class McpActionSchemaTests
     }
 
     /// <summary>创建未初始化实例（元数据均为硬编码返回值，不依赖实例字段）</summary>
-    private static IMcpTool Create(Type type) => (IMcpTool)FormatterServices.GetUninitializedObject(type);
+    private static IMcpTool Create(Type type) => (IMcpTool)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(type);
 
     [Fact]
     public void Tools_AtLeastWhoAmI()

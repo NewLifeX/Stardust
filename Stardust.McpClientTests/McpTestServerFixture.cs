@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore;
+﻿using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -57,7 +57,7 @@ public class McpTestServerFixture : IAsyncLifetime
         set.EnableMcp = true;
         set.McpActionSet = "*";
 
-#pragma warning disable CS0618
+#pragma warning disable CS0618, ASPDEPR008
         var builder = WebHost.CreateDefaultBuilder()
             .UseStartup<Stardust.Web.Startup>()
             .ConfigureTestServices(services =>
@@ -67,10 +67,11 @@ public class McpTestServerFixture : IAsyncLifetime
                 setting.EnableMcp = true;
                 setting.McpActionSet = "*";
             });
-#pragma warning restore CS0618
+
 
         _server = new TestServer(builder);
-
+_server = new TestServer(builder);
+#pragma warning restore CS0618, ASPDEPR008
         // 安装测试专用日志捕获器：接管 XTrace 输出，缓冲服务端日志供测试核对（转发原日志保留控制台输出）
         McpTestLog.Install(XTrace.Log);
 
