@@ -21,18 +21,19 @@ public static class StarHelperExtensions
         return df;
     }
 
-    /// <summary>给列表列补计量单位。表头改用「描述(单位)」词条，单位随语言词表走，避免裸数字难读</summary>
+    /// <summary>给列表列补计量单位。表头使用英文源文词条「描述(单位)」，单位随 31 种语言词表翻译，避免裸数字难读</summary>
     /// <param name="fields">字段集合</param>
     /// <param name="fieldName">字段名</param>
+    /// <param name="name">英文源文描述，如 Free memory</param>
     /// <param name="unit">单位，如 (M)、(ms)、(%)</param>
-    public static void SetUnit(this NewLife.Cube.FieldCollection fields, String fieldName, String unit)
+    public static void SetUnit(this NewLife.Cube.FieldCollection fields, String fieldName, String name, String unit)
     {
         if (fields.GetField(fieldName) is not ListField df) return;
 
-        var name = df.DisplayName + "";
-        if (name.IsNullOrEmpty() || name.EndsWith(unit)) return;
+        var key = $"{name} {unit}";
+        if (df.DisplayName == key) return;
 
-        df.DisplayName = name + unit;
-        df.Header = name + unit;
+        df.DisplayName = key;
+        df.Header = key;
     }
 }

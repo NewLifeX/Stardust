@@ -36,15 +36,15 @@ public class NodeOnlineUnitHeaderTests
             headers[name] = t.GetProperty("Header")?.GetValue(item) as String;
         }
 
-        Assert.Equal("可用内存(M)", headers["AvailableMemory"]);
-        Assert.Equal("已用内存(M)", headers["MemoryUsed"]);
-        Assert.Equal("可用磁盘(M)", headers["AvailableFreeSpace"]);
-        Assert.Equal("已用磁盘(M)", headers["SpaceUsed"]);
-        Assert.Equal("偏移(ms)", headers["Offset"]);
-        Assert.Equal("CPU率(%)", headers["CpuRate"]);
+        Assert.Equal("Free memory (M)", headers["AvailableMemory"]);
+        Assert.Equal("Used memory (M)", headers["MemoryUsed"]);
+        Assert.Equal("Free disk (M)", headers["AvailableFreeSpace"]);
+        Assert.Equal("Used disk (M)", headers["SpaceUsed"]);
+        Assert.Equal("Offset (ms)", headers["Offset"]);
+        Assert.Equal("CPU usage (%)", headers["CpuRate"]);
     }
 
-    [Fact(DisplayName = "单位表头提供英文译文而不是原样中文")]
+    [Fact(DisplayName = "单位表头按语言翻译，中文与英文都带单位")]
     public void UnitHeaders_Localized()
     {
         RuntimeHelpers.RunModuleConstructor(typeof(Stardust.Data.Configs.ConfigData).Module.ModuleHandle);
@@ -53,11 +53,15 @@ public class NodeOnlineUnitHeaderTests
         try
         {
             Localization.Culture = new CultureInfo("en");
+            Assert.Equal("Free memory (M)", Localization.Translate("Free memory (M)"));
+            Assert.Equal("Offset (ms)", Localization.Translate("Offset (ms)"));
 
-            Assert.Equal("Free memory (M)", Localization.Translate("可用内存(M)"));
-            Assert.Equal("Used disk (M)", Localization.Translate("已用磁盘(M)"));
-            Assert.Equal("Offset (ms)", Localization.Translate("偏移(ms)"));
-            Assert.Equal("CPU usage (%)", Localization.Translate("CPU率(%)"));
+            Localization.Culture = new CultureInfo("zh-Hans");
+            Assert.Equal("可用内存(M)", Localization.Translate("Free memory (M)"));
+            Assert.Equal("CPU率(%)", Localization.Translate("CPU usage (%)"));
+
+            Localization.Culture = new CultureInfo("de");
+            Assert.Equal("Verfügbarer Speicher (M)", Localization.Translate("Free memory (M)"));
         }
         finally
         {

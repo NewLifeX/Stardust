@@ -94,7 +94,7 @@ public class AgentDeployService
 
         var file = Path.Combine(Path.GetTempPath(), $"stardust-ssh-{Rand.NextString(8)}.key");
         File.WriteAllText(file, privateKey);
-        if (!Runtime.Windows) File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite);
 
         return file;
     }

@@ -39,14 +39,14 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="col-sm-2 control-label">@L.T("认证方式")</label>
+                        <label class="col-sm-2 control-label">@L.T("Authentication")</label>
                         <div class="col-sm-4">
                             <select id="authMode" name="authMode" class="form-control" onchange="toggleAuthMode()">
                                 <option value="Password">@L.T("密码 *")</option>
-                                <option value="PrivateKey">@L.T("私钥")</option>
+                                <option value="PrivateKey">@L.T("Private key")</option>
                             </select>
                         </div>
-                        <label class="col-sm-2 control-label">@L.T("使用sudo")</label>
+                        <label class="col-sm-2 control-label">@L.T("Use sudo")</label>
                         <div class="col-sm-2">
                             <input type="checkbox" id="sudo" name="sudo" value="true" />
                         </div>
@@ -60,7 +60,7 @@
                     </div>
 
                     <div class="form-group" id="privateKeyGroup" style="display:none;">
-                        <label class="col-sm-2 control-label">@L.T("私钥")</label>
+                        <label class="col-sm-2 control-label">@L.T("Private key")</label>
                         <div class="col-sm-8">
                             <textarea id="privateKey" name="privateKey" class="form-control" rows="6"></textarea>
                             <span class="help-block">@L.T("仅用于本次部署，落盘临时文件后自动删除")</span>
@@ -180,7 +180,7 @@ function validateForm() {
     }
     if (data.authMode === 'PrivateKey') {
         if (!data.privateKey) {
-            alert('@L.T("私钥")');
+            alert('@L.T("Private key")');
             return false;
         }
     }
