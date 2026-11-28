@@ -603,6 +603,11 @@ public class AlarmService(StarServerSetting setting, IServiceProvider servicePro
     #endregion
 
     #region 节点告警
+    /// <summary>判断客户端标识是否缺少主机段。网络未就绪时客户端标识会退化为 @进程号，这类连接重连频繁</summary>
+    /// <param name="client">客户端标识，形如 IP@进程 或 @进程</param>
+    /// <returns>是否缺少主机段</returns>
+    public static Boolean IsAbnormalClientId(String client) => !client.IsNullOrEmpty() && client.StartsWith("@");
+
     /// <summary>处理节点告警。检查节点的 CPU/内存/磁盘/温度/进程数/网络等指标是否超过阈值</summary>
     /// <param name="node">节点</param>
     private void ProcessNode(Node node)

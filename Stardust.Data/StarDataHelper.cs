@@ -14,6 +14,66 @@ namespace Stardust.Data;
 /// <summary>星尘数据助手</summary>
 public static class StarDataHelper
 {
+    /// <summary>SQLite 单月分库容量告警阈值。超过后应评估迁移到 MySQL/PostgreSQL</summary>
+    public const Int64 SqliteMonthWarnSize = 4L * 1024 * 1024 * 1024;
+
+    /// <summary>检查 SQLite 分月库容量。只读取文件大小，不删除任何数据</summary>
+    /// <param name="root">数据目录</param>
+    /// <param name="warnSize">单文件告警阈值（字节）</param>
+    /// <returns>超限时返回告警文本，正常返回空</returns>
+    public static String CheckSqliteCapacity(String root, Int64 warnSize = SqliteMonthWarnSize)
+    {
+        if (root.IsNullOrEmpty()) return null;
+
+        var di = root.AsDirectory();
+        if (di == null || !di.Exists) return null;
+
+        var max = 0L;
+        var total = 0L;
+        String biggest = null;
+        foreach (var fi in di.GetFiles("StardustData_*.db"))
+        {
+            total += fi.Length;
+            if (fi.Length > max)
+            {
+                max = fi.Length;
+                biggest = fi.Name;
+            }
+        }
+        if (biggest == null) return null;
+
+        XTrace.WriteLine("SQLite month shard storage: {0} = {1:F2} GB, total = {2:F2} GB", biggest, max / 1024d / 1024 / 1024, total / 1024d / 1024 / 1024);
+
+        if (max < warnSize) return null;
+
+        return $"SQLite month shard [{biggest}] has grown to {max / 1024d / 1024 / 1024:F2} GB, above the {warnSize / 1024d / 1024 / 1024:F0} GB threshold; evaluate migrating StardustData to MySQL/PostgreSQL";
+    }
+
+    /// <summary>按 StardustData 连接串定位数据目录并检查容量</summary>
+    /// <returns>超限时返回告警文本，正常或非 SQLite 返回空</returns>
+    public static String CheckSqliteCapacity()
+    {
+        try
+        {
+            var dal = DAL.Create("StardustData");
+            if (dal.DbType != DatabaseType.SQLite) return null;
+
+            var builder = new ConnectionStringBuilder(dal.ConnStr);
+            var dbfile = builder["Data Source"];
+            if (dbfile.IsNullOrEmpty()) return null;
+
+            var p = dbfile.LastIndexOfAny('/', '\\');
+            var root = p >= 0 ? dbfile[..p] : ".";
+
+            return CheckSqliteCapacity(root.GetFullPath());
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteException(ex);
+            return null;
+        }
+    }
+
     /// <summary>在Sqlite中拆分TraceData和SampleData到多个Sqlite数据库</summary>
     public static void SplitSqliteTables()
     {

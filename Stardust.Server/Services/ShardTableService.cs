@@ -1,6 +1,7 @@
 ﻿using NewLife;
 using NewLife.Log;
 using NewLife.Threading;
+using Stardust.Data;
 using Stardust.Data.Monitors;
 using XCode.DataAccessLayer;
 
@@ -54,6 +55,13 @@ public class ShardTableService : IHostedService
         try
         {
             var dal = TraceData.Meta.Session.Dal;
+
+            // SQLite 单月分库容量巡检：超过阈值时提示评估迁移，只读文件大小
+            if (dal.DbType == DatabaseType.SQLite)
+            {
+                var warn = StarDataHelper.CheckSqliteCapacity();
+                if (warn != null) XTrace.WriteLine(warn);
+            }
 
             if (dal.DbType == DatabaseType.SQLite)
             {

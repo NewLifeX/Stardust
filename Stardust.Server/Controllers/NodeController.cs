@@ -191,6 +191,10 @@ public class NodeController(NodeService nodeService, ITokenService tokenService,
         {
             rs.Period = node.Period;
 
+            // 客户端标识缺少主机段：网络未就绪的旧版客户端会退化为 @进程号，重连频繁且污染在线实例统计
+            if (AlarmService.IsAbnormalClientId(Context.ClientId))
+                XTrace.Log.Debug("Node [{0}] reported a client id without host segment: {1}", node.Name, Context.ClientId);
+
             if (rs is IPingResponse2 rs2)
                 rs2.NewServer = !node.NewServer.IsNullOrEmpty() ? node.NewServer : node.Project?.NewServer;
 
