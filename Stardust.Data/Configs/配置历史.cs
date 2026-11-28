@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -124,13 +125,13 @@ public partial class ConfigHistory
             {
                 case "Id": _Id = value.ToInt(); break;
                 case "ConfigId": _ConfigId = value.ToInt(); break;
-                case "Action": _Action = Convert.ToString(value); break;
+                case "Action": _Action = value?.ToString() ?? ""; break;
                 case "Success": _Success = value.ToBoolean(); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
+                case "TraceId": _TraceId = value?.ToString() ?? ""; break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

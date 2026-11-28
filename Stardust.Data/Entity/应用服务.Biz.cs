@@ -22,9 +22,9 @@ public partial class AppService : Entity<AppService>
         var df = Meta.Factory.AdditionalFields;
         df.Add(__.PingCount);
 
-        // 过滤器 UserInterceptor、TimeInterceptor、IPInterceptor
-        Meta.Interceptors.Add<TimeInterceptor>();
-        Meta.Interceptors.Add<IPInterceptor>();
+        // 过滤器 UserFilter、TimeFilter、IPFilter
+        Meta.Filters.Add<TimeFilter>();
+        Meta.Filters.Add<IPFilter>();
     }
 
     /// <summary>验证数据</summary>

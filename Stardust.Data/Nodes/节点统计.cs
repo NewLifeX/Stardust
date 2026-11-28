@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -177,10 +178,10 @@ public partial class NodeStat
             switch (name)
             {
                 case "ID": _ID = value.ToInt(); break;
-                case "Category": _Category = Convert.ToString(value); break;
+                case "Category": _Category = value?.ToString() ?? ""; break;
                 case "StatDate": _StatDate = value.ToDateTime(); break;
-                case "Key": _Key = Convert.ToString(value); break;
-                case "LinkItem": _LinkItem = Convert.ToString(value); break;
+                case "Key": _Key = value?.ToString() ?? ""; break;
+                case "LinkItem": _LinkItem = value?.ToString() ?? ""; break;
                 case "Total": _Total = value.ToInt(); break;
                 case "Actives": _Actives = value.ToInt(); break;
                 case "ActivesT7": _ActivesT7 = value.ToInt(); break;
@@ -190,7 +191,7 @@ public partial class NodeStat
                 case "NewsT30": _NewsT30 = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

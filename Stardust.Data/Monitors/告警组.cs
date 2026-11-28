@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -174,18 +175,18 @@ public partial class AlarmGroup
             {
                 case "Id": _Id = value.ToInt(); break;
                 case "ProjectId": _ProjectId = value.ToInt(); break;
-                case "Name": _Name = Convert.ToString(value); break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
                 case "Enable": _Enable = value.ToBoolean(); break;
-                case "WebHook": _WebHook = Convert.ToString(value); break;
-                case "Content": _Content = Convert.ToString(value); break;
-                case "CreateUser": _CreateUser = Convert.ToString(value); break;
+                case "WebHook": _WebHook = value?.ToString() ?? ""; break;
+                case "Content": _Content = value?.ToString() ?? ""; break;
+                case "CreateUser": _CreateUser = value?.ToString() ?? ""; break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
-                case "UpdateUser": _UpdateUser = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
+                case "UpdateUser": _UpdateUser = value?.ToString() ?? ""; break;
                 case "UpdateUserID": _UpdateUserID = value.ToInt(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

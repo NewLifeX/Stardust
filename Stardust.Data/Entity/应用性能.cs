@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -240,9 +241,9 @@ public partial class AppMeter
             {
                 case "Id": _Id = value.ToLong(); break;
                 case "AppId": _AppId = value.ToInt(); break;
-                case "ClientId": _ClientId = Convert.ToString(value); break;
+                case "ClientId": _ClientId = value?.ToString() ?? ""; break;
                 case "NodeId": _NodeId = value.ToInt(); break;
-                case "Source": _Source = Convert.ToString(value); break;
+                case "Source": _Source = value?.ToString() ?? ""; break;
                 case "Memory": _Memory = value.ToInt(); break;
                 case "ProcessorTime": _ProcessorTime = value.ToInt(); break;
                 case "CpuUsage": _CpuUsage = value.ToDouble(); break;
@@ -257,9 +258,9 @@ public partial class AppMeter
                 case "GCCount": _GCCount = value.ToInt(); break;
                 case "HeapSize": _HeapSize = value.ToInt(); break;
                 case "Time": _Time = value.ToDateTime(); break;
-                case "Creator": _Creator = Convert.ToString(value); break;
+                case "Creator": _Creator = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

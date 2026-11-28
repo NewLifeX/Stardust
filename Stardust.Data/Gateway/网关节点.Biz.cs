@@ -18,8 +18,8 @@ public partial class GatewayNode : Entity<GatewayNode>
     #region 对象操作
     static GatewayNode()
     {
-        Meta.Interceptors.Add<UserInterceptor>();
-        Meta.Interceptors.Add<TimeInterceptor>();
+        Meta.Filters.Add<UserFilter>();
+        Meta.Filters.Add<TimeFilter>();
     }
 
     /// <summary>验证并修补数据</summary>

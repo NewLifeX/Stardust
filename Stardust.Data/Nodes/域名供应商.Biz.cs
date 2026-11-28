@@ -39,10 +39,10 @@ public partial class DomainProvider : Entity<DomainProvider>, IDnsConfig
         //var df = Meta.Factory.AdditionalFields;
         //df.Add(nameof(CreateUserID));
 
-        // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
-        Meta.Interceptors.Add(new UserInterceptor { AllowEmpty = false });
-        Meta.Interceptors.Add<TimeInterceptor>();
-        Meta.Interceptors.Add(new IPInterceptor { AllowEmpty = false });
+        // 拦截器 UserFilter、TimeFilter、IPFilter
+        Meta.Filters.Add(new UserFilter { AllowEmpty = false });
+        Meta.Filters.Add<TimeFilter>();
+        Meta.Filters.Add(new IPFilter { AllowEmpty = false });
 
         // 实体缓存
         // var ec = Meta.Cache;
@@ -62,7 +62,7 @@ public partial class DomainProvider : Entity<DomainProvider>, IDnsConfig
 
         // 在新插入数据或者修改了指定字段时进行修正
 
-        // 处理当前已登录用户信息，可以由UserInterceptor拦截器代劳
+        // 处理当前已登录用户信息，可以由UserFilter拦截器代劳
         /*var user = ManageProvider.User;
         if (user != null)
         {

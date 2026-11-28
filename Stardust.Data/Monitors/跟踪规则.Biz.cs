@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
@@ -19,10 +19,10 @@ public partial class TraceRule : Entity<TraceRule>
         //var df = Meta.Factory.AdditionalFields;
         //df.Add(nameof(UpdateUserID));
 
-        // 过滤器 UserInterceptor、TimeInterceptor、IPInterceptor
-        Meta.Interceptors.Add<UserInterceptor>();
-        Meta.Interceptors.Add<TimeInterceptor>();
-        Meta.Interceptors.Add<IPInterceptor>();
+        // 过滤器 UserFilter、TimeFilter、IPFilter
+        Meta.Filters.Add<UserFilter>();
+        Meta.Filters.Add<TimeFilter>();
+        Meta.Filters.Add<IPFilter>();
     }
 
     /// <summary>验证并修补数据，通过抛出异常的方式提示验证失败。</summary>
@@ -36,7 +36,7 @@ public partial class TraceRule : Entity<TraceRule>
         base.Valid(isNew);
 
         // 在新插入数据或者修改了指定字段时进行修正
-        // 处理当前已登录用户信息，可以由UserModule过滤器代劳
+        // 处理当前已登录用户信息，可以由UserFilter过滤器代劳
         /*var user = ManageProvider.User;
         if (user != null)
         {

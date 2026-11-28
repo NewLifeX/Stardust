@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.Serialization;
@@ -26,9 +26,9 @@ public partial class AppMeter : Entity<AppMeter>
         //var df = Meta.Factory.AdditionalFields;
         //df.Add(nameof(AppId));
 
-        // 过滤器 UserInterceptor、TimeInterceptor、IPInterceptor
-        Meta.Interceptors.Add<TimeInterceptor>();
-        Meta.Interceptors.Add<IPInterceptor>();
+        // 过滤器 UserFilter、TimeFilter、IPFilter
+        Meta.Filters.Add<TimeFilter>();
+        Meta.Filters.Add<IPFilter>();
 
         // 针对Mysql启用压缩表
         var table = Meta.Table.DataTable;

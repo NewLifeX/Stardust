@@ -35,9 +35,9 @@ public partial class MySqlData : Entity<MySqlData>
         //var df = Meta.Factory.AdditionalFields;
         //df.Add(nameof(MySqlId));
 
-        // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
-        Meta.Interceptors.Add<TimeInterceptor>();
-        Meta.Interceptors.Add<TraceInterceptor>();
+        // 拦截器 UserFilter、TimeFilter、IPFilter
+        Meta.Filters.Add<TimeFilter>();
+        Meta.Filters.Add<TraceFilter>();
 
         // 实体缓存
         // var ec = Meta.Cache;

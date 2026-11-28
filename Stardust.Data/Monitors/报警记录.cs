@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -199,20 +200,20 @@ public partial class AlarmRecord
             switch (name)
             {
                 case "Id": _Id = value.ToLong(); break;
-                case "Name": _Name = Convert.ToString(value); break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
                 case "GroupId": _GroupId = value.ToInt(); break;
-                case "Category": _Category = Convert.ToString(value); break;
-                case "Action": _Action = Convert.ToString(value); break;
+                case "Category": _Category = value?.ToString() ?? ""; break;
+                case "Action": _Action = value?.ToString() ?? ""; break;
                 case "Status": _Status = (Stardust.Data.Monitors.AlarmStatuses)value.ToInt(); break;
                 case "StartTime": _StartTime = value.ToDateTime(); break;
                 case "EndTime": _EndTime = value.ToDateTime(); break;
                 case "Duration": _Duration = value.ToInt(); break;
                 case "Times": _Times = value.ToInt(); break;
-                case "Content": _Content = Convert.ToString(value); break;
+                case "Content": _Content = value?.ToString() ?? ""; break;
                 case "AckTime": _AckTime = value.ToDateTime(); break;
-                case "AckUser": _AckUser = Convert.ToString(value); break;
+                case "AckUser": _AckUser = value?.ToString() ?? ""; break;
                 case "SilenceTime": _SilenceTime = value.ToDateTime(); break;
-                case "Creator": _Creator = Convert.ToString(value); break;
+                case "Creator": _Creator = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 default: base[name] = value; break;

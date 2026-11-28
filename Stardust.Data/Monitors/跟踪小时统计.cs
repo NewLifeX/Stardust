@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -199,7 +200,7 @@ public partial class TraceHourStat
                 case "StatTime": _StatTime = value.ToDateTime(); break;
                 case "AppId": _AppId = value.ToInt(); break;
                 case "ItemId": _ItemId = value.ToInt(); break;
-                case "Name": _Name = Convert.ToString(value); break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
                 case "Total": _Total = value.ToLong(); break;
                 case "RingRate": _RingRate = value.ToDouble(); break;
                 case "Errors": _Errors = value.ToLong(); break;
@@ -209,7 +210,7 @@ public partial class TraceHourStat
                 case "MaxCost": _MaxCost = value.ToInt(); break;
                 case "MinCost": _MinCost = value.ToInt(); break;
                 case "TotalValue": _TotalValue = value.ToLong(); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
+                case "TraceId": _TraceId = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 default: base[name] = value; break;

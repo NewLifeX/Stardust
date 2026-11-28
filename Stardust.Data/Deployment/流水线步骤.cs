@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -139,12 +140,12 @@ public partial class AppPipelineStep
             {
                 case "Id": _Id = value.ToInt(); break;
                 case "RunId": _RunId = value.ToInt(); break;
-                case "StepType": _StepType = Convert.ToString(value); break;
+                case "StepType": _StepType = value?.ToString() ?? ""; break;
                 case "StepIndex": _StepIndex = value.ToInt(); break;
                 case "NodeId": _NodeId = value.ToInt(); break;
                 case "CommandId": _CommandId = value.ToInt(); break;
-                case "Status": _Status = Convert.ToString(value); break;
-                case "Message": _Message = Convert.ToString(value); break;
+                case "Status": _Status = value?.ToString() ?? ""; break;
+                case "Message": _Message = value?.ToString() ?? ""; break;
                 case "StartedTime": _StartedTime = value.ToDateTime(); break;
                 case "FinishedTime": _FinishedTime = value.ToDateTime(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
@@ -19,8 +19,8 @@ public partial class GatewayRoute : Entity<GatewayRoute>
     #region 对象操作
     static GatewayRoute()
     {
-        Meta.Interceptors.Add<UserInterceptor>();
-        Meta.Interceptors.Add<TimeInterceptor>();
+        Meta.Filters.Add<UserFilter>();
+        Meta.Filters.Add<TimeFilter>();
     }
 
     /// <summary>验证并修补数据</summary>
@@ -84,6 +84,42 @@ public partial class GatewayRoute : Entity<GatewayRoute>
     public static IList<GatewayRoute> FindAllEnabled()
     {
         return FindAll(_.Enable == true, _.Priority.Desc(), null, 0, 0);
+    }
+
+    /// <summary>高级查询</summary>
+    /// <param name="projectId">项目。资源归属的团队</param>
+    /// <param name="priority">优先级。数值越大优先级越高</param>
+    /// <param name="clusterId">集群。目标后端集群</param>
+    /// <param name="domain">域名匹配。支持通配符 *.example.com，多个用逗号分隔</param>
+    /// <param name="stripPrefix">去除前缀。转发时去除匹配的路径前缀</param>
+    /// <param name="webSocket">WebSocket。是否允许WebSocket升级，开启后检测Upgrade头并透明转发帧数据</param>
+    /// <param name="directoryBrowse">目录浏览。是否允许浏览目录列表</param>
+    /// <param name="isStaticRoute">静态文件路由。开启后不走反向代理转发，改为直接托管本地静态文件</param>
+    /// <param name="sPAFallback">SPA回退。文件不存在时回退到index.html，用于支持前端history路由模式</param>
+    /// <param name="enable">启用</param>
+    /// <param name="start">更新时间开始</param>
+    /// <param name="end">更新时间结束</param>
+    /// <param name="key">关键字</param>
+    /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
+    /// <returns>实体列表</returns>
+    public static IList<GatewayRoute> Search(Int32 projectId, Int32 priority, Int32 clusterId, String domain, Boolean? stripPrefix, Boolean? webSocket, Boolean? directoryBrowse, Boolean? isStaticRoute, Boolean? sPAFallback, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    {
+        var exp = new WhereExpression();
+
+        if (projectId >= 0) exp &= _.ProjectId == projectId;
+        if (priority >= 0) exp &= _.Priority == priority;
+        if (clusterId >= 0) exp &= _.ClusterId == clusterId;
+        if (!domain.IsNullOrEmpty()) exp &= BuildDomainWhere(domain);
+        if (stripPrefix != null) exp &= _.StripPrefix == stripPrefix;
+        if (webSocket != null) exp &= _.WebSocket == webSocket;
+        if (directoryBrowse != null) exp &= _.DirectoryBrowse == directoryBrowse;
+        if (isStaticRoute != null) exp &= _.IsStaticRoute == isStaticRoute;
+        if (sPAFallback != null) exp &= _.SPAFallback == sPAFallback;
+        if (enable != null) exp &= _.Enable == enable;
+        exp &= _.UpdateTime.Between(start, end);
+        if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
+
+        return FindAll(exp, page);
     }
 
     /// <summary>搜索路由</summary>

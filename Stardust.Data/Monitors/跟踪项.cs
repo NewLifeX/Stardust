@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -297,11 +298,11 @@ public partial class TraceItem
             {
                 case "Id": _Id = value.ToInt(); break;
                 case "AppId": _AppId = value.ToInt(); break;
-                case "Kind": _Kind = Convert.ToString(value); break;
-                case "Name": _Name = Convert.ToString(value); break;
-                case "DisplayName": _DisplayName = Convert.ToString(value); break;
+                case "Kind": _Kind = value?.ToString() ?? ""; break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
+                case "DisplayName": _DisplayName = value?.ToString() ?? ""; break;
                 case "Enable": _Enable = value.ToBoolean(); break;
-                case "Rules": _Rules = Convert.ToString(value); break;
+                case "Rules": _Rules = value?.ToString() ?? ""; break;
                 case "Cloned": _Cloned = value.ToBoolean(); break;
                 case "Timeout": _Timeout = value.ToInt(); break;
                 case "Days": _Days = value.ToInt(); break;
@@ -312,16 +313,16 @@ public partial class TraceItem
                 case "AlarmErrorRate": _AlarmErrorRate = value.ToDouble(); break;
                 case "MaxRingRate": _MaxRingRate = value.ToDouble(); break;
                 case "MinRingRate": _MinRingRate = value.ToDouble(); break;
-                case "AlarmGroup": _AlarmGroup = Convert.ToString(value); break;
-                case "AlarmRobot": _AlarmRobot = Convert.ToString(value); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "AlarmGroup": _AlarmGroup = value?.ToString() ?? ""; break;
+                case "AlarmRobot": _AlarmRobot = value?.ToString() ?? ""; break;
+                case "TraceId": _TraceId = value?.ToString() ?? ""; break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "UpdateUser": _UpdateUser = Convert.ToString(value); break;
+                case "UpdateUser": _UpdateUser = value?.ToString() ?? ""; break;
                 case "UpdateUserID": _UpdateUserID = value.ToInt(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

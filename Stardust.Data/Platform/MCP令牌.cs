@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -222,24 +223,24 @@ public partial class McpToken
             switch (name)
             {
                 case "Id": _Id = value.ToInt(); break;
-                case "Name": _Name = Convert.ToString(value); break;
-                case "Token": _Token = Convert.ToString(value); break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
+                case "Token": _Token = value?.ToString() ?? ""; break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "ExpireTime": _ExpireTime = value.ToDateTime(); break;
                 case "LastTime": _LastTime = value.ToDateTime(); break;
-                case "LastIP": _LastIP = Convert.ToString(value); break;
+                case "LastIP": _LastIP = value?.ToString() ?? ""; break;
                 case "CallCount": _CallCount = value.ToInt(); break;
                 case "UserId": _UserId = value.ToInt(); break;
                 case "ProjectId": _ProjectId = value.ToInt(); break;
-                case "Scopes": _Scopes = Convert.ToString(value); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
+                case "Scopes": _Scopes = value?.ToString() ?? ""; break;
+                case "TraceId": _TraceId = value?.ToString() ?? ""; break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateUserId": _UpdateUserId = value.ToInt(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }
@@ -258,33 +259,12 @@ public partial class McpToken
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.Id == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
         //return Find(_.Id == id);
-    }
-
-    /// <summary>根据Token字符串查找</summary>
-    /// <param name="token">Token字符串</param>
-    /// <returns>实体对象</returns>
-    public static McpToken FindByToken(String token)
-    {
-        if (token.IsNullOrEmpty()) return null;
-
-        // 实体缓存
-        if (Meta.Session.Count < 1000)
-        {
-            var tk = Meta.Cache.Find(e => e.Token.EqualIgnoreCase(token));
-            if (tk != null) return tk;
-
-            // 缓存异步刷新窗口内，刚创建的令牌可能被旧快照覆盖而从缓存中短暂消失，
-            // 此时回源数据库兜底，避免新令牌被误判为不存在
-            return Find(_.Token == token);
-        }
-
-        return Find(_.Token == token);
     }
 
     /// <summary>根据名称查找</summary>
@@ -295,7 +275,7 @@ public partial class McpToken
         if (name.IsNullOrEmpty()) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.Name.EqualIgnoreCase(name));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.Name.EqualIgnoreCase(name));
 
         return FindAll(_.Name == name);
     }

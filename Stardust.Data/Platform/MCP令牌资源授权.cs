@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -124,13 +125,13 @@ public partial class McpTokenResource
             {
                 case "Id": _Id = value.ToInt(); break;
                 case "TokenId": _TokenId = value.ToInt(); break;
-                case "ResourceType": _ResourceType = Convert.ToString(value); break;
+                case "ResourceType": _ResourceType = value?.ToString() ?? ""; break;
                 case "ResourceId": _ResourceId = value.ToInt(); break;
                 case "IsAll": _IsAll = value.ToBoolean(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }
@@ -157,7 +158,7 @@ public partial class McpTokenResource
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.Id == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
@@ -177,7 +178,7 @@ public partial class McpTokenResource
         if (resourceId < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.TokenId == tokenId && e.ResourceType.EqualIgnoreCase(resourceType) && e.ResourceId == resourceId);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.TokenId == tokenId && e.ResourceType.EqualIgnoreCase(resourceType) && e.ResourceId == resourceId);
 
         return Find(_.TokenId == tokenId & _.ResourceType == resourceType & _.ResourceId == resourceId);
     }
@@ -190,7 +191,7 @@ public partial class McpTokenResource
         if (tokenId < 0) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.TokenId == tokenId);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.TokenId == tokenId);
 
         return FindAll(_.TokenId == tokenId);
     }
@@ -205,7 +206,7 @@ public partial class McpTokenResource
         if (resourceType.IsNullOrEmpty()) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.TokenId == tokenId && e.ResourceType.EqualIgnoreCase(resourceType));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.TokenId == tokenId && e.ResourceType.EqualIgnoreCase(resourceType));
 
         return FindAll(_.TokenId == tokenId & _.ResourceType == resourceType);
     }
@@ -220,7 +221,7 @@ public partial class McpTokenResource
         if (resourceId < 0) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.ResourceType.EqualIgnoreCase(resourceType) && e.ResourceId == resourceId);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.ResourceType.EqualIgnoreCase(resourceType) && e.ResourceId == resourceId);
 
         return FindAll(_.ResourceType == resourceType & _.ResourceId == resourceId);
     }

@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -243,24 +244,24 @@ public partial class AppService
                 case "Id": _Id = value.ToInt(); break;
                 case "AppId": _AppId = value.ToInt(); break;
                 case "ServiceId": _ServiceId = value.ToInt(); break;
-                case "ServiceName": _ServiceName = Convert.ToString(value); break;
-                case "Client": _Client = Convert.ToString(value); break;
+                case "ServiceName": _ServiceName = value?.ToString() ?? ""; break;
+                case "Client": _Client = value?.ToString() ?? ""; break;
                 case "NodeId": _NodeId = value.ToInt(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "PingCount": _PingCount = value.ToInt(); break;
-                case "Version": _Version = Convert.ToString(value); break;
-                case "Address": _Address = Convert.ToString(value); break;
-                case "OriginAddress": _OriginAddress = Convert.ToString(value); break;
-                case "ExternalAddress": _ExternalAddress = Convert.ToString(value); break;
+                case "Version": _Version = value?.ToString() ?? ""; break;
+                case "Address": _Address = value?.ToString() ?? ""; break;
+                case "OriginAddress": _OriginAddress = value?.ToString() ?? ""; break;
+                case "ExternalAddress": _ExternalAddress = value?.ToString() ?? ""; break;
                 case "Weight": _Weight = value.ToInt(); break;
-                case "Scope": _Scope = Convert.ToString(value); break;
-                case "Tag": _Tag = Convert.ToString(value); break;
+                case "Scope": _Scope = value?.ToString() ?? ""; break;
+                case "Tag": _Tag = value?.ToString() ?? ""; break;
                 case "CheckTimes": _CheckTimes = value.ToInt(); break;
                 case "Healthy": _Healthy = value.ToBoolean(); break;
                 case "LastCheck": _LastCheck = value.ToDateTime(); break;
-                case "CheckResult": _CheckResult = Convert.ToString(value); break;
+                case "CheckResult": _CheckResult = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 default: base[name] = value; break;
             }

@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -249,7 +250,7 @@ public partial class RedisData
             {
                 case "Id": _Id = value.ToLong(); break;
                 case "RedisId": _RedisId = value.ToInt(); break;
-                case "Name": _Name = Convert.ToString(value); break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
                 case "Speed": _Speed = value.ToInt(); break;
                 case "InputKbps": _InputKbps = value.ToDouble(); break;
                 case "OutputKbps": _OutputKbps = value.ToDouble(); break;
@@ -266,10 +267,10 @@ public partial class RedisData
                 case "Reads": _Reads = value.ToLong(); break;
                 case "Writes": _Writes = value.ToLong(); break;
                 case "AvgTtl": _AvgTtl = value.ToLong(); break;
-                case "TopCommand": _TopCommand = Convert.ToString(value); break;
+                case "TopCommand": _TopCommand = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "TraceId": _TraceId = value?.ToString() ?? ""; break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

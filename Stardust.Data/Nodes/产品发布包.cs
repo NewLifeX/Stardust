@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -180,17 +181,17 @@ public partial class ProductPackage
                 case "ReleaseId": _ReleaseId = value.ToInt(); break;
                 case "OSKind": _OSKind = (Stardust.Models.OSKind)value.ToInt(); break;
                 case "Architecture": _Architecture = (Stardust.Models.CpuArch)value.ToInt(); break;
-                case "TargetRuntime": _TargetRuntime = Convert.ToString(value); break;
-                case "FileName": _FileName = Convert.ToString(value); break;
-                case "Source": _Source = Convert.ToString(value); break;
+                case "TargetRuntime": _TargetRuntime = value?.ToString() ?? ""; break;
+                case "FileName": _FileName = value?.ToString() ?? ""; break;
+                case "Source": _Source = value?.ToString() ?? ""; break;
                 case "Size": _Size = value.ToLong(); break;
-                case "FileHash": _FileHash = Convert.ToString(value); break;
-                case "Preinstall": _Preinstall = Convert.ToString(value); break;
-                case "Executor": _Executor = Convert.ToString(value); break;
+                case "FileHash": _FileHash = value?.ToString() ?? ""; break;
+                case "Preinstall": _Preinstall = value?.ToString() ?? ""; break;
+                case "Executor": _Executor = value?.ToString() ?? ""; break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }
@@ -242,16 +243,20 @@ public partial class ProductPackage
     #region 高级查询
     /// <summary>高级查询</summary>
     /// <param name="releaseId">发布版本。所属发布版本</param>
+    /// <param name="oSKind">操作系统。目标操作系统，0表示通用</param>
+    /// <param name="architecture">CPU架构。目标指令集架构，0表示通用</param>
     /// <param name="start">创建时间开始</param>
     /// <param name="end">创建时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<ProductPackage> Search(Int32 releaseId, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<ProductPackage> Search(Int32 releaseId, Stardust.Models.OSKind oSKind, Stardust.Models.CpuArch architecture, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
         if (releaseId >= 0) exp &= _.ReleaseId == releaseId;
+        if (oSKind >= 0) exp &= _.OSKind == oSKind;
+        if (architecture >= 0) exp &= _.Architecture == architecture;
         exp &= _.CreateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
 

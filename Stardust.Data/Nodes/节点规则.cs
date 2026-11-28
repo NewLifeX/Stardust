@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -170,19 +171,19 @@ public partial class NodeRule
             switch (name)
             {
                 case "Id": _Id = value.ToInt(); break;
-                case "Rule": _Rule = Convert.ToString(value); break;
-                case "Name": _Name = Convert.ToString(value); break;
-                case "Category": _Category = Convert.ToString(value); break;
+                case "Rule": _Rule = value?.ToString() ?? ""; break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
+                case "Category": _Category = value?.ToString() ?? ""; break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "Priority": _Priority = value.ToInt(); break;
                 case "NewNode": _NewNode = value.ToBoolean(); break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateUserID": _UpdateUserID = value.ToInt(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

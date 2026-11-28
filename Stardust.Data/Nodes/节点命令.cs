@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -202,21 +203,21 @@ public partial class NodeCommand
             {
                 case "Id": _Id = value.ToInt(); break;
                 case "NodeID": _NodeID = value.ToInt(); break;
-                case "Command": _Command = Convert.ToString(value); break;
-                case "Argument": _Argument = Convert.ToString(value); break;
+                case "Command": _Command = value?.ToString() ?? ""; break;
+                case "Argument": _Argument = value?.ToString() ?? ""; break;
                 case "StartTime": _StartTime = value.ToDateTime(); break;
                 case "Expire": _Expire = value.ToDateTime(); break;
                 case "Status": _Status = (NewLife.Remoting.Models.CommandStatus)value.ToInt(); break;
                 case "Times": _Times = value.ToInt(); break;
-                case "Result": _Result = Convert.ToString(value); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
-                case "CreateUser": _CreateUser = Convert.ToString(value); break;
+                case "Result": _Result = value?.ToString() ?? ""; break;
+                case "TraceId": _TraceId = value?.ToString() ?? ""; break;
+                case "CreateUser": _CreateUser = value?.ToString() ?? ""; break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateUserID": _UpdateUserID = value.ToInt(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

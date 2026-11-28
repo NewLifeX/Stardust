@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -167,17 +168,17 @@ public partial class GatewayNode
             {
                 case "Id": _Id = value.ToInt(); break;
                 case "ClusterId": _ClusterId = value.ToInt(); break;
-                case "Name": _Name = Convert.ToString(value); break;
-                case "Address": _Address = Convert.ToString(value); break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
+                case "Address": _Address = value?.ToString() ?? ""; break;
                 case "Weight": _Weight = value.ToInt(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "IsHealthy": _IsHealthy = value.ToBoolean(); break;
                 case "MaxFails": _MaxFails = value.ToInt(); break;
                 case "FailTimeout": _FailTimeout = value.ToInt(); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
-                case "CreateUser": _CreateUser = Convert.ToString(value); break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
+                case "CreateUser": _CreateUser = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "UpdateUser": _UpdateUser = Convert.ToString(value); break;
+                case "UpdateUser": _UpdateUser = value?.ToString() ?? ""; break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 default: base[name] = value; break;
             }

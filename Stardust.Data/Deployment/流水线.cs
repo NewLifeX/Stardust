@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -218,24 +219,24 @@ public partial class AppPipeline
             switch (name)
             {
                 case "Id": _Id = value.ToInt(); break;
-                case "Name": _Name = Convert.ToString(value); break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
                 case "DeployId": _DeployId = value.ToInt(); break;
                 case "ProjectId": _ProjectId = value.ToInt(); break;
-                case "Branch": _Branch = Convert.ToString(value); break;
-                case "Token": _Token = Convert.ToString(value); break;
-                case "Secret": _Secret = Convert.ToString(value); break;
+                case "Branch": _Branch = value?.ToString() ?? ""; break;
+                case "Token": _Token = value?.ToString() ?? ""; break;
+                case "Secret": _Secret = value?.ToString() ?? ""; break;
                 case "BuildNodeId": _BuildNodeId = value.ToInt(); break;
-                case "DeployNodeIds": _DeployNodeIds = Convert.ToString(value); break;
+                case "DeployNodeIds": _DeployNodeIds = value?.ToString() ?? ""; break;
                 case "AutoDeploy": _AutoDeploy = value.ToBoolean(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
+                case "TraceId": _TraceId = value?.ToString() ?? ""; break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateUserId": _UpdateUserId = value.ToInt(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

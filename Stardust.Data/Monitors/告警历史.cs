@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -130,14 +131,14 @@ public partial class AlarmHistory
             switch (name)
             {
                 case "Id": _Id = value.ToLong(); break;
-                case "Name": _Name = Convert.ToString(value); break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
                 case "GroupId": _GroupId = value.ToInt(); break;
-                case "Category": _Category = Convert.ToString(value); break;
-                case "Action": _Action = Convert.ToString(value); break;
+                case "Category": _Category = value?.ToString() ?? ""; break;
+                case "Action": _Action = value?.ToString() ?? ""; break;
                 case "Success": _Success = value.ToBoolean(); break;
-                case "Content": _Content = Convert.ToString(value); break;
-                case "Error": _Error = Convert.ToString(value); break;
-                case "Creator": _Creator = Convert.ToString(value); break;
+                case "Content": _Content = value?.ToString() ?? ""; break;
+                case "Error": _Error = value?.ToString() ?? ""; break;
+                case "Creator": _Creator = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
                 default: base[name] = value; break;
             }

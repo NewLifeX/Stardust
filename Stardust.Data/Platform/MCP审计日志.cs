@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -142,7 +143,7 @@ public partial class McpAudit
 
     private Int32 _ProjectId;
     /// <summary>项目编号快照</summary>
-    [DisplayName("项目编号")]
+    [DisplayName("项目编号快照")]
     [Description("项目编号快照")]
     [DataObjectField(false, false, false, 0)]
     [BindColumn("ProjectId", "项目编号快照", "")]
@@ -150,7 +151,7 @@ public partial class McpAudit
 
     private String _ScopesUsed;
     /// <summary>调用时生效的scope集合，逗号分隔</summary>
-    [DisplayName("生效Scopes")]
+    [DisplayName("调用时生效的scope集合")]
     [Description("调用时生效的scope集合，逗号分隔")]
     [DataObjectField(false, false, true, 200)]
     [BindColumn("ScopesUsed", "调用时生效的scope集合，逗号分隔", "")]
@@ -158,7 +159,7 @@ public partial class McpAudit
 
     private String _BeforeValue;
     /// <summary>写操作前快照</summary>
-    [DisplayName("写前快照")]
+    [DisplayName("写操作前快照")]
     [Description("写操作前快照")]
     [DataObjectField(false, false, true, -1)]
     [BindColumn("BeforeValue", "写操作前快照", "")]
@@ -166,7 +167,7 @@ public partial class McpAudit
 
     private String _AfterValue;
     /// <summary>写操作后快照</summary>
-    [DisplayName("写后快照")]
+    [DisplayName("写操作后快照")]
     [Description("写操作后快照")]
     [DataObjectField(false, false, true, -1)]
     [BindColumn("AfterValue", "写操作后快照", "")]
@@ -207,22 +208,22 @@ public partial class McpAudit
             {
                 case "Id": _Id = value.ToLong(); break;
                 case "TokenId": _TokenId = value.ToInt(); break;
-                case "TokenName": _TokenName = Convert.ToString(value); break;
-                case "ToolName": _ToolName = Convert.ToString(value); break;
-                case "ActionName": _ActionName = Convert.ToString(value); break;
-                case "CallerIp": _CallerIp = Convert.ToString(value); break;
-                case "CallerUserAgent": _CallerUserAgent = Convert.ToString(value); break;
-                case "Arguments": _Arguments = Convert.ToString(value); break;
+                case "TokenName": _TokenName = value?.ToString() ?? ""; break;
+                case "ToolName": _ToolName = value?.ToString() ?? ""; break;
+                case "ActionName": _ActionName = value?.ToString() ?? ""; break;
+                case "CallerIp": _CallerIp = value?.ToString() ?? ""; break;
+                case "CallerUserAgent": _CallerUserAgent = value?.ToString() ?? ""; break;
+                case "Arguments": _Arguments = value?.ToString() ?? ""; break;
                 case "Success": _Success = value.ToBoolean(); break;
-                case "ErrorMessage": _ErrorMessage = Convert.ToString(value); break;
+                case "ErrorMessage": _ErrorMessage = value?.ToString() ?? ""; break;
                 case "Duration": _Duration = value.ToInt(); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
+                case "TraceId": _TraceId = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
                 case "RiskLevel": _RiskLevel = value.ToInt(); break;
                 case "ProjectId": _ProjectId = value.ToInt(); break;
-                case "ScopesUsed": _ScopesUsed = Convert.ToString(value); break;
-                case "BeforeValue": _BeforeValue = Convert.ToString(value); break;
-                case "AfterValue": _AfterValue = Convert.ToString(value); break;
+                case "ScopesUsed": _ScopesUsed = value?.ToString() ?? ""; break;
+                case "BeforeValue": _BeforeValue = value?.ToString() ?? ""; break;
+                case "AfterValue": _AfterValue = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }
@@ -245,7 +246,7 @@ public partial class McpAudit
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.Id == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
@@ -261,7 +262,7 @@ public partial class McpAudit
         if (tokenId < 0) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.TokenId == tokenId);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.TokenId == tokenId);
 
         return FindAll(_.TokenId == tokenId);
     }

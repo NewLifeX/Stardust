@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -256,26 +257,26 @@ public partial class AppPipelineRun
                 case "Id": _Id = value.ToInt(); break;
                 case "PipelineId": _PipelineId = value.ToInt(); break;
                 case "Status": _Status = (Stardust.Models.PipelineStatus)value.ToInt(); break;
-                case "TriggerSource": _TriggerSource = Convert.ToString(value); break;
-                case "CommitId": _CommitId = Convert.ToString(value); break;
-                case "CommitMessage": _CommitMessage = Convert.ToString(value); break;
-                case "CommitAuthor": _CommitAuthor = Convert.ToString(value); break;
+                case "TriggerSource": _TriggerSource = value?.ToString() ?? ""; break;
+                case "CommitId": _CommitId = value?.ToString() ?? ""; break;
+                case "CommitMessage": _CommitMessage = value?.ToString() ?? ""; break;
+                case "CommitAuthor": _CommitAuthor = value?.ToString() ?? ""; break;
                 case "CommitTime": _CommitTime = value.ToDateTime(); break;
-                case "Branch": _Branch = Convert.ToString(value); break;
+                case "Branch": _Branch = value?.ToString() ?? ""; break;
                 case "BuildNodeId": _BuildNodeId = value.ToInt(); break;
                 case "AppVersionId": _AppVersionId = value.ToInt(); break;
                 case "BuildStartedTime": _BuildStartedTime = value.ToDateTime(); break;
                 case "BuildFinishedTime": _BuildFinishedTime = value.ToDateTime(); break;
                 case "DeployStartedTime": _DeployStartedTime = value.ToDateTime(); break;
                 case "DeployFinishedTime": _DeployFinishedTime = value.ToDateTime(); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
+                case "TraceId": _TraceId = value?.ToString() ?? ""; break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateUserId": _UpdateUserId = value.ToInt(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

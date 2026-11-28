@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -249,7 +250,7 @@ public partial class MySqlData
             {
                 case "Id": _Id = value.ToLong(); break;
                 case "MySqlId": _MySqlId = value.ToInt(); break;
-                case "Name": _Name = Convert.ToString(value); break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
                 case "Uptime": _Uptime = value.ToInt(); break;
                 case "Connections": _Connections = value.ToInt(); break;
                 case "MaxConnections": _MaxConnections = value.ToInt(); break;
@@ -268,8 +269,8 @@ public partial class MySqlData
                 case "Threads": _Threads = value.ToInt(); break;
                 case "ThreadsRunning": _ThreadsRunning = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "TraceId": _TraceId = value?.ToString() ?? ""; break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

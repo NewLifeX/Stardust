@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -608,21 +609,21 @@ public partial class NodeOnline
             {
                 case "ID": _ID = value.ToInt(); break;
                 case "ProjectId": _ProjectId = value.ToInt(); break;
-                case "SessionID": _SessionID = Convert.ToString(value); break;
+                case "SessionID": _SessionID = value?.ToString() ?? ""; break;
                 case "NodeID": _NodeID = value.ToInt(); break;
-                case "Name": _Name = Convert.ToString(value); break;
-                case "ProductCode": _ProductCode = Convert.ToString(value); break;
-                case "IP": _IP = Convert.ToString(value); break;
-                case "Gateway": _Gateway = Convert.ToString(value); break;
-                case "Dns": _Dns = Convert.ToString(value); break;
-                case "Category": _Category = Convert.ToString(value); break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
+                case "ProductCode": _ProductCode = value?.ToString() ?? ""; break;
+                case "IP": _IP = value?.ToString() ?? ""; break;
+                case "Gateway": _Gateway = value?.ToString() ?? ""; break;
+                case "Dns": _Dns = value?.ToString() ?? ""; break;
+                case "Category": _Category = value?.ToString() ?? ""; break;
                 case "ProvinceID": _ProvinceID = value.ToInt(); break;
                 case "CityID": _CityID = value.ToInt(); break;
-                case "Address": _Address = Convert.ToString(value); break;
-                case "Location": _Location = Convert.ToString(value); break;
+                case "Address": _Address = value?.ToString() ?? ""; break;
+                case "Location": _Location = value?.ToString() ?? ""; break;
                 case "PingCount": _PingCount = value.ToInt(); break;
                 case "LongLink": _LongLink = value.ToBoolean(); break;
-                case "Version": _Version = Convert.ToString(value); break;
+                case "Version": _Version = value?.ToString() ?? ""; break;
                 case "CompileTime": _CompileTime = value.ToDateTime(); break;
                 case "OSKind": _OSKind = (Stardust.Models.OSKinds)value.ToInt(); break;
                 case "SystemLoad": _SystemLoad = value.ToDouble(); break;
@@ -635,7 +636,7 @@ public partial class NodeOnline
                 case "SpaceUsed": _SpaceUsed = value.ToInt(); break;
                 case "DiskIOPS": _DiskIOPS = value.ToInt(); break;
                 case "DiskActiveTime": _DiskActiveTime = value.ToDouble(); break;
-                case "DriveInfo": _DriveInfo = Convert.ToString(value); break;
+                case "DriveInfo": _DriveInfo = value?.ToString() ?? ""; break;
                 case "Temperature": _Temperature = value.ToDouble(); break;
                 case "Battery": _Battery = value.ToDouble(); break;
                 case "Signal": _Signal = value.ToInt(); break;
@@ -658,16 +659,16 @@ public partial class NodeOnline
                 case "LocalTime": _LocalTime = value.ToDateTime(); break;
                 case "Uptime": _Uptime = value.ToInt(); break;
                 case "LoginTime": _LoginTime = value.ToDateTime(); break;
-                case "MACs": _MACs = Convert.ToString(value); break;
-                case "Processes": _Processes = Convert.ToString(value); break;
-                case "Token": _Token = Convert.ToString(value); break;
-                case "Data": _Data = Convert.ToString(value); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
-                case "Creator": _Creator = Convert.ToString(value); break;
+                case "MACs": _MACs = value?.ToString() ?? ""; break;
+                case "Processes": _Processes = value?.ToString() ?? ""; break;
+                case "Token": _Token = value?.ToString() ?? ""; break;
+                case "Data": _Data = value?.ToString() ?? ""; break;
+                case "TraceId": _TraceId = value?.ToString() ?? ""; break;
+                case "Creator": _Creator = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -136,13 +137,13 @@ public partial class AppDeployHistory
                 case "Id": _Id = value.ToLong(); break;
                 case "DeployId": _DeployId = value.ToInt(); break;
                 case "NodeId": _NodeId = value.ToInt(); break;
-                case "Action": _Action = Convert.ToString(value); break;
+                case "Action": _Action = value?.ToString() ?? ""; break;
                 case "Success": _Success = value.ToBoolean(); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
+                case "TraceId": _TraceId = value?.ToString() ?? ""; break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

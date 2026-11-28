@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -216,24 +217,24 @@ public partial class DotNetPackage
             switch (name)
             {
                 case "Id": _Id = value.ToInt(); break;
-                case "Version": _Version = Convert.ToString(value); break;
-                case "Kind": _Kind = Convert.ToString(value); break;
+                case "Version": _Version = value?.ToString() ?? ""; break;
+                case "Kind": _Kind = value?.ToString() ?? ""; break;
                 case "OSKind": _OSKind = (Stardust.Models.OSKind)value.ToInt(); break;
                 case "Architecture": _Architecture = (Stardust.Models.CpuArch)value.ToInt(); break;
-                case "FileName": _FileName = Convert.ToString(value); break;
-                case "Source": _Source = Convert.ToString(value); break;
+                case "FileName": _FileName = value?.ToString() ?? ""; break;
+                case "Source": _Source = value?.ToString() ?? ""; break;
                 case "Size": _Size = value.ToLong(); break;
-                case "FileHash": _FileHash = Convert.ToString(value); break;
+                case "FileHash": _FileHash = value?.ToString() ?? ""; break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "Force": _Force = value.ToBoolean(); break;
                 case "Channel": _Channel = (NodeChannels)value.ToInt(); break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateUserID": _UpdateUserID = value.ToInt(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

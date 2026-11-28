@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -293,32 +294,32 @@ public partial class Attachment
             switch (name)
             {
                 case "Id": _Id = value.ToLong(); break;
-                case "Category": _Category = Convert.ToString(value); break;
-                case "Key": _Key = Convert.ToString(value); break;
-                case "Title": _Title = Convert.ToString(value); break;
-                case "FileName": _FileName = Convert.ToString(value); break;
-                case "Extension": _Extension = Convert.ToString(value); break;
+                case "Category": _Category = value?.ToString() ?? ""; break;
+                case "Key": _Key = value?.ToString() ?? ""; break;
+                case "Title": _Title = value?.ToString() ?? ""; break;
+                case "FileName": _FileName = value?.ToString() ?? ""; break;
+                case "Extension": _Extension = value?.ToString() ?? ""; break;
                 case "Size": _Size = value.ToLong(); break;
-                case "ContentType": _ContentType = Convert.ToString(value); break;
-                case "FilePath": _FilePath = Convert.ToString(value); break;
-                case "Hash": _Hash = Convert.ToString(value); break;
+                case "ContentType": _ContentType = value?.ToString() ?? ""; break;
+                case "FilePath": _FilePath = value?.ToString() ?? ""; break;
+                case "Hash": _Hash = value?.ToString() ?? ""; break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "UploadTime": _UploadTime = value.ToDateTime(); break;
-                case "Url": _Url = Convert.ToString(value); break;
-                case "Source": _Source = Convert.ToString(value); break;
+                case "Url": _Url = value?.ToString() ?? ""; break;
+                case "Source": _Source = value?.ToString() ?? ""; break;
                 case "Downloads": _Downloads = value.ToInt(); break;
                 case "LastDownload": _LastDownload = value.ToDateTime(); break;
-                case "Storage": _Storage = Convert.ToString(value); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
-                case "CreateUser": _CreateUser = Convert.ToString(value); break;
+                case "Storage": _Storage = value?.ToString() ?? ""; break;
+                case "TraceId": _TraceId = value?.ToString() ?? ""; break;
+                case "CreateUser": _CreateUser = value?.ToString() ?? ""; break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "UpdateUser": _UpdateUser = Convert.ToString(value); break;
+                case "UpdateUser": _UpdateUser = value?.ToString() ?? ""; break;
                 case "UpdateUserID": _UpdateUserID = value.ToInt(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

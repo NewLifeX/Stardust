@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
@@ -194,13 +195,13 @@ public partial class SampleData
                 case "EndTime": _EndTime = value.ToLong(); break;
                 case "Cost": _Cost = value.ToInt(); break;
                 case "Value": _Value = value.ToLong(); break;
-                case "ClientId": _ClientId = Convert.ToString(value); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
-                case "SpanId": _SpanId = Convert.ToString(value); break;
-                case "ParentId": _ParentId = Convert.ToString(value); break;
-                case "Tag": _Tag = Convert.ToString(value); break;
-                case "Error": _Error = Convert.ToString(value); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "ClientId": _ClientId = value?.ToString() ?? ""; break;
+                case "TraceId": _TraceId = value?.ToString() ?? ""; break;
+                case "SpanId": _SpanId = value?.ToString() ?? ""; break;
+                case "ParentId": _ParentId = value?.ToString() ?? ""; break;
+                case "Tag": _Tag = value?.ToString() ?? ""; break;
+                case "Error": _Error = value?.ToString() ?? ""; break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
                 default: base[name] = value; break;
             }

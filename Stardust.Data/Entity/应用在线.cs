@@ -1,3 +1,4 @@
+﻿#nullable disable
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -177,7 +178,7 @@ public partial class AppOnline
     [DisplayName("机器标识")]
     [Description("机器标识。客户端上报的机器UUID，用于可信接入指纹判定与在线识别")]
     [DataObjectField(false, false, true, 64)]
-    [BindColumn("UUID", "机器标识。客户端上报的机器UUID，用于可信接入指纹判定与在线识别", "")]
+    [BindColumn("Uuid", "机器标识。客户端上报的机器UUID，用于可信接入指纹判定与在线识别", "")]
     public String Uuid { get => _Uuid; set { if (OnPropertyChanging("Uuid", value)) { _Uuid = value; OnPropertyChanged("Uuid"); } } }
 
     private String _Macs;
@@ -391,27 +392,27 @@ public partial class AppOnline
             {
                 case "Id": _Id = value.ToInt(); break;
                 case "ProjectId": _ProjectId = value.ToInt(); break;
-                case "Category": _Category = Convert.ToString(value); break;
+                case "Category": _Category = value?.ToString() ?? ""; break;
                 case "AppId": _AppId = value.ToInt(); break;
-                case "Name": _Name = Convert.ToString(value); break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
                 case "NodeId": _NodeId = value.ToInt(); break;
-                case "Client": _Client = Convert.ToString(value); break;
-                case "Scope": _Scope = Convert.ToString(value); break;
-                case "Version": _Version = Convert.ToString(value); break;
+                case "Client": _Client = value?.ToString() ?? ""; break;
+                case "Scope": _Scope = value?.ToString() ?? ""; break;
+                case "Version": _Version = value?.ToString() ?? ""; break;
                 case "Compile": _Compile = value.ToDateTime(); break;
                 case "PingCount": _PingCount = value.ToInt(); break;
                 case "WorkerId": _WorkerId = value.ToInt(); break;
                 case "LongLink": _LongLink = value.ToBoolean(); break;
                 case "ProcessId": _ProcessId = value.ToInt(); break;
-                case "ProcessName": _ProcessName = Convert.ToString(value); break;
-                case "CommandLine": _CommandLine = Convert.ToString(value); break;
-                case "UserName": _UserName = Convert.ToString(value); break;
-                case "MachineName": _MachineName = Convert.ToString(value); break;
-                case "Uuid": _Uuid = Convert.ToString(value); break;
-                case "Macs": _Macs = Convert.ToString(value); break;
+                case "ProcessName": _ProcessName = value?.ToString() ?? ""; break;
+                case "CommandLine": _CommandLine = value?.ToString() ?? ""; break;
+                case "UserName": _UserName = value?.ToString() ?? ""; break;
+                case "MachineName": _MachineName = value?.ToString() ?? ""; break;
+                case "Uuid": _Uuid = value?.ToString() ?? ""; break;
+                case "Macs": _Macs = value?.ToString() ?? ""; break;
                 case "StartTime": _StartTime = value.ToDateTime(); break;
-                case "IP": _IP = Convert.ToString(value); break;
-                case "Listens": _Listens = Convert.ToString(value); break;
+                case "IP": _IP = value?.ToString() ?? ""; break;
+                case "Listens": _Listens = value?.ToString() ?? ""; break;
                 case "Memory": _Memory = value.ToInt(); break;
                 case "CpuUsage": _CpuUsage = value.ToDouble(); break;
                 case "Threads": _Threads = value.ToInt(); break;
@@ -419,13 +420,13 @@ public partial class AppOnline
                 case "Handles": _Handles = value.ToInt(); break;
                 case "GCCount": _GCCount = value.ToInt(); break;
                 case "MeterTime": _MeterTime = value.ToDateTime(); break;
-                case "Token": _Token = Convert.ToString(value); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
-                case "Creator": _Creator = Convert.ToString(value); break;
+                case "Token": _Token = value?.ToString() ?? ""; break;
+                case "TraceId": _TraceId = value?.ToString() ?? ""; break;
+                case "Creator": _Creator = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

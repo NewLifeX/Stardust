@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -181,20 +182,20 @@ public partial class ProductRelease
             switch (name)
             {
                 case "Id": _Id = value.ToInt(); break;
-                case "Version": _Version = Convert.ToString(value); break;
-                case "ProductCode": _ProductCode = Convert.ToString(value); break;
+                case "Version": _Version = value?.ToString() ?? ""; break;
+                case "ProductCode": _ProductCode = value?.ToString() ?? ""; break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "Force": _Force = value.ToBoolean(); break;
                 case "Channel": _Channel = (NodeChannels)value.ToInt(); break;
-                case "Preinstall": _Preinstall = Convert.ToString(value); break;
-                case "Executor": _Executor = Convert.ToString(value); break;
+                case "Preinstall": _Preinstall = value?.ToString() ?? ""; break;
+                case "Executor": _Executor = value?.ToString() ?? ""; break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateUserID": _UpdateUserID = value.ToInt(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

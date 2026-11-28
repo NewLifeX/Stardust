@@ -24,8 +24,8 @@ public partial class AppMinuteStat : Entity<AppMinuteStat>
         df.Add(nameof(Errors));
         df.Add(nameof(TotalCost));
 
-        // 过滤器 UserInterceptor、TimeInterceptor、IPInterceptor
-        Meta.Interceptors.Add<TimeInterceptor>();
+        // 过滤器 UserFilter、TimeFilter、IPFilter
+        Meta.Filters.Add<TimeFilter>();
     }
 
     /// <summary>验证并修补数据，通过抛出异常的方式提示验证失败。</summary>

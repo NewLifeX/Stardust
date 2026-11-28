@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -132,14 +133,14 @@ public partial class AppClientLog
             {
                 case "Id": _Id = value.ToLong(); break;
                 case "AppId": _AppId = value.ToInt(); break;
-                case "ClientId": _ClientId = Convert.ToString(value); break;
-                case "Time": _Time = Convert.ToString(value); break;
-                case "ThreadId": _ThreadId = Convert.ToString(value); break;
-                case "Kind": _Kind = Convert.ToString(value); break;
-                case "Name": _Name = Convert.ToString(value); break;
-                case "Message": _Message = Convert.ToString(value); break;
+                case "ClientId": _ClientId = value?.ToString() ?? ""; break;
+                case "Time": _Time = value?.ToString() ?? ""; break;
+                case "ThreadId": _ThreadId = value?.ToString() ?? ""; break;
+                case "Kind": _Kind = value?.ToString() ?? ""; break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
+                case "Message": _Message = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

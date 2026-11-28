@@ -39,8 +39,8 @@ public partial class AppPipelineStep : Entity<AppPipelineStep>
         //var df = Meta.Factory.AdditionalFields;
         //df.Add(nameof(RunId));
 
-        // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
-        Meta.Interceptors.Add<TimeInterceptor>();
+        // 拦截器 UserFilter、TimeFilter、IPFilter
+        Meta.Filters.Add<TimeFilter>();
 
         // 实体缓存
         // var ec = Meta.Cache;

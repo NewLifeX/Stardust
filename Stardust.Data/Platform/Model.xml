@@ -147,6 +147,11 @@
         <Column Name="Duration" DataType="Int32" Description="耗时。毫秒" />
         <Column Name="TraceId" DataType="String" Description="链路追踪" Category="扩展" />
         <Column Name="CreateTime" DataType="DateTime" Description="调用时间" Category="扩展" />
+        <Column Name="RiskLevel" DataType="Int32" Description="风险级别。0=L0只读 1=L1可逆写 2=L2高危" />
+        <Column Name="ProjectId" DataType="Int32" Description="项目编号快照" />
+        <Column Name="ScopesUsed" DataType="String" Length="200" Description="调用时生效的scope集合，逗号分隔" />
+        <Column Name="BeforeValue" DataType="String" Length="-1" Description="写操作前快照" />
+        <Column Name="AfterValue" DataType="String" Length="-1" Description="写操作后快照" />
       </Columns>
       <Indexes>
         <Index Columns="TokenId,Id" />

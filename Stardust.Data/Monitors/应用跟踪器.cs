@@ -1,3 +1,4 @@
+﻿#nullable disable
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -370,9 +371,9 @@ public partial class AppTracer
                 case "ID": _ID = value.ToInt(); break;
                 case "ProjectId": _ProjectId = value.ToInt(); break;
                 case "AppId": _AppId = value.ToInt(); break;
-                case "Name": _Name = Convert.ToString(value); break;
-                case "DisplayName": _DisplayName = Convert.ToString(value); break;
-                case "Category": _Category = Convert.ToString(value); break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
+                case "DisplayName": _DisplayName = value?.ToString() ?? ""; break;
+                case "Category": _Category = value?.ToString() ?? ""; break;
                 case "ItemCount": _ItemCount = value.ToInt(); break;
                 case "Days": _Days = value.ToInt(); break;
                 case "Total": _Total = value.ToLong(); break;
@@ -382,26 +383,26 @@ public partial class AppTracer
                 case "MaxSamples": _MaxSamples = value.ToInt(); break;
                 case "MaxErrors": _MaxErrors = value.ToInt(); break;
                 case "EnableMeter": _EnableMeter = value.ToBoolean(); break;
-                case "WhiteList": _WhiteList = Convert.ToString(value); break;
-                case "Excludes": _Excludes = Convert.ToString(value); break;
+                case "WhiteList": _WhiteList = value?.ToString() ?? ""; break;
+                case "Excludes": _Excludes = value?.ToString() ?? ""; break;
                 case "Timeout": _Timeout = value.ToInt(); break;
                 case "MaxTagLength": _MaxTagLength = value.ToInt(); break;
                 case "RequestTagLength": _RequestTagLength = value.ToInt(); break;
-                case "VipClients": _VipClients = Convert.ToString(value); break;
-                case "WebHook": _WebHook = Convert.ToString(value); break;
+                case "VipClients": _VipClients = value?.ToString() ?? ""; break;
+                case "WebHook": _WebHook = value?.ToString() ?? ""; break;
                 case "AlarmThreshold": _AlarmThreshold = value.ToInt(); break;
                 case "AlarmErrorRate": _AlarmErrorRate = value.ToDouble(); break;
                 case "ItemAlarmThreshold": _ItemAlarmThreshold = value.ToInt(); break;
                 case "ItemAlarmErrorRate": _ItemAlarmErrorRate = value.ToDouble(); break;
-                case "AlarmRobot": _AlarmRobot = Convert.ToString(value); break;
-                case "CreateUser": _CreateUser = Convert.ToString(value); break;
+                case "AlarmRobot": _AlarmRobot = value?.ToString() ?? ""; break;
+                case "CreateUser": _CreateUser = value?.ToString() ?? ""; break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
-                case "UpdateUser": _UpdateUser = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
+                case "UpdateUser": _UpdateUser = value?.ToString() ?? ""; break;
                 case "UpdateUserID": _UpdateUserID = value.ToInt(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

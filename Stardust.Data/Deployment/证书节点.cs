@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -192,19 +193,19 @@ public partial class SslCertificateNode
                 case "Id": _Id = value.ToInt(); break;
                 case "CertId": _CertId = value.ToInt(); break;
                 case "NodeId": _NodeId = value.ToInt(); break;
-                case "IP": _IP = Convert.ToString(value); break;
+                case "IP": _IP = value?.ToString() ?? ""; break;
                 case "Enable": _Enable = value.ToBoolean(); break;
-                case "TargetPath": _TargetPath = Convert.ToString(value); break;
-                case "Version": _Version = Convert.ToString(value); break;
+                case "TargetPath": _TargetPath = value?.ToString() ?? ""; break;
+                case "Version": _Version = value?.ToString() ?? ""; break;
                 case "LastPush": _LastPush = value.ToDateTime(); break;
-                case "Status": _Status = Convert.ToString(value); break;
+                case "Status": _Status = value?.ToString() ?? ""; break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateUserId": _UpdateUserId = value.ToInt(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

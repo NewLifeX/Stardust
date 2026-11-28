@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -289,32 +290,32 @@ public partial class SslCertificate
             switch (name)
             {
                 case "Id": _Id = value.ToInt(); break;
-                case "Domain": _Domain = Convert.ToString(value); break;
-                case "CertName": _CertName = Convert.ToString(value); break;
-                case "TargetPath": _TargetPath = Convert.ToString(value); break;
+                case "Domain": _Domain = value?.ToString() ?? ""; break;
+                case "CertName": _CertName = value?.ToString() ?? ""; break;
+                case "TargetPath": _TargetPath = value?.ToString() ?? ""; break;
                 case "Nodes": _Nodes = value.ToInt(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
-                case "PfxFile": _PfxFile = Convert.ToString(value); break;
-                case "PfxPassword": _PfxPassword = Convert.ToString(value); break;
-                case "CrtFile": _CrtFile = Convert.ToString(value); break;
-                case "KeyFile": _KeyFile = Convert.ToString(value); break;
-                case "PemFile": _PemFile = Convert.ToString(value); break;
-                case "Issuer": _Issuer = Convert.ToString(value); break;
-                case "Subject": _Subject = Convert.ToString(value); break;
+                case "PfxFile": _PfxFile = value?.ToString() ?? ""; break;
+                case "PfxPassword": _PfxPassword = value?.ToString() ?? ""; break;
+                case "CrtFile": _CrtFile = value?.ToString() ?? ""; break;
+                case "KeyFile": _KeyFile = value?.ToString() ?? ""; break;
+                case "PemFile": _PemFile = value?.ToString() ?? ""; break;
+                case "Issuer": _Issuer = value?.ToString() ?? ""; break;
+                case "Subject": _Subject = value?.ToString() ?? ""; break;
                 case "NotBefore": _NotBefore = value.ToDateTime(); break;
                 case "NotAfter": _NotAfter = value.ToDateTime(); break;
-                case "Thumbprint": _Thumbprint = Convert.ToString(value); break;
+                case "Thumbprint": _Thumbprint = value?.ToString() ?? ""; break;
                 case "AutoRenew": _AutoRenew = value.ToBoolean(); break;
-                case "Provider": _Provider = Convert.ToString(value); break;
+                case "Provider": _Provider = value?.ToString() ?? ""; break;
                 case "RenewDays": _RenewDays = value.ToInt(); break;
                 case "LastRenew": _LastRenew = value.ToDateTime(); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateUserId": _UpdateUserId = value.ToInt(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

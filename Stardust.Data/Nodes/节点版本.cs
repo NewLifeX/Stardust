@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -71,7 +72,7 @@ public partial class NodeVersion
     public NodeChannels Channel { get => _Channel; set { if (OnPropertyChanging("Channel", value)) { _Channel = value; OnPropertyChanged("Channel"); } } }
 
     private String _Strategy;
-    /// <summary>策略。升级策略，版本特别支持大于等于和小于等于，node=*abcd*;version>=1.0;runtime/framework/os/oskind/arch/province/city</summary>
+    /// <summary>策略。升级策略，版本特别支持大于等于和小于等于，node=*abcd*;version&gt;=1.0;runtime/framework/os/oskind/arch/province/city</summary>
     [DisplayName("策略")]
     [Description("策略。升级策略，版本特别支持大于等于和小于等于，node=*abcd*;version>=1.0;runtime/framework/os/oskind/arch/province/city")]
     [DataObjectField(false, false, true, 500)]
@@ -216,24 +217,24 @@ public partial class NodeVersion
             switch (name)
             {
                 case "ID": _ID = value.ToInt(); break;
-                case "Version": _Version = Convert.ToString(value); break;
-                case "ProductCode": _ProductCode = Convert.ToString(value); break;
+                case "Version": _Version = value?.ToString() ?? ""; break;
+                case "ProductCode": _ProductCode = value?.ToString() ?? ""; break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "Force": _Force = value.ToBoolean(); break;
                 case "Channel": _Channel = (NodeChannels)value.ToInt(); break;
-                case "Strategy": _Strategy = Convert.ToString(value); break;
-                case "Source": _Source = Convert.ToString(value); break;
+                case "Strategy": _Strategy = value?.ToString() ?? ""; break;
+                case "Source": _Source = value?.ToString() ?? ""; break;
                 case "Size": _Size = value.ToLong(); break;
-                case "FileHash": _FileHash = Convert.ToString(value); break;
-                case "Preinstall": _Preinstall = Convert.ToString(value); break;
-                case "Executor": _Executor = Convert.ToString(value); break;
+                case "FileHash": _FileHash = value?.ToString() ?? ""; break;
+                case "Preinstall": _Preinstall = value?.ToString() ?? ""; break;
+                case "Executor": _Executor = value?.ToString() ?? ""; break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateUserID": _UpdateUserID = value.ToInt(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
-                case "Description": _Description = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
+                case "Description": _Description = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }
@@ -294,7 +295,7 @@ public partial class NodeVersion
         /// <summary>升级通道</summary>
         public static readonly Field Channel = FindByName("Channel");
 
-        /// <summary>策略。升级策略，版本特别支持大于等于和小于等于，node=*abcd*;version>=1.0;runtime/framework/os/oskind/arch/province/city</summary>
+        /// <summary>策略。升级策略，版本特别支持大于等于和小于等于，node=*abcd*;version&gt;=1.0;runtime/framework/os/oskind/arch/province/city</summary>
         public static readonly Field Strategy = FindByName("Strategy");
 
         /// <summary>升级源</summary>
@@ -357,7 +358,7 @@ public partial class NodeVersion
         /// <summary>升级通道</summary>
         public const String Channel = "Channel";
 
-        /// <summary>策略。升级策略，版本特别支持大于等于和小于等于，node=*abcd*;version>=1.0;runtime/framework/os/oskind/arch/province/city</summary>
+        /// <summary>策略。升级策略，版本特别支持大于等于和小于等于，node=*abcd*;version&gt;=1.0;runtime/framework/os/oskind/arch/province/city</summary>
         public const String Strategy = "Strategy";
 
         /// <summary>升级源</summary>

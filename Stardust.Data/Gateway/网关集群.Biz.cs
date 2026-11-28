@@ -14,8 +14,8 @@ public partial class GatewayCluster : Entity<GatewayCluster>
     #region 对象操作
     static GatewayCluster()
     {
-        Meta.Interceptors.Add<UserInterceptor>();
-        Meta.Interceptors.Add<TimeInterceptor>();
+        Meta.Filters.Add<UserFilter>();
+        Meta.Filters.Add<TimeFilter>();
     }
 
     public override void Valid(Boolean isNew)

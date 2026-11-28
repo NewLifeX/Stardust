@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
@@ -258,9 +259,9 @@ public partial class TraceData
                 case "StatMinute": _StatMinute = value.ToDateTime(); break;
                 case "AppId": _AppId = value.ToInt(); break;
                 case "NodeId": _NodeId = value.ToInt(); break;
-                case "ClientId": _ClientId = Convert.ToString(value); break;
+                case "ClientId": _ClientId = value?.ToString() ?? ""; break;
                 case "ItemId": _ItemId = value.ToInt(); break;
-                case "Name": _Name = Convert.ToString(value); break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
                 case "StartTime": _StartTime = value.ToLong(); break;
                 case "EndTime": _EndTime = value.ToLong(); break;
                 case "Total": _Total = value.ToInt(); break;
@@ -273,7 +274,7 @@ public partial class TraceData
                 case "Samples": _Samples = value.ToInt(); break;
                 case "ErrorSamples": _ErrorSamples = value.ToInt(); break;
                 case "LinkId": _LinkId = value.ToLong(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
                 default: base[name] = value; break;
             }

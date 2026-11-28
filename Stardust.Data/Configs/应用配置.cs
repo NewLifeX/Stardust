@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -306,32 +307,32 @@ public partial class AppConfig
             {
                 case "Id": _Id = value.ToInt(); break;
                 case "ProjectId": _ProjectId = value.ToInt(); break;
-                case "Category": _Category = Convert.ToString(value); break;
+                case "Category": _Category = value?.ToString() ?? ""; break;
                 case "AppId": _AppId = value.ToInt(); break;
-                case "Name": _Name = Convert.ToString(value); break;
-                case "DisplayName": _DisplayName = Convert.ToString(value); break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
+                case "DisplayName": _DisplayName = value?.ToString() ?? ""; break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "Version": _Version = value.ToInt(); break;
                 case "NextVersion": _NextVersion = value.ToInt(); break;
                 case "PublishTime": _PublishTime = value.ToDateTime(); break;
                 case "CanBeQuoted": _CanBeQuoted = value.ToBoolean(); break;
-                case "Quotes": _Quotes = Convert.ToString(value); break;
+                case "Quotes": _Quotes = value?.ToString() ?? ""; break;
                 case "IsGlobal": _IsGlobal = value.ToBoolean(); break;
                 case "Readonly": _Readonly = value.ToBoolean(); break;
                 case "EnableWorkerId": _EnableWorkerId = value.ToBoolean(); break;
                 case "EnableApollo": _EnableApollo = value.ToBoolean(); break;
-                case "ApolloMetaServer": _ApolloMetaServer = Convert.ToString(value); break;
-                case "ApolloAppId": _ApolloAppId = Convert.ToString(value); break;
-                case "ApolloNameSpace": _ApolloNameSpace = Convert.ToString(value); break;
-                case "UsedKeys": _UsedKeys = Convert.ToString(value); break;
-                case "MissedKeys": _MissedKeys = Convert.ToString(value); break;
+                case "ApolloMetaServer": _ApolloMetaServer = value?.ToString() ?? ""; break;
+                case "ApolloAppId": _ApolloAppId = value?.ToString() ?? ""; break;
+                case "ApolloNameSpace": _ApolloNameSpace = value?.ToString() ?? ""; break;
+                case "UsedKeys": _UsedKeys = value?.ToString() ?? ""; break;
+                case "MissedKeys": _MissedKeys = value?.ToString() ?? ""; break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateUserID": _UpdateUserID = value.ToInt(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

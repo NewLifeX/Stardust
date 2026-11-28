@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -212,6 +213,7 @@ public partial class GalaxyProject
             "WhiteIPs" => _WhiteIPs,
             "BlackIPs" => _BlackIPs,
             "NewServer" => _NewServer,
+            "SyncTime" => _SyncTime,
             "CreateUserId" => _CreateUserId,
             "CreateTime" => _CreateTime,
             "CreateIP" => _CreateIP,
@@ -226,7 +228,7 @@ public partial class GalaxyProject
             switch (name)
             {
                 case "Id": _Id = value.ToInt(); break;
-                case "Name": _Name = Convert.ToString(value); break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "TenantId": _TenantId = value.ToInt(); break;
                 case "ManagerId": _ManagerId = value.ToInt(); break;
@@ -234,16 +236,17 @@ public partial class GalaxyProject
                 case "Apps": _Apps = value.ToInt(); break;
                 case "Sort": _Sort = value.ToInt(); break;
                 case "IsGlobal": _IsGlobal = value.ToBoolean(); break;
-                case "WhiteIPs": _WhiteIPs = Convert.ToString(value); break;
-                case "BlackIPs": _BlackIPs = Convert.ToString(value); break;
-                case "NewServer": _NewServer = Convert.ToString(value); break;
+                case "WhiteIPs": _WhiteIPs = value?.ToString() ?? ""; break;
+                case "BlackIPs": _BlackIPs = value?.ToString() ?? ""; break;
+                case "NewServer": _NewServer = value?.ToString() ?? ""; break;
+                case "SyncTime": _SyncTime = value.ToInt(); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateUserId": _UpdateUserId = value.ToInt(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }
@@ -338,6 +341,9 @@ public partial class GalaxyProject
         /// <summary>新服务器。该项目下的节点自动迁移到新的服务器地址</summary>
         public static readonly Field NewServer = FindByName("NewServer");
 
+        /// <summary>同步时间。该项目下节点定期同步服务器时间到本地的秒数，默认0表示不校时</summary>
+        public static readonly Field SyncTime = FindByName("SyncTime");
+
         /// <summary>创建者</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
 
@@ -400,6 +406,9 @@ public partial class GalaxyProject
 
         /// <summary>新服务器。该项目下的节点自动迁移到新的服务器地址</summary>
         public const String NewServer = "NewServer";
+
+        /// <summary>同步时间。该项目下节点定期同步服务器时间到本地的秒数，默认0表示不校时</summary>
+        public const String SyncTime = "SyncTime";
 
         /// <summary>创建者</summary>
         public const String CreateUserId = "CreateUserId";

@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -324,34 +325,34 @@ public partial class RedisNode
             {
                 case "Id": _Id = value.ToInt(); break;
                 case "ProjectId": _ProjectId = value.ToInt(); break;
-                case "Name": _Name = Convert.ToString(value); break;
-                case "Category": _Category = Convert.ToString(value); break;
-                case "Server": _Server = Convert.ToString(value); break;
-                case "UserName": _UserName = Convert.ToString(value); break;
-                case "Password": _Password = Convert.ToString(value); break;
-                case "Version": _Version = Convert.ToString(value); break;
-                case "Mode": _Mode = Convert.ToString(value); break;
-                case "Role": _Role = Convert.ToString(value); break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
+                case "Category": _Category = value?.ToString() ?? ""; break;
+                case "Server": _Server = value?.ToString() ?? ""; break;
+                case "UserName": _UserName = value?.ToString() ?? ""; break;
+                case "Password": _Password = value?.ToString() ?? ""; break;
+                case "Version": _Version = value?.ToString() ?? ""; break;
+                case "Mode": _Mode = value?.ToString() ?? ""; break;
+                case "Role": _Role = value?.ToString() ?? ""; break;
                 case "MaxMemory": _MaxMemory = value.ToInt(); break;
-                case "MemoryPolicy": _MemoryPolicy = Convert.ToString(value); break;
-                case "MemoryAllocator": _MemoryAllocator = Convert.ToString(value); break;
+                case "MemoryPolicy": _MemoryPolicy = value?.ToString() ?? ""; break;
+                case "MemoryAllocator": _MemoryAllocator = value?.ToString() ?? ""; break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "ScanQueue": _ScanQueue = value.ToBoolean(); break;
-                case "WebHook": _WebHook = Convert.ToString(value); break;
+                case "WebHook": _WebHook = value?.ToString() ?? ""; break;
                 case "AlarmMemoryRate": _AlarmMemoryRate = value.ToInt(); break;
                 case "AlarmConnections": _AlarmConnections = value.ToInt(); break;
                 case "AlarmSpeed": _AlarmSpeed = value.ToInt(); break;
                 case "AlarmInputKbps": _AlarmInputKbps = value.ToInt(); break;
                 case "AlarmOutputKbps": _AlarmOutputKbps = value.ToInt(); break;
-                case "CreateUser": _CreateUser = Convert.ToString(value); break;
+                case "CreateUser": _CreateUser = value?.ToString() ?? ""; break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
-                case "UpdateUser": _UpdateUser = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
+                case "UpdateUser": _UpdateUser = value?.ToString() ?? ""; break;
                 case "UpdateUserID": _UpdateUserID = value.ToInt(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using NewLife;
 using NewLife.Data;
@@ -19,9 +19,9 @@ namespace Stardust.Data.Monitors
             //var df = Meta.Factory.AdditionalFields;
             //df.Add(nameof(GroupId));
 
-            // 过滤器 UserInterceptor、TimeInterceptor、IPInterceptor
-            Meta.Interceptors.Add<TimeInterceptor>();
-            Meta.Interceptors.Add<IPInterceptor>();
+            // 过滤器 UserFilter、TimeFilter、IPFilter
+            Meta.Filters.Add<TimeFilter>();
+            Meta.Filters.Add<IPFilter>();
         }
 
         /// <summary>验证并修补数据，通过抛出异常的方式提示验证失败。</summary>

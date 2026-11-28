@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -37,10 +37,10 @@ namespace Stardust.Data.Deployment
             //var df = Meta.Factory.AdditionalFields;
             //df.Add(nameof(Size));
 
-            // 过滤器 UserInterceptor、TimeInterceptor、IPInterceptor
-            Meta.Interceptors.Add<UserInterceptor>();
-            Meta.Interceptors.Add<TimeInterceptor>();
-            Meta.Interceptors.Add<IPInterceptor>();
+            // 过滤器 UserFilter、TimeFilter、IPFilter
+            Meta.Filters.Add<UserFilter>();
+            Meta.Filters.Add<TimeFilter>();
+            Meta.Filters.Add<IPFilter>();
         }
 
         /// <summary>验证数据，通过抛出异常的方式提示验证失败。</summary>

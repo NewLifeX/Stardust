@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -266,28 +267,28 @@ public partial class AppDeployVersion
             {
                 case "Id": _Id = value.ToInt(); break;
                 case "DeployId": _DeployId = value.ToInt(); break;
-                case "Version": _Version = Convert.ToString(value); break;
+                case "Version": _Version = value?.ToString() ?? ""; break;
                 case "Enable": _Enable = value.ToBoolean(); break;
-                case "Url": _Url = Convert.ToString(value); break;
-                case "Overwrite": _Overwrite = Convert.ToString(value); break;
+                case "Url": _Url = value?.ToString() ?? ""; break;
+                case "Overwrite": _Overwrite = value?.ToString() ?? ""; break;
                 case "Mode": _Mode = (Stardust.Models.DeployModes)value.ToInt(); break;
                 case "Size": _Size = value.ToLong(); break;
-                case "Hash": _Hash = Convert.ToString(value); break;
+                case "Hash": _Hash = value?.ToString() ?? ""; break;
                 case "OS": _OS = (Stardust.Models.OSKind)value.ToInt(); break;
                 case "Arch": _Arch = (Stardust.Models.CpuArch)value.ToInt(); break;
-                case "TargetFramework": _TargetFramework = Convert.ToString(value); break;
-                case "Progress": _Progress = Convert.ToString(value); break;
-                case "CommitId": _CommitId = Convert.ToString(value); break;
-                case "CommitLog": _CommitLog = Convert.ToString(value); break;
+                case "TargetFramework": _TargetFramework = value?.ToString() ?? ""; break;
+                case "Progress": _Progress = value?.ToString() ?? ""; break;
+                case "CommitId": _CommitId = value?.ToString() ?? ""; break;
+                case "CommitLog": _CommitLog = value?.ToString() ?? ""; break;
                 case "CommitTime": _CommitTime = value.ToDateTime(); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
+                case "TraceId": _TraceId = value?.ToString() ?? ""; break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateUserId": _UpdateUserId = value.ToInt(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

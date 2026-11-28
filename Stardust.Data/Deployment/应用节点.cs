@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -400,42 +401,42 @@ public partial class AppDeployNode
             switch (name)
             {
                 case "Id": _Id = value.ToInt(); break;
-                case "DeployName": _DeployName = Convert.ToString(value); break;
+                case "DeployName": _DeployName = value?.ToString() ?? ""; break;
                 case "DeployId": _DeployId = value.ToInt(); break;
                 case "NodeId": _NodeId = value.ToInt(); break;
-                case "IP": _IP = Convert.ToString(value); break;
+                case "IP": _IP = value?.ToString() ?? ""; break;
                 case "Enable": _Enable = value.ToBoolean(); break;
-                case "Version": _Version = Convert.ToString(value); break;
-                case "AppVersion": _AppVersion = Convert.ToString(value); break;
+                case "Version": _Version = value?.ToString() ?? ""; break;
+                case "AppVersion": _AppVersion = value?.ToString() ?? ""; break;
                 case "Port": _Port = value.ToInt(); break;
-                case "FileName": _FileName = Convert.ToString(value); break;
-                case "Arguments": _Arguments = Convert.ToString(value); break;
-                case "WorkingDirectory": _WorkingDirectory = Convert.ToString(value); break;
-                case "UserName": _UserName = Convert.ToString(value); break;
-                case "Environments": _Environments = Convert.ToString(value); break;
+                case "FileName": _FileName = value?.ToString() ?? ""; break;
+                case "Arguments": _Arguments = value?.ToString() ?? ""; break;
+                case "WorkingDirectory": _WorkingDirectory = value?.ToString() ?? ""; break;
+                case "UserName": _UserName = value?.ToString() ?? ""; break;
+                case "Environments": _Environments = value?.ToString() ?? ""; break;
                 case "MaxMemory": _MaxMemory = value.ToInt(); break;
                 case "Priority": _Priority = (Stardust.Models.ProcessPriority)value.ToInt(); break;
                 case "Mode": _Mode = (Stardust.Models.DeployMode)value.ToInt(); break;
                 case "Delay": _Delay = value.ToInt(); break;
-                case "HealthCheck": _HealthCheck = Convert.ToString(value); break;
-                case "LogDirectory": _LogDirectory = Convert.ToString(value); break;
-                case "LogFilePattern": _LogFilePattern = Convert.ToString(value); break;
+                case "HealthCheck": _HealthCheck = value?.ToString() ?? ""; break;
+                case "LogDirectory": _LogDirectory = value?.ToString() ?? ""; break;
+                case "LogFilePattern": _LogFilePattern = value?.ToString() ?? ""; break;
                 case "ProcessId": _ProcessId = value.ToInt(); break;
-                case "ProcessName": _ProcessName = Convert.ToString(value); break;
-                case "ProcessUser": _ProcessUser = Convert.ToString(value); break;
+                case "ProcessName": _ProcessName = value?.ToString() ?? ""; break;
+                case "ProcessUser": _ProcessUser = value?.ToString() ?? ""; break;
                 case "StartTime": _StartTime = value.ToDateTime(); break;
                 case "Compile": _Compile = value.ToDateTime(); break;
-                case "Listens": _Listens = Convert.ToString(value); break;
+                case "Listens": _Listens = value?.ToString() ?? ""; break;
                 case "LastActive": _LastActive = value.ToDateTime(); break;
                 case "LastUpload": _LastUpload = value.ToDateTime(); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
+                case "TraceId": _TraceId = value?.ToString() ?? ""; break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateUserId": _UpdateUserId = value.ToInt(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

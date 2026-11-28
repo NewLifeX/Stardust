@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -199,22 +200,22 @@ public partial class DomainProvider
             switch (name)
             {
                 case "Id": _Id = value.ToInt(); break;
-                case "Provider": _Provider = Convert.ToString(value); break;
-                case "Name": _Name = Convert.ToString(value); break;
-                case "AppKey": _AppKey = Convert.ToString(value); break;
-                case "AppSecret": _AppSecret = Convert.ToString(value); break;
-                case "Domain": _Domain = Convert.ToString(value); break;
-                case "Endpoint": _Endpoint = Convert.ToString(value); break;
-                case "DNSZoneId": _DNSZoneId = Convert.ToString(value); break;
-                case "Region": _Region = Convert.ToString(value); break;
+                case "Provider": _Provider = value?.ToString() ?? ""; break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
+                case "AppKey": _AppKey = value?.ToString() ?? ""; break;
+                case "AppSecret": _AppSecret = value?.ToString() ?? ""; break;
+                case "Domain": _Domain = value?.ToString() ?? ""; break;
+                case "Endpoint": _Endpoint = value?.ToString() ?? ""; break;
+                case "DNSZoneId": _DNSZoneId = value?.ToString() ?? ""; break;
+                case "Region": _Region = value?.ToString() ?? ""; break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateUserID": _UpdateUserID = value.ToInt(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Stardust.Data.Nodes;
 using NewLife;
 using NewLife.Cube;
@@ -60,10 +60,13 @@ public class ProductPackageController : ProjectScopedEntityController<ProductPac
     {
         var releaseId = p["releaseId"].ToInt(-1);
 
+        var osKind = (Stardust.Models.OSKind)p["osKind"].ToInt(-1);
+        var architecture = (Stardust.Models.CpuArch)p["architecture"].ToInt(-1);
+
         var start = p["dtStart"].ToDateTime();
         var end = p["dtEnd"].ToDateTime();
 
-        return ProductPackage.Search(releaseId, start, end, p["Q"], p);
+        return ProductPackage.Search(releaseId, osKind, architecture, start, end, p["Q"], p);
     }
 
     /// <summary>上传文件后自动计算哈希和大小</summary>

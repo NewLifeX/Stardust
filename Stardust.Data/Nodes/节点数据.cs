@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -358,7 +359,7 @@ public partial class NodeData
             {
                 case "Id": _Id = value.ToLong(); break;
                 case "NodeID": _NodeID = value.ToInt(); break;
-                case "Name": _Name = Convert.ToString(value); break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
                 case "SystemLoad": _SystemLoad = value.ToDouble(); break;
                 case "CpuRate": _CpuRate = value.ToDouble(); break;
                 case "AvailableMemory": _AvailableMemory = value.ToInt(); break;
@@ -387,10 +388,10 @@ public partial class NodeData
                 case "Offset": _Offset = value.ToInt(); break;
                 case "LocalTime": _LocalTime = value.ToDateTime(); break;
                 case "Uptime": _Uptime = value.ToInt(); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
-                case "Creator": _Creator = Convert.ToString(value); break;
+                case "TraceId": _TraceId = value?.ToString() ?? ""; break;
+                case "Creator": _Creator = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

@@ -1,3 +1,4 @@
+﻿#nullable disable
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -326,34 +327,34 @@ public partial class App
             {
                 case "Id": _Id = value.ToInt(); break;
                 case "ProjectId": _ProjectId = value.ToInt(); break;
-                case "Name": _Name = Convert.ToString(value); break;
-                case "DisplayName": _DisplayName = Convert.ToString(value); break;
-                case "Secret": _Secret = Convert.ToString(value); break;
-                case "Category": _Category = Convert.ToString(value); break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
+                case "DisplayName": _DisplayName = value?.ToString() ?? ""; break;
+                case "Secret": _Secret = value?.ToString() ?? ""; break;
+                case "Category": _Category = value?.ToString() ?? ""; break;
                 case "Kind": _Kind = (Stardust.Models.AppKinds)value.ToInt(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "AutoActive": _AutoActive = value.ToBoolean(); break;
-                case "Version": _Version = Convert.ToString(value); break;
+                case "Version": _Version = value?.ToString() ?? ""; break;
                 case "Compile": _Compile = value.ToDateTime(); break;
                 case "Period": _Period = value.ToInt(); break;
                 case "Singleton": _Singleton = value.ToBoolean(); break;
-                case "WhiteIPs": _WhiteIPs = Convert.ToString(value); break;
-                case "BlackIPs": _BlackIPs = Convert.ToString(value); break;
-                case "WebHook": _WebHook = Convert.ToString(value); break;
+                case "WhiteIPs": _WhiteIPs = value?.ToString() ?? ""; break;
+                case "BlackIPs": _BlackIPs = value?.ToString() ?? ""; break;
+                case "WebHook": _WebHook = value?.ToString() ?? ""; break;
                 case "AlarmOnOffline": _AlarmOnOffline = value.ToBoolean(); break;
                 case "LastLogin": _LastLogin = value.ToDateTime(); break;
-                case "LastIP": _LastIP = Convert.ToString(value); break;
-                case "AllowControlNodes": _AllowControlNodes = Convert.ToString(value); break;
+                case "LastIP": _LastIP = value?.ToString() ?? ""; break;
+                case "AllowControlNodes": _AllowControlNodes = value?.ToString() ?? ""; break;
                 case "ReRegister": _ReRegister = (Stardust.Models.ReRegisterModes)value.ToInt(); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
-                case "CreateUser": _CreateUser = Convert.ToString(value); break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
+                case "CreateUser": _CreateUser = value?.ToString() ?? ""; break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
-                case "UpdateUser": _UpdateUser = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
+                case "UpdateUser": _UpdateUser = value?.ToString() ?? ""; break;
                 case "UpdateUserID": _UpdateUserID = value.ToInt(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

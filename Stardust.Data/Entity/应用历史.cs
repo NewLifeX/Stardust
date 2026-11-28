@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -153,16 +154,16 @@ public partial class AppHistory
             {
                 case "Id": _Id = value.ToLong(); break;
                 case "AppId": _AppId = value.ToInt(); break;
-                case "Client": _Client = Convert.ToString(value); break;
+                case "Client": _Client = value?.ToString() ?? ""; break;
                 case "NodeId": _NodeId = value.ToInt(); break;
-                case "Version": _Version = Convert.ToString(value); break;
-                case "Action": _Action = Convert.ToString(value); break;
+                case "Version": _Version = value?.ToString() ?? ""; break;
+                case "Action": _Action = value?.ToString() ?? ""; break;
                 case "Success": _Success = value.ToBoolean(); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
-                case "Creator": _Creator = Convert.ToString(value); break;
+                case "TraceId": _TraceId = value?.ToString() ?? ""; break;
+                case "Creator": _Creator = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

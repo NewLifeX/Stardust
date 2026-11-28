@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -292,31 +293,31 @@ public partial class RedisMessageQueue
             {
                 case "Id": _Id = value.ToInt(); break;
                 case "RedisId": _RedisId = value.ToInt(); break;
-                case "Name": _Name = Convert.ToString(value); break;
-                case "Category": _Category = Convert.ToString(value); break;
+                case "Name": _Name = value?.ToString() ?? ""; break;
+                case "Category": _Category = value?.ToString() ?? ""; break;
                 case "Db": _Db = value.ToInt(); break;
-                case "Topic": _Topic = Convert.ToString(value); break;
-                case "Type": _Type = Convert.ToString(value); break;
-                case "Groups": _Groups = Convert.ToString(value); break;
+                case "Topic": _Topic = value?.ToString() ?? ""; break;
+                case "Type": _Type = value?.ToString() ?? ""; break;
+                case "Groups": _Groups = value?.ToString() ?? ""; break;
                 case "Consumers": _Consumers = value.ToInt(); break;
                 case "Total": _Total = value.ToLong(); break;
                 case "Messages": _Messages = value.ToInt(); break;
                 case "MaxMessages": _MaxMessages = value.ToInt(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
-                case "ConsumerInfo": _ConsumerInfo = Convert.ToString(value); break;
+                case "ConsumerInfo": _ConsumerInfo = value?.ToString() ?? ""; break;
                 case "FirstConsumer": _FirstConsumer = value.ToDateTime(); break;
                 case "LastActive": _LastActive = value.ToDateTime(); break;
-                case "WebHook": _WebHook = Convert.ToString(value); break;
-                case "TraceId": _TraceId = Convert.ToString(value); break;
-                case "CreateUser": _CreateUser = Convert.ToString(value); break;
+                case "WebHook": _WebHook = value?.ToString() ?? ""; break;
+                case "TraceId": _TraceId = value?.ToString() ?? ""; break;
+                case "CreateUser": _CreateUser = value?.ToString() ?? ""; break;
                 case "CreateUserID": _CreateUserID = value.ToInt(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
-                case "UpdateUser": _UpdateUser = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
+                case "UpdateUser": _UpdateUser = value?.ToString() ?? ""; break;
                 case "UpdateUserID": _UpdateUserID = value.ToInt(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
-                case "Remark": _Remark = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
+                case "Remark": _Remark = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }
