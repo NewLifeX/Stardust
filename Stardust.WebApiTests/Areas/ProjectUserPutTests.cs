@@ -33,7 +33,7 @@ public class ProjectUserPutTests
 
             // 前置造行：与走查 run9 s6 同形态（POST 集合路径 200 工作正常）
             var created = await _api.PostApiAsync<JsonElement>($"Platform/ProjectUser?projectId={project.Id}",
-                new { projectId = project.Id, userId = user.ID, enable = false });
+                new { projectId = project.Id, userId = user.Id, enable = false });
             rowId = created.Data.GetProperty("id").GetInt32();
             Assert.True(rowId > 0, $"POST 建行未返回主键：{created.Data}");
 
@@ -47,7 +47,7 @@ public class ProjectUserPutTests
             Assert.NotNull(row);
             Assert.True(row.Enable, "库中启用态应为 true");
             Assert.Equal(project.Id, row.ProjectId);
-            Assert.Equal(user.ID, row.UserId);
+            Assert.Equal(user.Id, row.UserId);
         }
         finally
         {

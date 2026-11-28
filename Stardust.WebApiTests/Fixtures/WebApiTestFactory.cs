@@ -196,7 +196,7 @@ public class WebApiTestFactory : WebApplicationFactory<Program>
                 if (menu != null)
                 {
                     var role = Role.FindAll("IsSystem=1", null, null, 0, 1).FirstOrDefault();
-                    if (role != null && role.Has(menu.ID, PermissionFlags.Detail)) return true;
+                    if (role != null && role.Has(menu.Id, PermissionFlags.Detail)) return true;
                 }
             }
             catch (Exception)

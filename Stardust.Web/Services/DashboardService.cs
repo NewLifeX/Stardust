@@ -28,7 +28,7 @@ public class DashboardService
         var projects = ProjectCache;
         if (userId <= 0) return DashboardScope.Resolve(projects, false, []);
 
-        var user = ProjectScopeRules.FilterVisible(XCode.Membership.User.FindByID(userId));
+        var user = ProjectScopeRules.FilterVisible(XCode.Membership.User.FindById(userId));
         var isAdmin = user != null && IsSystemRole(user);
         var members = user == null ? [] : ProjectUser.FindAllByUserId(userId).Where(e => e.Enable).Select(e => e.ProjectId).ToList();
 
@@ -38,7 +38,7 @@ public class DashboardService
     private Boolean IsSystemRole(XCode.Membership.User user)
     {
         var roleIds = new List<Int32>();
-        if (user.RoleID > 0) roleIds.Add(user.RoleID);
+        if (user.RoleId > 0) roleIds.Add(user.RoleId);
         if (!user.RoleIds.IsNullOrEmpty())
         {
             foreach (var item in user.RoleIds.Split(',', StringSplitOptions.RemoveEmptyEntries))
@@ -50,7 +50,7 @@ public class DashboardService
         if (roleIds.Count == 0) return false;
 
         var roles = Cache("roles", 10, () => Role.FindAll());
-        return roles.Any(e => roleIds.Contains(e.ID) && e.IsSystem);
+        return roles.Any(e => roleIds.Contains(e.Id) && e.IsSystem);
     }
 
     /// <summary>项目是否在可见范围内。管理员可看到未分配项目的资源</summary>

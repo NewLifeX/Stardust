@@ -264,10 +264,10 @@ public partial class GalaxyProject
 
     /// <summary>管理者</summary>
     [XmlIgnore, IgnoreDataMember, ScriptIgnore]
-    public XCode.Membership.User Manager => Extends.Get(nameof(Manager), k => XCode.Membership.User.FindByID(ManagerId));
+    public XCode.Membership.User Manager => Extends.Get(nameof(Manager), k => XCode.Membership.User.FindById(ManagerId));
 
     /// <summary>管理者</summary>
-    [Map(nameof(ManagerId), typeof(XCode.Membership.User), "ID")]
+    [Map(nameof(ManagerId), typeof(XCode.Membership.User), "Id")]
     public String ManagerName => Manager?.ToString();
 
     #endregion

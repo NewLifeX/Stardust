@@ -47,7 +47,7 @@
         <Column Name="Name" DataType="String" Master="True" Description="名称" />
         <Column Name="Enable" DataType="Boolean" Description="启用" />
         <Column Name="TenantId" DataType="Int32" Map="XCode.Membership.Tenant@Id@$@TenantName" Description="租户。该项目所属租户，实现隔离" />
-        <Column Name="ManagerId" DataType="Int32" Map="XCode.Membership.User@ID@$@ManagerName" Description="管理者" />
+        <Column Name="ManagerId" DataType="Int32" Map="XCode.Membership.User@Id@$@ManagerName" Description="管理者" />
         <Column Name="Nodes" DataType="Int32" Description="节点数" />
         <Column Name="Apps" DataType="Int32" Description="应用数" />
         <Column Name="Sort" DataType="Int32" Description="排序" />
@@ -72,7 +72,7 @@
       <Columns>
         <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="ProjectId" DataType="Int32" Map="GalaxyProject@Id@$" Description="项目" />
-        <Column Name="UserId" DataType="Int32" Map="XCode.Membership.User@ID@$@UserName" Description="用户" />
+        <Column Name="UserId" DataType="Int32" Map="XCode.Membership.User@Id@$@UserName" Description="用户" />
         <Column Name="Enable" DataType="Boolean" Description="启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建者" Model="False" Category="扩展" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Model="False" Category="扩展" />

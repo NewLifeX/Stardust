@@ -250,7 +250,7 @@ public class ProjectScopeIsolationTests
         role.Insert();
         foreach (var menu in Menu.FindAll())
         {
-            role.Set(menu.ID, PermissionFlags.All);
+            role.Set(menu.Id, PermissionFlags.All);
         }
         role.Save();
 

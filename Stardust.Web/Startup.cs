@@ -445,11 +445,11 @@ public class Startup
         }
         if (parent == null) return;
 
-        var menu = Menu.FindByUrlAndParentID("/Dashboard", parent.ID);
+        var menu = Menu.FindByUrlAndParentId("/Dashboard", parent.Id);
         // 清理早期放在一级的看板菜单，一级节点无法直接打开页面
-        foreach (var item in Menu.FindAllByUrl("/Dashboard").Where(e => e.ParentID != parent.ID))
+        foreach (var item in Menu.FindAllByUrl("/Dashboard").Where(e => e.ParentId != parent.Id))
         {
-            XTrace.WriteLine("Remove dead dashboard menu [{0}]", item.ID);
+            XTrace.WriteLine("Remove dead dashboard menu [{0}]", item.Id);
             item.Delete();
         }
 
@@ -462,7 +462,7 @@ public class Startup
             DisplayName = "看板中心",
             FullName = "Stardust.Web.Controllers.DashboardController",
             Url = "/Dashboard",
-            ParentID = parent.ID,
+            ParentId = parent.Id,
             Sort = -1,
             Icon = "fa-th-large",
             Visible = true,

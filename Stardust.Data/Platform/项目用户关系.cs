@@ -173,10 +173,10 @@ public partial class ProjectUser
 
     /// <summary>用户</summary>
     [XmlIgnore, IgnoreDataMember, ScriptIgnore]
-    public XCode.Membership.User User => Extends.Get(nameof(User), k => XCode.Membership.User.FindByID(UserId));
+    public XCode.Membership.User User => Extends.Get(nameof(User), k => XCode.Membership.User.FindById(UserId));
 
     /// <summary>用户</summary>
-    [Map(nameof(UserId), typeof(XCode.Membership.User), "ID")]
+    [Map(nameof(UserId), typeof(XCode.Membership.User), "Id")]
     public String UserName => User?.ToString();
 
     #endregion

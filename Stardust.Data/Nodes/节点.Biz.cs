@@ -713,8 +713,8 @@ public partial class Node : Entity<Node>, IDeviceModel2, ILogProvider
             var area = location.Area;
             if (area != null)
             {
-                ProvinceID = area.GetAllParents().FirstOrDefault()?.ID ?? 0;
-                CityID = area.ID;
+                ProvinceID = area.GetAllParents().FirstOrDefault()?.Id ?? 0;
+                CityID = area.Id;
             }
 
             Address = location.Address;
@@ -729,10 +729,10 @@ public partial class Node : Entity<Node>, IDeviceModel2, ILogProvider
         var rs = Area.SearchIP(node.UpdateIP);
         if (rs.Count > 0)
         {
-            node.ProvinceID = rs[0].ID;
+            node.ProvinceID = rs[0].Id;
             node.CityID = 0;
         }
-        if (rs.Count > 1) node.CityID = rs[^1].ID;
+        if (rs.Count > 1) node.CityID = rs[^1].Id;
 
         Address = node.UpdateIP.IPToAddress()?.TrimPrefix("中国–");
     }
