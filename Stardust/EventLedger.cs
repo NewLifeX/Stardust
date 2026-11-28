@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 using NewLife;
@@ -233,8 +233,10 @@ internal sealed class EventFileLock : IDisposable
 {
     private FileStream? _stream;
     private SafeFileHandle? _handle;
+#if NET6_0_OR_GREATER
     private Int32 _fd;
     private Boolean _flocked;
+#endif
 
     /// <summary>取锁，最多等待 1 秒</summary>
     /// <param name="path">锁文件路径</param>
@@ -278,8 +280,8 @@ internal sealed class EventFileLock : IDisposable
     {
 #if NET6_0_OR_GREATER
         if (_flocked) Flock(_fd, LOCK_UN);
-#endif
         _flocked = false;
+#endif
 
         _handle?.Dispose();
         _handle = null;

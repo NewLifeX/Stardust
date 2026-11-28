@@ -123,7 +123,7 @@ public partial class GatewayRoute : Entity<GatewayRoute>
     }
 
     /// <summary>搜索路由</summary>
-    public static IList<GatewayRoute> Search(String key, PageParameter page)
+    public static new IList<GatewayRoute> Search(String key, PageParameter page)
     {
         var exp = new WhereExpression();
 

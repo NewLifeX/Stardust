@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -23,7 +23,6 @@ namespace Test;
 
 class Program
 {
-    static ApiServer _Server;
     static void Main(String[] args)
     {
         XTrace.UseConsole();

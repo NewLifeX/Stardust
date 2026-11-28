@@ -35,7 +35,7 @@ public partial class GatewayCluster : Entity<GatewayCluster>
     #region 扩展查询
     public static IList<GatewayCluster> FindAllEnabled() => FindAll(_.Enable == true);
 
-    public static IList<GatewayCluster> Search(String key, PageParameter page)
+    public static new IList<GatewayCluster> Search(String key, PageParameter page)
     {
         var exp = new WhereExpression();
         if (!key.IsNullOrEmpty()) exp &= _.Name.Contains(key) | _.Remark.Contains(key);

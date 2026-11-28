@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
@@ -47,7 +47,7 @@ public class AgentController : ControllerBaseX
 
     /// <summary>判断当前请求是否要求JSON格式</summary>
     /// <returns>JSON请求返回true</returns>
-    private Boolean IsJsonRequest()
+    private new Boolean IsJsonRequest()
     {
         var accept = Request.Headers["Accept"].FirstOrDefault();
         if (accept != null && accept.Contains("application/json")) return true;

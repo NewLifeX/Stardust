@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -29,8 +29,6 @@ namespace Stardust.Data.Platform;
 public partial class McpServer : Entity<McpServer>
 {
     #region 对象操作
-    // 控制最大缓存数量，Find/FindAll查询方法在表行数小于该值时走实体缓存
-    private static Int32 MaxCacheCount = 1000;
 
     static McpServer()
     {
