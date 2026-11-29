@@ -93,14 +93,16 @@ public sealed class StarTestServer : IDisposable
     }
 
     /// <summary>销毁测试服务器</summary>
+    /// <remarks>
+    /// 这里**故意不释放** <see cref="Server"/>。宿主启动时把自己的 ApplicationServices 桥接进全局
+    /// <c>ObjectContainer</c>，容器里的 IServiceProvider 注册又会优先被
+    /// <c>BuildServiceProvider</c> 复用，所以宿主一旦释放，全局提供者就永久指向已释放对象；
+    /// 之后运行的测试（不依赖宿主的那些）解析服务时会随机抛 ObjectDisposedException，
+    /// 表现为每次跑全量总有若干互不相关的用例失败（实测单次 3~11 例）。
+    /// 测试进程随后即退出，由操作系统回收内存与端口，进程内残留不影响任何断言。
+    /// </remarks>
     public void Dispose()
     {
-        Server.Dispose();
-
-        // StarServer 启动时把全局容器的内层提供者桥接到测试宿主，宿主释放后全局容器仍指向已释放实例，
-        // 后续不依赖宿主的测试（如 WebhookParserTests）反序列化时会抛 ObjectDisposedException。
-        // 这里恢复默认容器，保证测试之间的全局状态干净。
-        ObjectContainer.Provider = ObjectContainer.Current.BuildServiceProvider();
     }
 }
 

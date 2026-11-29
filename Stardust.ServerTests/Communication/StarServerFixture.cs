@@ -55,7 +55,15 @@ public sealed class StarServerFixture : IDisposable
     }
 
     /// <summary>销毁服务端</summary>
-    public void Dispose() => _host.Dispose();
+    /// <remarks>
+    /// 测试进程内同时存在两个宿主（进程内 TestServer 与本夹具的 Kestrel 宿主），它们都会把自己的
+    /// ApplicationServices 桥接进全局 <c>ObjectContainer</c>。宿主一旦释放，全局提供者就指向已释放对象，
+    /// 其后运行的用例解析服务时会随机抛 ObjectDisposedException（实测每次全量有 3~11 例互不相关用例失败）。
+    /// 因此这里不释放宿主，交由进程退出时回收；端口与线程随进程一起消失，不影响断言。
+    /// </remarks>
+    public void Dispose()
+    {
+    }
 
     /// <summary>节点登录解析地区时读取 Data/ip.gz。缺文件会阻塞登录去下载，这里复用本机已有库。</summary>
     private static void EnsureIpDatabase()
