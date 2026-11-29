@@ -69,6 +69,7 @@
 
   <ItemGroup>
     <PackageReference Include="NewLife.IP" Version="2.6.2026.1024" />
+    <PackageReference Include="NewLife.MySql" Version="1.5.2026.1126-beta0156" />
     <PackageReference Include="NewLife.Redis" Version="7.0.2026.1122-beta1520" />
     <PackageReference Include="NewLife.Remoting.Extensions" Version="4.0.2026.1122-beta1417" />
   </ItemGroup>
