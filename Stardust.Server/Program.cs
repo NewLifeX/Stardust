@@ -1,5 +1,6 @@
 ﻿using NewLife.Log;
 using Stardust;
+using Stardust.Data;
 using Stardust.Server;
 
 // 先按宿主语言初始化日志语言，保证首次写出的配置文件注释即为本地语言，避免稍后改写
@@ -9,6 +10,9 @@ StarLocalization.InitLogCulture();
 StarHost.InitLogPath("../LogServer");
 
 XTrace.UseConsole();
+
+// 在读取任何数据库配置之前先创建驱动工厂，规避 XCode 12.3.2026.1128 的工厂缓存缺陷
+StarDataHelper.WarmUpFactories();
 
 // 加大最小线程数，避免启动时线程饥饿
 ThreadPool.SetMinThreads(1024, 1000);

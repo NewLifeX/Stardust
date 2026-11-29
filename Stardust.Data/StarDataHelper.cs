@@ -17,6 +17,30 @@ public static class StarDataHelper
     /// <summary>SQLite 单月分库容量告警阈值。超过后应评估迁移到 MySQL/PostgreSQL</summary>
     public const Int64 SqliteMonthWarnSize = 4L * 1024 * 1024 * 1024;
 
+    /// <summary>预热数据库驱动工厂</summary>
+    /// <remarks>
+    /// XCode 12.3.2026.1128-beta0445 的 DbBase.GetFactory(false) 会把实例标记为已初始化，
+    /// 能力探测先于驱动创建时，后续 Factory 访问会一直为空，MySQL 首次启动必现。
+    /// 在读取任何数据库配置之前先创建一次工厂；升级到修复该问题的 XCode 后可删除本方法及调用。
+    /// </remarks>
+    public static void WarmUpFactories()
+    {
+        var conns = DAL.ConnStrs;
+        if (conns == null) return;
+
+        foreach (var item in conns.ToArray())
+        {
+            try
+            {
+                _ = DAL.Create(item.Key).Db.Factory;
+            }
+            catch (Exception ex)
+            {
+                XTrace.WriteException(ex);
+            }
+        }
+    }
+
     /// <summary>检查 SQLite 分月库容量。只读取文件大小，不删除任何数据</summary>
     /// <param name="root">数据目录</param>
     /// <param name="warnSize">单文件告警阈值（字节）</param>
