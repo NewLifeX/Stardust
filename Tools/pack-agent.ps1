@@ -1,11 +1,18 @@
 <#
 .SYNOPSIS
-发布 StarAgent 安装包：三大 RID 使用 AOT，其余目标使用 any 框架依赖包。
+打包 StarAgent 安装包：默认直接压缩 Bin/Agent 下已编译产物；-Publish 时重新发布 AOT + any。
 
 .DESCRIPTION
+默认（不加 -Publish）：把 VS/csproj 已编译到 Bin/Agent/netX 的产物直接压成 staragent*.zip / *.tar.gz，
+等价于旧 pack-agent.bat 的行为，几秒完成，不重新编译，也不要求停止本机 StarAgent。
+
+-Publish：重新发布。
 1. any：按 StarAgent.csproj 的多目标框架逐个发布框架依赖包（staragent10/90/80/...）。
 2. AOT：为 win-x64、linux-x64、linux-arm64 发布 NativeAOT 单文件包；Linux 在 WSL 中交叉编译。
 3. 统一输出到 Bin/Agent（可用 -OutDir 覆盖），生成 zip/tar.gz 与 BUILD-INFO.json。
+
+.PARAMETER Publish
+走完整发布流程（重新 publish any + AOT）。默认只打包已编译产物。
 
 .PARAMETER OutDir
 输出目录，默认 <repo>/Bin/Agent。
@@ -32,10 +39,14 @@ AOT 使用本地 NewLife 源码（-p:UseLocalNewLifeSource=true），仅联调�
 pwsh Tools/pack-agent.ps1
 
 .EXAMPLE
-pwsh Tools/pack-agent.ps1 -SlimAot -AotRids win-x64
+pwsh Tools/pack-agent.ps1 -Publish
+
+.EXAMPLE
+pwsh Tools/pack-agent.ps1 -Publish -SlimAot -AotRids win-x64
 #>
 [CmdletBinding()]
 param(
+    [Switch]$Publish,
     [String]$OutDir = '',
     [String]$Version = '',
     [String[]]$AotRids = @('win-x64', 'linux-x64', 'linux-arm64'),
@@ -125,20 +136,65 @@ function New-TarGz([String]$TarPath, [String]$SourceDir, [String[]]$Names) {
     if ($LASTEXITCODE -ne 0) { throw "打包 tar.gz 失败：$TarPath" }
 }
 
+# any 目标表：Tfm 对应 Bin/Agent 下的编译目录，Name 对应包名，Tar 表示是否生成 tar.gz（net45/net461 沿用旧习惯只发 zip）
+$AnyTargets = @(
+    @{ Tfm = 'net10.0'; Name = 'staragent10'; OS = 'Any'; Arch = 'Any'; Runtime = '10'; Tar = $true },
+    @{ Tfm = 'net9.0'; Name = 'staragent90'; OS = 'Any'; Arch = 'Any'; Runtime = '9'; Tar = $true },
+    @{ Tfm = 'net8.0'; Name = 'staragent80'; OS = 'Any'; Arch = 'Any'; Runtime = '8'; Tar = $true },
+    @{ Tfm = 'net7.0'; Name = 'staragent70'; OS = 'Any'; Arch = 'Any'; Runtime = '7'; Tar = $true },
+    @{ Tfm = 'net6.0'; Name = 'staragent60'; OS = 'Any'; Arch = 'Any'; Runtime = '6'; Tar = $true },
+    @{ Tfm = 'net461'; Name = 'staragent461'; OS = 'Any'; Arch = 'Any'; Runtime = '4'; Tar = $false },
+    @{ Tfm = 'net45'; Name = 'staragent45'; OS = 'Any'; Arch = 'Any'; Runtime = '4'; Tar = $false }
+)
+
+function Save-BuildInfo {
+    $info = [pscustomobject]@{
+        productCode = 'StarAgent'
+        version = $PackageVersion
+        mode = if ($Publish) { 'publish' } else { 'fromExisting' }
+        generatedAt = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')
+        slimAot = [Boolean]$SlimAot
+        packages = $packages
+    }
+    Write-TextFile (Join-Path $OutDir 'BUILD-INFO.json') ($info | ConvertTo-Json -Depth 5)
+
+    Write-Host "完成：$($packages.Count) 个包，清单 $(Join-Path $OutDir 'BUILD-INFO.json')"
+}
+
+# ===== 直接打包已编译产物（默认，等价旧 pack-agent.bat）=====
+if (-not $Publish) {
+    Write-Host '== 直接打包 Bin/Agent 已编译产物（重新发布请加 -Publish）'
+
+    foreach ($item in $AnyTargets) {
+        $dir = Join-Path $RepoRoot "Bin/Agent/$($item.Tfm)"
+        if (-not (Test-Path $dir)) { Write-Warning "跳过 $($item.Tfm)：找不到 $dir"; continue }
+
+        # 只打编译产物；Linux 启动 shim 由 -Publish 生成，避免把历史遗留文件混进 any 包
+        $include = @('*.exe', '*.dll', '*.runtimeconfig.json', '*.exe.config')
+        $zip = Join-Path $OutDir "$($item.Name).zip"
+        New-Zip $zip $dir $include
+
+        $tar = ''
+        if ($item.Tar) {
+            $tar = Join-Path $OutDir "$($item.Name).tar.gz"
+            $names = @(Get-ChildItem $dir -File | Where-Object { $n = $_.Name; $include | Where-Object { $n -like $_ } } | Select-Object -ExpandProperty Name)
+            New-TarGz $tar $dir $names
+        }
+
+        Add-Package 'any' 'any' $item.Tfm $item.OS $item.Arch $item.Runtime $zip $tar
+    }
+
+    if ($packages.Count -eq 0) { throw '没有可打包的编译产物：请先在 VS 编译 StarAgent，或改用 -Publish 重新发布' }
+
+    Save-BuildInfo
+    return
+}
+
 # ===== any（框架依赖）=====
 if (-not $SkipAny) {
     Write-Host '== any（框架依赖）'
-    $tfms = @(
-        @{ Tfm = 'net10.0'; Name = 'staragent10'; OS = 'Any'; Arch = 'Any'; Runtime = '10' },
-        @{ Tfm = 'net9.0'; Name = 'staragent90'; OS = 'Any'; Arch = 'Any'; Runtime = '9' },
-        @{ Tfm = 'net8.0'; Name = 'staragent80'; OS = 'Any'; Arch = 'Any'; Runtime = '8' },
-        @{ Tfm = 'net7.0'; Name = 'staragent70'; OS = 'Any'; Arch = 'Any'; Runtime = '7' },
-        @{ Tfm = 'net6.0'; Name = 'staragent60'; OS = 'Any'; Arch = 'Any'; Runtime = '6' },
-        @{ Tfm = 'net461'; Name = 'staragent461'; OS = 'Any'; Arch = 'Any'; Runtime = '4' },
-        @{ Tfm = 'net45'; Name = 'staragent45'; OS = 'Any'; Arch = 'Any'; Runtime = '4' }
-    )
 
-    foreach ($item in $tfms) {
+    foreach ($item in $AnyTargets) {
         $dir = Join-Path $WorkRoot "any/$($item.Tfm)"
         Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
         Write-Host "  publish $($item.Tfm)"
@@ -227,14 +283,4 @@ if (-not $SkipAot) {
 
 if ($SlimAot) { Remove-Item Env:NewLifeLocalizationLanguages -ErrorAction SilentlyContinue }
 
-# ===== 清单 =====
-$info = [pscustomobject]@{
-    productCode = 'StarAgent'
-    version = $PackageVersion
-    generatedAt = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')
-    slimAot = [Boolean]$SlimAot
-    packages = $packages
-}
-Write-TextFile (Join-Path $OutDir 'BUILD-INFO.json') ($info | ConvertTo-Json -Depth 5)
-
-Write-Host "完成：$($packages.Count) 个包，清单 $(Join-Path $OutDir 'BUILD-INFO.json')"
+Save-BuildInfo
