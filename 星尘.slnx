@@ -23,7 +23,9 @@
   </Folder>
   <Folder Name="/UnitTest/">
     <Project Path="ClientTest/ClientTest.csproj" />
+    <Project Path="Stardust.McpClientTests/Stardust.McpClientTests.csproj" />
     <Project Path="Stardust.ServerTests/ServerTest.csproj" />
+    <Project Path="Stardust.WebApiTests/Stardust.WebApiTests.csproj" />
   </Folder>
   <Project Path="DeployAgent/DeployAgent.csproj" />
   <Project Path="StarAgent/StarAgent.csproj" />
@@ -34,9 +36,7 @@
   <Project Path="Stardust.Tests/Stardust.Tests.csproj" />
   <Project Path="Stardust.Web/Stardust.Web.csproj" />
   <Project Path="Stardust.WebApi/Stardust.WebApi.csproj" />
-  <Project Path="Stardust.WebApiTests/Stardust.WebApiTests.csproj" />
   <Project Path="Stardust.Mcp/Stardust.Mcp.csproj" />
-  <Project Path="Stardust.McpClientTests/Stardust.McpClientTests.csproj" />
   <Project Path="Stardust/Stardust.csproj" />
   <Project Path="StarGateway/StarGateway.csproj" />
   <Project Path="Test/Test.csproj" />
