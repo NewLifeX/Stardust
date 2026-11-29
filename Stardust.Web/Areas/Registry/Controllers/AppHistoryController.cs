@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using NewLife;
 using NewLife.Cube;
 using NewLife.Cube.Extensions;
@@ -52,6 +53,18 @@ public class AppHistoryController : RegistryEntityController<AppHistory>
         if (appId >= 0) PageSetting.OrderByKey = true;
 
         return base.SearchData(p);
+    }
+
+    /// <summary>列表动作前判断是否需要总数。未按应用或时间筛选时历史大表全表计数很慢</summary>
+    public override void OnActionExecuting(ActionExecutingContext filterContext)
+    {
+        base.OnActionExecuting(filterContext);
+
+        var filtered = GetRequest("appId").ToInt(-1) > 0
+            || !GetRequest("client").IsNullOrEmpty()
+            || !GetRequest("action").IsNullOrEmpty()
+            || GetRequest("dtStart").ToDateTime().Year > 2000;
+        if (!filtered) PageSetting.EnableTotalCount = false;
     }
 
     /// <summary>查看。详情中的操作名同样按当前界面语言显示</summary>

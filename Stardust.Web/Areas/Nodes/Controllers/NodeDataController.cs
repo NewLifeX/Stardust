@@ -23,6 +23,15 @@ public class NodeDataController : NodesEntityController<NodeData>
         ListFields.LocalizedTraceUrl();
     }
 
+    /// <summary>列表动作前判断是否需要总数。未指定节点且无时间区间时全表计数很慢</summary>
+    public override void OnActionExecuting(ActionExecutingContext filterContext)
+    {
+        base.OnActionExecuting(filterContext);
+
+        var filtered = GetRequest("nodeId").ToInt(-1) > 0 || GetRequest("dtStart").ToDateTime().Year > 2000;
+        if (!filtered) PageSetting.EnableTotalCount = false;
+    }
+
     /// <summary>高级搜索。按条件分页查询</summary>
     /// <param name="p">分页参数</param>
     /// <returns>实体列表</returns>

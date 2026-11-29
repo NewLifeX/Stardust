@@ -31,6 +31,14 @@ public class AppMeterController : RegistryEntityController<AppMeter>
         }
     }
 
+    /// <summary>列表动作前判断是否需要总数。未指定应用时性能表全表计数会超时</summary>
+    public override void OnActionExecuting(ActionExecutingContext filterContext)
+    {
+        base.OnActionExecuting(filterContext);
+
+        if (GetRequest("appId").ToInt(-1) <= 0) PageSetting.EnableTotalCount = false;
+    }
+
     /// <summary>高级搜索。按条件分页查询</summary>
     /// <param name="p">分页参数</param>
     /// <returns>实体列表</returns>

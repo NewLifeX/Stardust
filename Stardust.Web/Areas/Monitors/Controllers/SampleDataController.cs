@@ -1,4 +1,5 @@
-﻿using NewLife;
+﻿using Microsoft.AspNetCore.Mvc.Filters;
+using NewLife;
 using NewLife.Cube;
 using NewLife.Cube.ViewModels;
 using NewLife.Web;
@@ -62,6 +63,19 @@ public class SampleDataController : ProjectScopedReadOnlyEntityController<Sample
         }
 
         return fields;
+    }
+
+    /// <summary>列表动作前判断是否需要总数。无筛选条件时采样分表极大，Select Count 会超时</summary>
+    public override void OnActionExecuting(ActionExecutingContext filterContext)
+    {
+        base.OnActionExecuting(filterContext);
+
+        var filtered = GetRequest("dataId").ToLong(-1) > 0
+            || !GetRequest("traceId").IsNullOrEmpty()
+            || GetRequest("appId").ToInt(-1) > 0
+            || GetRequest("itemId").ToInt(-1) > 0
+            || !GetRequest("Q").IsNullOrEmpty();
+        if (!filtered) PageSetting.EnableTotalCount = false;
     }
 
     /// <summary>高级搜索。按条件分页查询</summary>
