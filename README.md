@@ -77,8 +77,11 @@ dotnet publish StarAgent/StarAgent.csproj -c Release -f net10.0 -r linux-arm64 `
 pwsh Tools/Scripts/publish-aot.ps1 -Rid linux-arm64 -Compiler clang -ObjCopy aarch64-linux-gnu-objcopy
 pwsh Tools/Scripts/publish-aot.ps1 -Rid win-x64 -Slim      # smaller: zh/en word tables only, no stack line numbers
 
-# release packaging: AOT for win-x64/linux-x64/linux-arm64, framework-dependent any for the rest
+# release packaging: pack the already-built Bin/Agent output into zip/tar.gz (fast, no rebuild)
 pwsh Tools/pack-agent.ps1
+
+# full release: re-publish AOT for win-x64/linux-x64/linux-arm64 plus framework-dependent any
+pwsh Tools/pack-agent.ps1 -Publish
 ```
 
 Measured on PC / A2: 16.1 / 18.5 MB single file (Slim 14.8 / 18.0 MB), first heartbeat RSS 64 / 42 MB (JIT 115 / 121 MB), first heartbeat 4.6 / 3.5 s. See [NODE-StarAgent-多语言性能对比](Doc/NODE-StarAgent-多语言性能对比.md) and [NODE-StarAgent发布计划](Doc/NODE-StarAgent发布计划.md).

@@ -29,20 +29,24 @@
 ### 3.1 一键脚本
 
 ```powershell
-# 全量：AOT 三 RID + 全部 any 目标（旧 pack-agent.bat 已改为转发到此脚本）
-pwsh Tools/pack-agent.ps1
+# 日常打包：VS 已编译后，直接把 Bin/Agent/netX 产物压成 staragent*.zip / *.tar.gz（秒级，不重新编译）
+pwsh Tools/pack-agent.ps1          # 等价 Tools/pack-agent.bat
+
+# 全量重新发布：AOT 三 RID + 全部 any 目标（需停止占用 Bin/Agent/netX 的本地 StarAgent）
+pwsh Tools/pack-agent.ps1 -Publish
 
 # 只发 AOT（例如紧急修复）
-pwsh Tools/pack-agent.ps1 -SkipAny
+pwsh Tools/pack-agent.ps1 -Publish -SkipAny
 
 # 只发 any（旧目标）
-pwsh Tools/pack-agent.ps1 -SkipAot
+pwsh Tools/pack-agent.ps1 -Publish -SkipAot
 
 # AOT Slim 档
-pwsh Tools/pack-agent.ps1 -SlimAot
+pwsh Tools/pack-agent.ps1 -Publish -SlimAot
 ```
 
-输出到 `Bin/Agent/`：zip/tar.gz 与 `BUILD-INFO.json`（包名、形态、RID、OS/架构、目标运行时、zip 大小/SHA256，以及 tar 文件名/大小/SHA256），可直接用于平台批量登记发布包。
+默认打包模式只做压缩，不上传、不编译；`-Publish` 才会重新 publish。两种模式都会输出 `Bin/Agent/`：
+zip/tar.gz 与 `BUILD-INFO.json`（包名、形态、RID、OS/架构、目标运行时、zip 大小/SHA256，以及 tar 文件名/大小/SHA256），可直接用于平台批量登记发布包。
 
 ### 3.2 前置条件
 
