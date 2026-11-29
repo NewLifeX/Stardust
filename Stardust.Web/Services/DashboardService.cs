@@ -125,6 +125,7 @@ public class DashboardService
         var cost = total > 0 ? (Int32)(today.Values.Sum(e => e.TotalCost) / total) : 0;
         var errorRate = Math.Round(DashboardMath.ErrorRate(errors, total), 2);
         var alarms = LoadAlarms(scope, null, 0, 200).Count;
+        model.ActiveAlarms = alarms;
 
         model.Kpis.Add(new KpiModel
         {
@@ -814,11 +815,12 @@ public class DashboardService
         model.Regions = system.Regions;
         model.RegionDimension = system.RegionDimension;
 
-        var alarms = LoadAlarms(scope, null, 0, 200);
-        model.Alarms = alarms.Count;
-        model.AlarmAlarming = alarms.Count(e => !e.Recovered);
-        model.AlarmRecovered = alarms.Count(e => e.Recovered);
-        var page = new PageParameter();
+        // 大屏同时展示活跃与已恢复，活跃只认报警中
+        var recent = LoadAlarms(scope, null, 0, 200, true);
+        model.AlarmAlarming = LoadAlarms(scope, null, 0, 200).Count;
+        model.Alarms = model.AlarmAlarming;
+        model.AlarmRecovered = recent.Count(e => e.Recovered);
+        var page = new PageParameter { RetrieveTotalCount = true };
         AlarmHistory.Search(-1, DateTime.Today, now, null, page);
         model.AlarmToday = (Int32)page.TotalCount;
 
@@ -860,6 +862,9 @@ public class DashboardService
     /// <summary>最近报警记录。主键为雪花Id（时间片），按主键倒序等价于按开始时间倒序，且无需排序全表</summary>
     /// <remarks>报警记录在触发时立即写入，Id 与 StartTime 同源；按 StartTime 排序无索引，数据量大时直接超时</remarks>
     private IList<AlarmRecord> RecentAlarms => Cache("alarms", 10, () => AlarmRecord.FindAll(null, AlarmRecord.__.Id + " Desc", null, 0, 200));
+
+    /// <summary>报警中的记录。当前告警与活跃告警只认报警中，已恢复的不再计入</summary>
+    private IList<AlarmRecord> AlarmingRecords => Cache("alarming", 10, () => AlarmRecord.FindAllByStatus(AlarmStatuses.Alarming));
 
     /// <summary>告警组到项目的映射。报警记录只带组编号，看板按项目过滤告警时需要</summary>
     private IDictionary<Int32, Int32> AlarmGroupProjects => Cache("alarmGroups", 10, () =>
@@ -1346,11 +1351,12 @@ public class DashboardService
         return (rows2, "项目");
     }
 
-    private List<AlarmItem> LoadAlarms(ScopeInfo scope, String target, Int32 projectId, Int32 max)
+    private List<AlarmItem> LoadAlarms(ScopeInfo scope, String target, Int32 projectId, Int32 max, Boolean includeRecovered = false)
     {
         if (scope.IsNone) return [];
 
-        var records = RecentAlarms;
+        // 当前告警默认只看报警中，大屏统计历史恢复数量时才需要带出已恢复
+        var records = includeRecovered ? RecentAlarms : AlarmingRecords;
         if (records.Count == 0) return [];
 
         // 只保留命中项目的告警组，组外报警再按对象名称反查归属

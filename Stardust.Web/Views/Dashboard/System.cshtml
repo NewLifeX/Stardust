@@ -5,7 +5,7 @@
 
     var scope = Model.Scope;
     var range = Model.Range;
-    var online = Model.Health.Offline == 0 && Model.Kpis.FirstOrDefault(e => e.Key == "errorRate")?.Value.ToDouble() < 1;
+    var online = Model.ActiveAlarms == 0 && Model.Kpis.FirstOrDefault(e => e.Key == "errorRate")?.Value.ToDouble() < 1;
     var statusText = online ? "整体运行正常" : "存在异常项";
     var statusClass = online ? "pill--online pill--live" : "pill--warn";
 }

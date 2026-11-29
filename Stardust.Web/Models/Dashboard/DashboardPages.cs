@@ -63,6 +63,9 @@ public class SystemDashboardModel : DashboardPageModel
 
     /// <summary>当前请求速率</summary>
     public Double CurrentQps { get; set; }
+
+    /// <summary>活跃告警数。仅统计报警中，已恢复不计入</summary>
+    public Int32 ActiveAlarms { get; set; }
 }
 
 /// <summary>项目看板</summary>
