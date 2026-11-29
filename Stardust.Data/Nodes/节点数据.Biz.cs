@@ -101,8 +101,23 @@ public partial class NodeData : Entity<NodeData>
     /// <param name="nodeId">节点</param>
     /// <param name="start">开始时间</param>
     /// <param name="end">结束时间</param>
-    /// <returns>实体列表</returns>
-    public static IList<NodeData> FindAllByNodeIdAndTime(Int32 nodeId, DateTime start, DateTime end) => FindAll(_.NodeID == nodeId & _.CreateTime.Between(start, end));
+    /// <param name="count">最大行数。图表只需抽样，避免长时间区间拉取全量数据</param>
+    /// <returns>实体列表，按时间升序</returns>
+    public static IList<NodeData> FindAllByNodeIdAndTime(Int32 nodeId, DateTime start, DateTime end, Int32 count = 20_000)
+    {
+        if (nodeId <= 0 || count <= 0) return [];
+
+        // 主键雪花内嵌时间，按主键区间裁剪，避免按创建时间全表扫描；只取图表所需列
+        var exp = new WhereExpression();
+        exp &= _.NodeID == nodeId;
+        exp &= _.Id.Between(start, end, Meta.Factory.Snow);
+
+        var selects = $"{__.Id},{__.CreateTime},{__.CpuRate},{__.AvailableMemory},{__.AvailableFreeSpace}";
+
+        // 倒序取最近一段再恢复升序，保证抽样按时间推进
+        var list = FindAll(exp, __.Id + " Desc", selects, 0, count);
+        return list.OrderBy(e => e.Id).ToList();
+    }
 
     /// <summary>获取最后一条节点数据</summary>
     /// <param name="nodeId"></param>
