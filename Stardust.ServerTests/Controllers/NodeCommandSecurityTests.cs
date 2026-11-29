@@ -104,6 +104,31 @@ public class NodeCommandSecurityTests : StarTestBase
         }
     }
 
+    [Fact(DisplayName = "未知节点编号返回404参数错误，不再抛未处理异常")]
+    public async Task UnknownNodeCode_Returns404()
+    {
+        var appName = "v2nf_" + Rand.NextString(8);
+        var app = new App { Name = appName, Secret = "v2-secret", Enable = true, AllowControlNodes = "*" };
+        app.Insert();
+        try
+        {
+            var rs = await AppLoginAsync(appName, "v2-secret");
+            Assert.NotNull(rs?.Token);
+
+            var nodeCode = "n_" + Rand.NextString(8);
+            var body = await SendNodeCommandAsync(rs.Token, nodeCode);
+
+            // 无效节点属于调用方参数错误，返回404且提示目标节点；不能抛 ArgumentOutOfRangeException 变成500并污染错误率
+            Assert.Contains("404", body);
+            Assert.Contains(nodeCode, body);
+            Assert.DoesNotContain("ArgumentOutOfRange", body);
+        }
+        finally
+        {
+            app.Delete();
+        }
+    }
+
     [Fact(DisplayName = "已配置密钥且ACL允许的应用可正常下发节点命令（回归保护）")]
     public async Task AppWithSecret_CanSendNodeCommand()
     {

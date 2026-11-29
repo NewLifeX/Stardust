@@ -1036,11 +1036,8 @@ public class NodeService : DefaultDeviceService<Node, NodeOnline>
     /// <returns></returns>
     public override Task<CommandReplyModel?> SendCommand(DeviceContext context, CommandInModel model, CancellationToken cancellationToken = default)
     {
-        if (model.Code.IsNullOrEmpty()) throw new ArgumentNullException(nameof(model.Code), L.T("Node must be specified."));
-        if (model.Command.IsNullOrEmpty()) throw new ArgumentNullException(nameof(model.Command));
-
-        var node = Node.FindByCode(model.Code);
-        if (node == null) throw new ArgumentOutOfRangeException(nameof(model.Code), L.T("Invalid node."));
+        if (model.Code.IsNullOrEmpty()) throw new ApiException(ApiCode.BadRequest, L.T("Node must be specified."));
+        if (model.Command.IsNullOrEmpty()) throw new ApiException(ApiCode.BadRequest, L.T("Command must be specified."));
 
         var (jwt, ex) = _tokenService.DecodeToken(context.Token);
         if (ex != null) throw ex;
@@ -1051,6 +1048,10 @@ public class NodeService : DefaultDeviceService<Node, NodeOnline>
         // 安全V-2：未配置密钥的应用（如种子StarWeb）可被匿名冒用登录，禁止其向节点下发命令，防止全节点RCE
         if (app.Secret.IsNullOrEmpty())
             throw new ApiException(ApiCode.Forbidden, L.T("[{0}] has no secret configured; node commands are forbidden. Set a Secret for this application in the registry.", app));
+
+        // 节点在鉴权之后查找，避免匿名请求借错误码探测节点是否存在；无效节点按参数错误返回4xx，不抛未处理异常
+        var node = Node.FindByCode(model.Code);
+        if (node == null) throw new ApiException(ApiCode.NotFound, L.T("Node [{0}] does not exist.", model.Code));
 
         if (!app.AllowControlNodes.IsNullOrEmpty())
         {
