@@ -190,7 +190,7 @@ WebApi 请求的埋点名称由 `TracerMiddleware`（`Stardust.Extensions\Tracer
 | 活动源 | 与谁重复 |
 |--------|----------|
 | `Microsoft.AspNetCore*` | 追踪中间件产出的服务端埋点。两者是同一父级下的兄弟节点（实测同一次请求出现两条同耗时段），按“父耗时减子耗时”计算时会重复计入 |
-| `connector-net*`、`MySqlConnector`、`Npgsql`、`Oracle.ManagedDataAccess*` | XCode 的 `db:库:操作:实体` 埋点（直接带 SQL 文本，信息量更大）；连接活动还会把连接串写进标签，泄漏内网库地址与账号 |
+| `connector-net*`、`MySqlConnector`、`NewLife.MySql`、`Npgsql`、`Oracle.ManagedDataAccess*` | XCode 的 `db:库:操作:实体` 埋点（带实体语义，信息量更大）；驱动跨度与 XCode 埋点成对出现，同一段数据库耗时重复计入，连接活动还会把连接串写进标签，泄漏内网库地址与账号 |
 
 > 通过 `AddStardust` 接入的应用必定带追踪中间件，排除后不会丢失入站埋点。需要采集时，可在调用 `AttachOpenTelemetry()` 之前自行给 `OpenTelemetry` 赋值，或从 `DefaultExcludeSources` 移除条目。
 

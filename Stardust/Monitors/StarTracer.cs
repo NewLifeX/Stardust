@@ -123,8 +123,8 @@ public class StarTracer : DefaultTracer
     /// <para>ASP.NET Core 的 <c>HttpRequestIn</c> 与 <c>Stardust.Extensions.TracerMiddleware</c> 产出的服务端埋点完全重复，
     /// 两者还会成为同一父级下的兄弟节点，让上游按"父耗时减子耗时"计算时把同一次请求算两遍。
     /// 通过 <c>AddStardust</c> 接入的应用必定带追踪中间件，排除后不会丢失入站埋点。</para>
-    /// <para>ADO.NET 驱动自带的 SQL 埋点不含 SQL 文本，信息量是 XCode <c>db:库:操作:实体</c> 埋点的子集，
-    /// 连接活动还会把连接串（服务器地址、库名、账号）写进数据标签。</para>
+    /// <para>ADO.NET 驱动自带的 SQL 埋点与 XCode <c>db:库:操作:实体</c> 埋点成对出现，信息量是后者的子集，
+    /// 同一段数据库耗时会重复上报；连接活动还会把连接串（服务器地址、库名、账号）写进数据标签。</para>
     /// <para>确实需要采集时，可在调用 <see cref="AttachOpenTelemetry"/> 之前自行给 <see cref="OpenTelemetry"/> 赋值，
     /// 或直接从本集合中移除条目。</para>
     /// </remarks>
@@ -134,6 +134,7 @@ public class StarTracer : DefaultTracer
         // ADO.NET 驱动，已被 XCode 的 db: 埋点覆盖
         "connector-net*",
         "MySqlConnector",
+        "NewLife.MySql",
         "Npgsql",
         "Oracle.ManagedDataAccess*",
     ];

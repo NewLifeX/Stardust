@@ -59,10 +59,12 @@ public class StarTracerOpenTelemetryTests
         using var aspnet = new ActivitySource("Microsoft.AspNetCore");
         using var connector = new ActivitySource("connector-net");
         using var mySqlConnector = new ActivitySource("MySqlConnector");
+        using var newLifeMySql = new ActivitySource("NewLife.MySql");
         using var npgsql = new ActivitySource("Npgsql");
         Assert.False(collector.ShouldListenTo(aspnet));
         Assert.False(collector.ShouldListenTo(connector));
         Assert.False(collector.ShouldListenTo(mySqlConnector));
+        Assert.False(collector.ShouldListenTo(newLifeMySql));
         Assert.False(collector.ShouldListenTo(npgsql));
 
         // 采集器原有的默认排除项保持不变
@@ -84,11 +86,15 @@ public class StarTracerOpenTelemetryTests
         using var source = new ActivitySource("connector-net");
         using (source.StartActivity("SQL Statement", ActivityKind.Client)) { }
 
+        using var newLifeMySql = new ActivitySource("NewLife.MySql");
+        using (newLifeMySql.StartActivity("Execute", ActivityKind.Client)) { }
+
         using var thirdParty = new ActivitySource("Stardust.Tests.ThirdParty2");
         using (thirdParty.StartActivity("Query", ActivityKind.Client)) { }
 
         var names = tracer.TakeAll().Select(e => e.Name).ToList();
         Assert.Contains("Stardust.Tests.ThirdParty2:Query", names);
         Assert.DoesNotContain("connector-net:SQL Statement", names);
+        Assert.DoesNotContain("NewLife.MySql:Execute", names);
     }
 }
