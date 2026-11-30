@@ -63,4 +63,59 @@ public class TraceToolsTests : McpSdkTestBase
             Output.WriteLine($"✅ trace_search 默认窗口返回 {records.GetArrayLength()} 条");
         });
     }
+
+    [Fact(DisplayName = "调用链-4：trace_search 按埋点名称精确过滤命中（ID 空间修复回归）")]
+    public async Task TraceSearch_ByName_Hits()
+    {
+        // F-MON-MCP-01 回归：app_id 传注册应用编号，内部解析跟踪器 ID 查 TraceData；
+        // 旧实现直接拿注册 App.Id 查（错空间）必然空手而归（212 实证 MindHub.Api 30≠19）
+        var appId = McpTestDataInitializer.AppId;
+        var name = McpTestDataInitializer.Prefix + "trace";
+        await RunSdkAsync(McpTestDataInitializer.Tokens["mcpapi-full"], async client =>
+        {
+            var content = AssertOk(await client.CallToolAsync("stardust_trace_search",
+                new Dictionary<String, Object?> { ["app_id"] = appId, ["name"] = name }));
+            var records = content.GetProperty("data").GetProperty("records");
+            Assert.True(records.GetArrayLength() >= 1,
+                $"按埋点名 {name} 应至少命中初始化器造的 TraceData，实际 {records.GetArrayLength()} 条");
+            Assert.Equal(name, records[0].GetProperty("Name").GetString());
+            Assert.Equal((Int64)McpTestDataInitializer.TraceDataId, records[0].GetProperty("data_id").GetInt64());
+            Output.WriteLine($"✅ trace_search(app_id+name) 命中 {records.GetArrayLength()} 条，data_id={records[0].GetProperty("data_id")}");
+        });
+    }
+
+    [Fact(DisplayName = "调用链-5：trace_search 用 app_name 入口同样命中")]
+    public async Task TraceSearch_ByAppName_Hits()
+    {
+        var appName = McpTestDataInitializer.Prefix + "app";
+        await RunSdkAsync(McpTestDataInitializer.Tokens["mcpapi-full"], async client =>
+        {
+            var content = AssertOk(await client.CallToolAsync("stardust_trace_search",
+                new Dictionary<String, Object?> { ["app_name"] = appName }));
+            var records = content.GetProperty("data").GetProperty("records");
+            Assert.True(records.GetArrayLength() >= 1,
+                $"app_name={appName} 入口应同样命中当天造数，实际 {records.GetArrayLength()} 条");
+            Output.WriteLine($"✅ trace_search(app_name) 返回 {records.GetArrayLength()} 条");
+        });
+    }
+
+    [Fact(DisplayName = "埋点-1：trace_item_search 按关键字搜到埋点项并回填应用归属")]
+    public async Task TraceItemSearch_ByKeyword_Hits()
+    {
+        var q = McpTestDataInitializer.Prefix + "item";
+        await RunSdkAsync(McpTestDataInitializer.Tokens["mcpapi-full"], async client =>
+        {
+            var content = AssertOk(await client.CallToolAsync("stardust_trace_item_search",
+                new Dictionary<String, Object?> { ["q"] = q }));
+            var records = content.GetProperty("data").GetProperty("records");
+            Assert.True(records.GetArrayLength() >= 1,
+                $"关键字 {q} 应至少命中初始化器造的 TraceItem，实际 {records.GetArrayLength()} 项");
+            var hit = records.EnumerateArray().FirstOrDefault(e => e.GetProperty("item_id").GetInt32() == McpTestDataInitializer.TraceItemId);
+            Assert.True(hit.ValueKind == JsonValueKind.Object, "应命中初始化器造的埋点项");
+            Assert.Equal(q + ".sso", hit.GetProperty("Name").GetString());
+            Assert.Equal(McpTestDataInitializer.AppId, hit.GetProperty("app_id").GetInt32());
+            Assert.False(String.IsNullOrEmpty(hit.GetProperty("app_name").GetString()), "应回填注册应用名");
+            Output.WriteLine($"✅ trace_item_search({q}) 命中 {records.GetArrayLength()} 项，item_id={hit.GetProperty("item_id")} app={hit.GetProperty("app_name")}");
+        });
+    }
 }

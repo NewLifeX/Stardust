@@ -32,11 +32,22 @@ public class TraceDetailShardTests
         };
         app.Insert();
 
+        // F-MON-MCP-01（2026-11-30）：TraceData.AppId 是跟踪器 AppTracer.ID 空间，不是注册应用 App.ID；
+        // 旧造数直接用 app.Id 是反的，会导致修复后的 trace_search（经跟踪器解析）查不到
+        var tracer = new AppTracer
+        {
+            AppId = app.Id,
+            Name = app.Name,
+            ProjectId = ProjectId,
+            Enable = true,
+        };
+        tracer.Insert();
+
         var traceId = "shard-" + Guid.NewGuid().ToString("n")[..16];
         var now = DateTime.Now.ToLong();
         var traceData1 = new TraceData
         {
-            AppId = app.Id,
+            AppId = tracer.ID,
             ClientId = "test-client",
             Name = "shard-op-1",
             Cost = 1,
@@ -47,7 +58,7 @@ public class TraceDetailShardTests
         };
         var traceData2 = new TraceData
         {
-            AppId = app.Id,
+            AppId = tracer.ID,
             ClientId = "test-client",
             Name = "shard-op-2",
             Cost = 1,
@@ -119,6 +130,7 @@ public class TraceDetailShardTests
                 traceData1.Delete();
                 traceData2.Delete();
             }
+            tracer.Delete();
             app.Delete();
         }
     }

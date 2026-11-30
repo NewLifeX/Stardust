@@ -53,6 +53,12 @@ public class AppToolsReuseTests
             deploy.Delete();
         }
         foreach (var stat in AppMinuteStat.FindAllByAppId(app.Id).ToList()) stat.Delete();
+        // F-MON-MCP-02：AppMinuteStat.AppId 是跟踪器空间，造数/清理都经 AppTracer
+        foreach (var tracer in AppTracer.FindAllByAppId(app.Id).ToList())
+        {
+            foreach (var stat in AppMinuteStat.FindAllByAppId(tracer.ID).ToList()) stat.Delete();
+            tracer.Delete();
+        }
         app.Delete();
     }
 
@@ -249,8 +255,13 @@ public class AppToolsReuseTests
             InsertOnline(app, projectId);
             InsertOnline(app, projectId);
 
-            var olderStat = new AppMinuteStat { AppId = app.Id, StatTime = new DateTime(2026, 11, 5, 8, 0, 0), Total = 10, Errors = 10 };
-            var newerStat = new AppMinuteStat { AppId = app.Id, StatTime = new DateTime(2026, 11, 5, 8, 10, 0), Total = 200, Errors = 4 };
+            // F-MON-MCP-02：AppMinuteStat.AppId 是跟踪器 AppTracer.ID 空间（写入方 TraceStatService 按 TraceData.AppId 汇总），
+            // 造数必须先造跟踪器再挂统计；直接拿注册 App.Id 造是把错位语义写进测试
+            var tracer = new AppTracer { AppId = app.Id, Name = app.Name, ProjectId = projectId, Enable = true };
+            tracer.Insert();
+
+            var olderStat = new AppMinuteStat { AppId = tracer.ID, StatTime = new DateTime(2026, 11, 5, 8, 0, 0), Total = 10, Errors = 10 };
+            var newerStat = new AppMinuteStat { AppId = tracer.ID, StatTime = new DateTime(2026, 11, 5, 8, 10, 0), Total = 200, Errors = 4 };
             olderStat.Insert();
             newerStat.Insert();
 
@@ -285,7 +296,9 @@ public class AppToolsReuseTests
 
             var snap = app.QueryHealth(projectId);
             var statPage = new PageParameter { PageIndex = 1, PageSize = 1, Sort = AppMinuteStat.__.StatTime, Desc = true };
-            var latest = AppMinuteStat.Search(app.Id, 0, DateTime.MinValue, DateTime.MinValue, null, statPage).First();
+            var latest = AppMinuteStat.Search(tracer.ID, 0, DateTime.MinValue, DateTime.MinValue, null, statPage).First();
+            // 语义回归锁：AppMinuteStat.AppId=跟踪器空间，注册 App.Id 下不应有统计行（防退回拿 App.Id 直查）
+            Assert.Empty(AppMinuteStat.Search(app.Id, 0, DateTime.MinValue, DateTime.MaxValue, null, statPage));
             Assert.Equal(AppOnline.FindAllByAppId(app.Id).Count, snap.Online);
             Assert.Equal(2, snap.Online);
             Assert.Equal(Math.Round(4d / 200d, 4), latest.ErrorRate, 4);

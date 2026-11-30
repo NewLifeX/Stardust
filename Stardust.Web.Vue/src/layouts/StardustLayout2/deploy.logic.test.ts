@@ -7,6 +7,8 @@ import {
   buildNodeUpdateBody,
   createBuildNode,
   createDeployNode,
+  DEPLOY_MODE_OPTIONS,
+  DEPLOY_PRIORITY_OPTIONS,
   deleteBuildNode,
   deleteDeployNode,
   deployNodeInsertBody,
@@ -49,7 +51,10 @@ function stubReq(responder: (cfg: Cfg) => unknown = () => ({ code: 200, data: nu
 const deployForm = {
   name: '发布集A', category: 'web', enable: true, packageName: 'star.zip', autoPublish: true, multiVersion: false,
   repository: 'https://git/x', repoUserName: 'u', repoPassword: '', branch: 'main', projectPath: 'src',
-  buildArgs: '', packageFilters: '*.zip', logDirectory: '', logFilePattern: '*.log', remark: 'r',
+  buildArgs: '', packageFilters: '*.zip', fileName: 'app.exe', arguments: '-p 8080', workingDirectory: 'apps/a',
+  userName: '', environments: 'K=V', maxMemory: 512, mode: 10, priority: 0, allowMultiple: false,
+  autoStop: true, reloadOnChange: false, healthCheck: 'http://localhost:8080/health',
+  logDirectory: '', logFilePattern: '*.log', remark: 'r',
 };
 
 describe('F06 部署集编辑', () => {
@@ -61,6 +66,62 @@ describe('F06 部署集编辑', () => {
     expect(m.multiVersion).toBe(false);
     expect(m.repoPassword).toBe('');
     expect(m.logFilePattern).toBe('*.log');
+  });
+
+  it('toDeployEditModel：发布参数大小写都认（数字/布尔归一），掩码 userName 空值兜底', () => {
+    const m = toDeployEditModel({
+      Name: 'n', FileName: 'app.exe', arguments: '-p 8080', WorkingDirectory: 'apps/a',
+      UserName: null, environments: 'K=V', MaxMemory: '512', Mode: 10, priority: '2',
+      AllowMultiple: 1, AutoStop: true, ReloadOnChange: 0, HealthCheck: 'http://h/health',
+    });
+    expect(m.fileName).toBe('app.exe');
+    expect(m.arguments).toBe('-p 8080');
+    expect(m.workingDirectory).toBe('apps/a');
+    expect(m.userName).toBe('');
+    expect(m.environments).toBe('K=V');
+    expect(m.maxMemory).toBe(512);
+    expect(m.mode).toBe(10);
+    expect(m.priority).toBe(2);
+    expect(m.allowMultiple).toBe(true);
+    expect(m.autoStop).toBe(true);
+    expect(m.reloadOnChange).toBe(false);
+    expect(m.healthCheck).toBe('http://h/health');
+  });
+
+  it('deployPutBody：发布参数全量进 body（数字/布尔/字符串）', () => {
+    const body = deployPutBody(deployForm);
+    expect(body.fileName).toBe('app.exe');
+    expect(body.arguments).toBe('-p 8080');
+    expect(body.workingDirectory).toBe('apps/a');
+    expect(body.environments).toBe('K=V');
+    expect(body.maxMemory).toBe(512);
+    expect(body.mode).toBe(10);
+    expect(body.priority).toBe(0);
+    expect(body.allowMultiple).toBe(false);
+    expect(body.autoStop).toBe(true);
+    expect(body.reloadOnChange).toBe(false);
+    expect(body.healthCheck).toBe('http://localhost:8080/health');
+  });
+
+  it('deployPutBody：userName/repoUserName 留空不进 body（留空=不修改，防掩码空值清库）；有值才提交', () => {
+    const body = deployPutBody(deployForm);
+    expect(body).not.toHaveProperty('userName');
+    expect(body).not.toHaveProperty('repoPassword');
+    expect(body.repoUserName).toBe('u');
+
+    const withUser = deployPutBody({ ...deployForm, userName: 'svc', repoUserName: '' });
+    expect(withUser.userName).toBe('svc');
+    expect(withUser).not.toHaveProperty('repoUserName');
+  });
+
+  it('deployPutBody：maxMemory 空串/负数归一为 0', () => {
+    expect(deployPutBody({ ...deployForm, maxMemory: '' as unknown as number }).maxMemory).toBe(0);
+    expect(deployPutBody({ ...deployForm, maxMemory: -5 }).maxMemory).toBe(0);
+  });
+
+  it('DEPLOY_MODE_OPTIONS / DEPLOY_PRIORITY_OPTIONS：值集与后端枚举一致（DeployMode/ProcessPriority）', () => {
+    expect(DEPLOY_MODE_OPTIONS.map((o) => o.value)).toEqual([0, 10, 11, 12, 13]);
+    expect(DEPLOY_PRIORITY_OPTIONS.map((o) => o.value)).toEqual([-2, -1, 0, 1, 2, 3]);
   });
 
   it('toDeployEditModel / deployPutBody：部署集日志目录与匹配规则', () => {

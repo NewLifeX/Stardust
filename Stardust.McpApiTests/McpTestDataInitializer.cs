@@ -60,6 +60,8 @@ public static class McpTestDataInitializer
     public static Int64 AlarmId { get; private set; }
     public static Int64 HistoryId { get; private set; }
     public static Int32 ConfigHistoryId { get; private set; }
+    public static Int32 TracerId { get; private set; }
+    public static Int32 TraceItemId { get; private set; }
     public static Int64 TraceDataId { get; private set; }
     public static Int64 SampleDataId { get; private set; }
     /// <summary>同一条 TraceId 的第二个 DataId（多值 Id In 分表路由回归数据）</summary>
@@ -312,12 +314,18 @@ public static class McpTestDataInitializer
         DeployNodeId = dn.Id;
 
         // --- 流水线 + 运行 ---
+        // 数据权限框架按 ProjectId 过滤流水线（运行经父链流水线判归属），种子必须带项目归属，旧库残留行补归属
         var pl = AppPipeline.FindAll().FirstOrDefault(e => e.DeployId == DeployId && e.Name == Prefix + "pipeline");
         if (pl == null)
         {
-            pl = new AppPipeline { DeployId = DeployId, Name = Prefix + "pipeline", Enable = true };
+            pl = new AppPipeline { DeployId = DeployId, Name = Prefix + "pipeline", Enable = true, ProjectId = pid };
             pl.Insert();
             output?.WriteLine($"✅ 新建流水线 {pl.Name}（Id={pl.Id}）");
+        }
+        else if (pl.ProjectId != pid)
+        {
+            pl.ProjectId = pid;
+            pl.Update();
         }
         PipelineId = pl.Id;
 
@@ -340,11 +348,20 @@ public static class McpTestDataInitializer
         PipelineRunId = run.Id;
 
         // --- 告警记录（Name 必须与应用名一致，alarm_list 按项目应用名过滤） ---
+        // 数据权限框架按 GroupId→告警组→ProjectId 过滤告警，先确保测试项目有告警组，再挂告警
+        var grp = AlarmGroup.FindAll().FirstOrDefault(e => e.Name == Prefix + "group" && e.ProjectId == pid);
+        if (grp == null)
+        {
+            grp = new AlarmGroup { ProjectId = pid, Name = Prefix + "group", Enable = true };
+            grp.Insert();
+            output?.WriteLine($"✅ 新建告警组 {grp.Name}（Id={grp.Id}）");
+        }
         var alarm = AlarmRecord.FindAll().FirstOrDefault(e => e.Name == app.Name);
         if (alarm == null)
         {
             alarm = new AlarmRecord
             {
+                GroupId = grp.Id,
                 Name = app.Name,
                 Category = app.Category,
                 Action = "测试告警",
@@ -355,6 +372,11 @@ public static class McpTestDataInitializer
             };
             alarm.Insert();
             output?.WriteLine($"✅ 新建告警记录（Id={alarm.Id}）");
+        }
+        else if (alarm.GroupId != grp.Id)
+        {
+            alarm.GroupId = grp.Id;
+            alarm.Update();
         }
         AlarmId = alarm.Id;
 
@@ -379,16 +401,37 @@ public static class McpTestDataInitializer
         }
         ConfigHistoryId = ch.Id;
 
+        // --- 监控跟踪器（F-MON-MCP-01：TraceData.AppId=跟踪器 AppTracer.ID 空间，对齐生产上报语义。
+        // 旧造数直接拿注册 App.Id 当 TraceData.AppId 是反的——真实库实证：MindHub.Api 注册App=30、跟踪器=19） ---
+        var tracer = AppTracer.FindByAppId(AppId);
+        if (tracer == null)
+        {
+            tracer = new AppTracer { ProjectId = pid, AppId = AppId, Name = app.Name, Enable = true, CreateTime = DateTime.Now, UpdateTime = DateTime.Now };
+            tracer.Insert();
+            output?.WriteLine($"✅ 新建跟踪器 {tracer.Name}（Id={tracer.ID}）");
+        }
+        TracerId = tracer.ID;
+
+        // --- 埋点项（stardust_trace_item_search 数据源） ---
+        var ti = TraceItem.FindAll().FirstOrDefault(e => e.AppId == TracerId && e.Name == Prefix + "item.sso");
+        if (ti == null)
+        {
+            ti = new TraceItem { AppId = TracerId, Name = Prefix + "item.sso", DisplayName = "MCP 测试埋点", Kind = "api", Enable = true, Total = 5, CreateTime = DateTime.Now, UpdateTime = DateTime.Now };
+            ti.Insert();
+            output?.WriteLine($"✅ 新建埋点项 {ti.Name}（Id={ti.Id}）");
+        }
+        TraceItemId = ti.Id;
+
         // --- 调用链采样（trace_search / trace_detail 数据源） ---
         // TraceData/SampleData 为按天分表实体（Trace{dd} 分库），查询必须包在 CreateShard 作用域内
         TraceData? td = null;
         using (var split = TraceData.Meta.CreateShard(DateTime.Today))
         {
-            td = TraceData.FindAll().FirstOrDefault(e => e.AppId == AppId && e.Name == Prefix + "trace");
+            td = TraceData.FindAll().FirstOrDefault(e => e.AppId == TracerId && e.Name == Prefix + "trace");
         }
         if (td == null)
         {
-            td = new TraceData { AppId = AppId, NodeId = NodeId, ClientId = "mcp-test", Name = Prefix + "trace", Cost = 10, Errors = 0, Total = 1, StatDate = DateTime.Today, StartTime = DateTime.Now.AddMinutes(-5).ToLong(), CreateTime = DateTime.Now.AddMinutes(-5) };
+            td = new TraceData { AppId = TracerId, NodeId = NodeId, ClientId = "mcp-test", Name = Prefix + "trace", Cost = 10, Errors = 0, Total = 1, StatDate = DateTime.Today, StartTime = DateTime.Now.AddMinutes(-5).ToLong(), CreateTime = DateTime.Now.AddMinutes(-5) };
             td.Insert();
             output?.WriteLine($"✅ 新建 TraceData（Id={td.Id}）");
         }
@@ -412,11 +455,11 @@ public static class McpTestDataInitializer
         TraceData? td2 = null;
         using (var split = TraceData.Meta.CreateShard(DateTime.Today))
         {
-            td2 = TraceData.FindAll().FirstOrDefault(e => e.AppId == AppId && e.Name == Prefix + "trace2");
+            td2 = TraceData.FindAll().FirstOrDefault(e => e.AppId == TracerId && e.Name == Prefix + "trace2");
         }
         if (td2 == null)
         {
-            td2 = new TraceData { AppId = AppId, NodeId = NodeId, ClientId = "mcp-test", Name = Prefix + "trace2", Cost = 20, Errors = 1, Total = 1, StatDate = DateTime.Today, StartTime = DateTime.Now.AddMinutes(-5).ToLong(), CreateTime = DateTime.Now.AddMinutes(-5) };
+            td2 = new TraceData { AppId = TracerId, NodeId = NodeId, ClientId = "mcp-test", Name = Prefix + "trace2", Cost = 20, Errors = 1, Total = 1, StatDate = DateTime.Today, StartTime = DateTime.Now.AddMinutes(-5).ToLong(), CreateTime = DateTime.Now.AddMinutes(-5) };
             td2.Insert();
             output?.WriteLine($"✅ 新建 TraceData2（Id={td2.Id}）");
         }
