@@ -314,12 +314,18 @@ public static class McpTestDataInitializer
         DeployNodeId = dn.Id;
 
         // --- 流水线 + 运行 ---
+        // 数据权限框架按 ProjectId 过滤流水线（运行经父链流水线判归属），种子必须带项目归属，旧库残留行补归属
         var pl = AppPipeline.FindAll().FirstOrDefault(e => e.DeployId == DeployId && e.Name == Prefix + "pipeline");
         if (pl == null)
         {
-            pl = new AppPipeline { DeployId = DeployId, Name = Prefix + "pipeline", Enable = true };
+            pl = new AppPipeline { DeployId = DeployId, Name = Prefix + "pipeline", Enable = true, ProjectId = pid };
             pl.Insert();
             output?.WriteLine($"✅ 新建流水线 {pl.Name}（Id={pl.Id}）");
+        }
+        else if (pl.ProjectId != pid)
+        {
+            pl.ProjectId = pid;
+            pl.Update();
         }
         PipelineId = pl.Id;
 
@@ -342,11 +348,20 @@ public static class McpTestDataInitializer
         PipelineRunId = run.Id;
 
         // --- 告警记录（Name 必须与应用名一致，alarm_list 按项目应用名过滤） ---
+        // 数据权限框架按 GroupId→告警组→ProjectId 过滤告警，先确保测试项目有告警组，再挂告警
+        var grp = AlarmGroup.FindAll().FirstOrDefault(e => e.Name == Prefix + "group" && e.ProjectId == pid);
+        if (grp == null)
+        {
+            grp = new AlarmGroup { ProjectId = pid, Name = Prefix + "group", Enable = true };
+            grp.Insert();
+            output?.WriteLine($"✅ 新建告警组 {grp.Name}（Id={grp.Id}）");
+        }
         var alarm = AlarmRecord.FindAll().FirstOrDefault(e => e.Name == app.Name);
         if (alarm == null)
         {
             alarm = new AlarmRecord
             {
+                GroupId = grp.Id,
                 Name = app.Name,
                 Category = app.Category,
                 Action = "测试告警",
@@ -357,6 +372,11 @@ public static class McpTestDataInitializer
             };
             alarm.Insert();
             output?.WriteLine($"✅ 新建告警记录（Id={alarm.Id}）");
+        }
+        else if (alarm.GroupId != grp.Id)
+        {
+            alarm.GroupId = grp.Id;
+            alarm.Update();
         }
         AlarmId = alarm.Id;
 
