@@ -448,6 +448,9 @@ public partial class App : Entity<App>, IDeviceModel2, ILogProvider
     {
         var online = AppOnline.FindAllByAppId(Id).Count;
 
+        // F-MON-MCP-02（2026-11-30）：AppMinuteStat.AppId 是跟踪器 AppTracer.ID 空间（写入方 TraceStatService 按
+        // TraceData.AppId 汇总，与 TraceData 一致；AlarmService 也是 AppTracer.ID 配对），拿注册 App.Id 查恒空
+        // （212 实证 appId=30→0 行、19→177 行），错误率静默为空。解析该应用全部跟踪器，取 StatTime 最新的一条。
         var statPage = new PageParameter
         {
             PageIndex = 1,
@@ -455,7 +458,12 @@ public partial class App : Entity<App>, IDeviceModel2, ILogProvider
             Sort = AppMinuteStat.__.StatTime,
             Desc = true,
         };
-        var stat = AppMinuteStat.Search(Id, 0, DateTime.MinValue, DateTime.MinValue, null, statPage).FirstOrDefault();
+        AppMinuteStat stat = null;
+        foreach (var tracerId in AppTracer.FindAllByAppId(Id).Select(e => e.ID))
+        {
+            var s = AppMinuteStat.Search(tracerId, 0, DateTime.MinValue, DateTime.MinValue, null, statPage).FirstOrDefault();
+            if (s != null && (stat == null || s.StatTime > stat.StatTime)) stat = s;
+        }
 
         var deploy = AppDeploy.FindAllByAppId(Id).Where(e => e.ProjectId == projectId).OrderByDescending(e => e.Id).FirstOrDefault();
         var pipeline = deploy == null ? null : AppPipeline.FindAllByDeployId(deploy.Id).OrderByDescending(e => e.Id).FirstOrDefault();
