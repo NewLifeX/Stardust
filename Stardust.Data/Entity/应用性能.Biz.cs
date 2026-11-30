@@ -289,10 +289,33 @@ public partial class AppMeter : Entity<AppMeter>
 
         if (info.Time > 0 && dt.Year > 2000)
         {
-            data.Id = AppMeter.Meta.Factory.Snow.NewId(dt, app.Id);
+            data.Id = BuildId(dt, app.Id, clientId, source);
+
+            // 同一采集时刻的重复上报（客户端重试）会落到同一主键。先查一次直接丢弃，
+            // 否则延迟队列批量插入时一条重复就会让整批数据失败
+            var exists = Find(_.Id == data.Id) != null;
+            if (exists) return;
         }
 
         data.SaveAsync();
+    }
+
+    /// <summary>按采集时间与应用实例生成性能数据主键</summary>
+    /// <param name="dt">采集时间</param>
+    /// <param name="appId">应用编号</param>
+    /// <param name="clientId">实例标识</param>
+    /// <param name="source">数据来源。Ping/Trace/Deploy</param>
+    /// <returns>雪花Id</returns>
+    /// <remarks>
+    /// 主键高位是采集时间，供按时间区间查询；低位分组混入应用、实例与来源，
+    /// 避免同一应用的多实例、多来源在同一采集时刻落到同一分组，序列号回绕后撞号导致整批插入失败。
+    /// 完全相同的重复上报映射到同一主键，批量写入时天然幂等。
+    /// </remarks>
+    public static Int64 BuildId(DateTime dt, Int32 appId, String clientId, String source)
+    {
+        var group = (Int32)(StableHash($"{appId}:{clientId}:{source}") & ((1 << 22) - 1));
+
+        return Meta.Factory.Snow.NewId22(dt, group);
     }
 
     /// <summary>删除指定日期之前的数据</summary>

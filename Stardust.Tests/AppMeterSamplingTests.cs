@@ -30,4 +30,22 @@ public class AppMeterSamplingTests
         Assert.True(AppMeter.TryAcquireSample(appId, "c2", 60, 1_000));
         Assert.True(AppMeter.TryAcquireSample(other, "c1", 60, 1_000));
     }
+
+    [Fact(DisplayName = "性能主键按采集时间定位，同一实例与来源重复上报幂等，不同实例或来源不撞号")]
+    public void BuildId_StablePerInstanceAndSource()
+    {
+        var dt = new DateTime(2026, 11, 30, 10, 24, 48);
+        var id = AppMeter.BuildId(dt, 320, "192.168.0.121@10256", "Ping");
+
+        // 完全相同的重复上报必须落到同一主键，批量插入时幂等去重而不是主键冲突
+        Assert.Equal(id, AppMeter.BuildId(dt, 320, "192.168.0.121@10256", "Ping"));
+
+        // 同一应用的不同来源、不同实例必须互不撞号（Ping/Trace 常常共用同一采集时刻）
+        Assert.NotEqual(id, AppMeter.BuildId(dt, 320, "192.168.0.121@10256", "Trace"));
+        Assert.NotEqual(id, AppMeter.BuildId(dt, 320, "192.168.0.122@10256", "Ping"));
+
+        // 主键高位保持采集时间，按时间区间查询不受影响
+        var snow = AppMeter.Meta.Factory.Snow;
+        Assert.InRange(id, snow.GetId(dt), snow.GetId(dt.AddMilliseconds(1)) - 1);
+    }
 }

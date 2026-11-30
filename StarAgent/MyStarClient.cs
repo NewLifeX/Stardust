@@ -15,7 +15,7 @@ namespace StarAgent;
 
 /// <summary>实例化</summary>
 /// <param name="set"></param>
-internal class MyStarClient(StarAgentSetting set) : StarClient(set)
+public class MyStarClient(StarAgentSetting set) : StarClient(set)
 {
     #region 属性
     //public IHost Host { get; set; }
@@ -407,10 +407,41 @@ internal class MyStarClient(StarAgentSetting set) : StarClient(set)
     private static String GetExecutableName()
     {
         var name = Assembly.GetEntryAssembly()?.GetName().Name;
+        if (name.IsNullOrEmpty())
+        {
+            // mono/宿主编译下入口程序集可能为空，命令行首个参数才是真正的托管入口（如 /opt/star/StarAgent.exe）
+            var args = Environment.GetCommandLineArgs();
+            if (args.Length > 0) name = args[0];
+        }
         if (name.IsNullOrEmpty()) name = Process.GetCurrentProcess().GetProcessName();
+
+        return NormalizeExecutableName(name);
+    }
+
+    /// <summary>把程序集名、进程名或命令行入口路径归一到升级后要拉起的入口文件名</summary>
+    /// <param name="name">程序集名、进程名或命令行首个参数</param>
+    /// <returns>入口名，不含扩展名。无法识别时回落 StarAgent</returns>
+    /// <remarks>
+    /// mono 下入口程序集可能取不到，进程名会退化为宿主 /usr/bin/mono-sgen，
+    /// 直接拼接会去找 /usr/bin/mono-sgen.exe 这类不存在的文件，导致升级后拉不起新进程。
+    /// </remarks>
+    private static String NormalizeExecutableName(String? name)
+    {
         if (name.IsNullOrEmpty()) return "StarAgent";
 
-        return name.TrimSuffix(".exe", ".dll", ".del");
+        // 可能是带引号的完整路径，只取文件名
+        var file = name.Trim().Trim('"');
+        var idx = file.LastIndexOfAny(['/', '\\']);
+        if (idx >= 0) file = file[(idx + 1)..];
+
+        // 升级会把正在使用的 exe 改名为 *.del，连续裁剪后得到真正的入口名
+        file = file.TrimSuffix(".exe", ".dll", ".del");
+        if (file.IsNullOrEmpty()) return "StarAgent";
+
+        // dotnet/mono 宿主不是 Agent 入口
+        if (file.EqualIgnoreCase("dotnet", "mono", "mono-sgen")) return "StarAgent";
+
+        return file;
     }
 
     /// <summary>使用当前进程可执行文件完整路径启动新进程，避免依赖工作目录中的文件名</summary>
