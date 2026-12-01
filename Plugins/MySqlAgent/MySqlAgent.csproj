@@ -21,7 +21,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="NewLife.XCode" Version="12.3.2026.1128-beta0445" />
+    <PackageReference Include="NewLife.XCode" Version="12.4.2026.1201" />
   </ItemGroup>
 
   <ItemGroup>

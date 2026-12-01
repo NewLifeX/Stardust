@@ -53,9 +53,9 @@
   <!-- 纯 API 后端：引用 NuGet 版 NewLife.Cube(API版)，不再链接 Stardust.Web 源码 -->
   <ItemGroup>
     <PackageReference Include="NewLife.IP" Version="2.6.2026.1024" />
-    <PackageReference Include="NewLife.MySql" Version="1.5.2026.1126-beta0156" />
-    <PackageReference Include="NewLife.Redis" Version="7.0.2026.1122-beta1520" />
-    <PackageReference Include="NewLife.Remoting.Extensions" Version="4.0.2026.1122-beta1417" />
+    <PackageReference Include="NewLife.MySql" Version="1.7.2026.1201" />
+    <PackageReference Include="NewLife.Redis" Version="7.0.2026.1201" />
+    <PackageReference Include="NewLife.Remoting.Extensions" Version="4.1.2026.1201" />
     <!-- 魔方 WebAPI 核心库，复用其 EntityController/ApiResponse/AuthController 等纯 API 能力。
          6.16.2026.1105-beta0348 起皮肤系统支持 /api 回退保护（MapFallback("/api/{**path}",404)），
          WebApi 实现 ICubeSkin 托管内嵌控制台前端；稳定版发布后可回切 -->

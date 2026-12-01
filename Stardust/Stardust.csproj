@@ -7,7 +7,7 @@
     <Description>Stardust distributed core client library. One-line integration for configuration delivery, service registration and discovery, distributed tracing, APM and log reporting.</Description>
     <Company>新生命开发团队</Company>
     <Copyright>©2002-2026 NewLife</Copyright>
-    <VersionPrefix>3.10</VersionPrefix>
+    <VersionPrefix>3.11</VersionPrefix>
     <VersionSuffix>$([System.DateTime]::Now.ToString(`yyyy.MMdd`))</VersionSuffix>
     <Version>$(VersionPrefix).$(VersionSuffix)</Version>
     <FileVersion>$(Version)</FileVersion>
@@ -34,7 +34,7 @@ Stardust distributed core client library. One-line integration for configuration
     <RepositoryUrl>https://github.com/NewLifeX/Stardust</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>新生命团队;X组件;NewLife;$(AssemblyName)</PackageTags>
-    <PackageReleaseNotes>跟随 NewLife.Core v12 完成 31 种语言本地化与请求级语言协商；安全扫描 V-1~V-17 加固（密钥、令牌、限流、CORS、越权封堵）；新增 Android/iOS 移动端代理与 Rust/C++/Go 原生代理；接入 OpenTelemetry 埋点并降低监控统计写放大；新增 WebApi 纯 API 后端与 75 例集成测试、Playwright 端到端巡检；修复 Linux 上 OS 类型误判与跨用户进程句柄采集异常；升级 NewLife 依赖至 2026.10.24 正式版</PackageReleaseNotes>
+    <PackageReleaseNotes>全面支持 NativeAOT 并通过裁剪验证，新增两档发布包；本机 RPC 增加共享令牌认证；统一 StarOptions 启动选项并支持平台下发默认语言；事件上报失败落盘并在心跳成功后补报；埋点上报前脱敏连接串与凭据，阻塞类命令与长连接单独归类；修复跨用户进程句柄采集异常与 Linux 平台误判；升级 NewLife 依赖至 2026.12.01 正式版</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
@@ -95,8 +95,8 @@ Stardust distributed core client library. One-line integration for configuration
     <AdditionalFiles Include="$(MSBuildProjectDirectory)/Locales/*.yml" />
   </ItemGroup>
   <ItemGroup Condition="'$(UseLocalNewLifeSource)' != 'true'">
-    <PackageReference Include="NewLife.Remoting" Version="4.0.2026.1122-beta1417" />
-    <PackageReference Include="NewLife.Core" Version="12.0.2026.1128-beta0257" />
+    <PackageReference Include="NewLife.Remoting" Version="4.1.2026.1201" />
+    <PackageReference Include="NewLife.Core" Version="12.1.2026.1201" />
   </ItemGroup>
 
 </Project>

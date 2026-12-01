@@ -8,7 +8,7 @@
     <Description>Stardust build and deployment tool. Automatically downloads repositories, builds, packs, and pushes artifacts to the Stardust release center, with version management and multi-platform distribution, working with StarAgent for automated deployment pipelines.</Description>
     <Company>新生命开发团队</Company>
     <Copyright>©2002-2026 NewLife</Copyright>
-    <VersionPrefix>1.1</VersionPrefix>
+    <VersionPrefix>1.2</VersionPrefix>
     <VersionSuffix>$([System.DateTime]::Now.ToString(`yyyy.MMdd`))</VersionSuffix>
     <Version>$(VersionPrefix).$(VersionSuffix)</Version>
     <FileVersion>$(Version)</FileVersion>
@@ -37,7 +37,7 @@ Stardust build and deployment tool. Automatically downloads repositories, builds
     <RepositoryUrl>https://github.com/NewLifeX/Stardust</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>新生命团队;X组件;NewLife;$(AssemblyName)</PackageTags>
-    <PackageReleaseNotes>新增流水线与webhook触发支持；仓库配置支持SSH密钥与用户名密码；部署日志按真实动作逐条上报；支持安装部署，添加服务与应用程序清单；上传文件大小限制提升至1GB；优化内存超限判断与GC清理频率</PackageReleaseNotes>
+    <PackageReleaseNotes>编译命令支持指定分支与提交，流水线支持 Webhook 触发；支持节点凭据与远程私钥登录、sudo 提权；Build-Upload 按动作强制编译打包上传；解压按发布模式清理并支持覆盖清单；升级 NewLife 依赖至 2026.12.01 正式版</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
   </PropertyGroup>
@@ -45,7 +45,7 @@ Stardust build and deployment tool. Automatically downloads repositories, builds
     <Content Include="..\Doc\leaf.png" Link="leaf.png" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="NewLife.Agent" Version="10.18.2026.1124-beta0636" />
+    <PackageReference Include="NewLife.Agent" Version="10.19.2026.1201" />
   </ItemGroup>
 
   <ItemGroup>
