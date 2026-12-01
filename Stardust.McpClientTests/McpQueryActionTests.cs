@@ -72,8 +72,8 @@ public class McpQueryActionTests
         }
     }
 
-    [Fact(DisplayName = "调用链搜索：缺少应用编号时拒绝访问")]
-    public async Task TraceSearch_WithoutApp_ReturnsAccessDenied()
+    [Fact(DisplayName = "调用链搜索：缺少应用编号时按参数错误拒绝")]
+    public async Task TraceSearch_WithoutApp_ReturnsInvalidParams()
     {
         var (token, tokenStr) = CreateProjectToken("mcp-trace", 900001);
         try
@@ -82,7 +82,7 @@ public class McpQueryActionTests
 
             var resp = await client.CallToolAsync("stardust_trace_search", new { });
 
-            Assert.Equal(-32003, RawMcpClient.GetErrorCode(resp));
+            Assert.Equal(-32602, RawMcpClient.GetErrorCode(resp));
         }
         finally
         {

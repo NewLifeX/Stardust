@@ -28,6 +28,9 @@ public class ProjectScopeSourceTests
             "McpGuard.cs",
             "PipelineService.cs",
             "ChangeTools.cs",
+            // 跟踪工具先经 McpGuard 校验注册应用归属，再把注册应用展开为跟踪器白名单；
+            // TraceData/AppTracer 的 AppId 是跟踪器 ID 空间，套 FilterVisible 会把跟踪器全部误杀
+            "TraceTools.cs",
         };
 
         var hits = new List<String>();

@@ -71,7 +71,6 @@ public class McpTestServerFixture : IAsyncLifetime
 
 
         _server = new TestServer(builder);
-_server = new TestServer(builder);
 #pragma warning restore CS0618, ASPDEPR008
         // 安装测试专用日志捕获器：接管 XTrace 输出，缓冲服务端日志供测试核对（转发原日志保留控制台输出）
         McpTestLog.Install(XTrace.Log);
