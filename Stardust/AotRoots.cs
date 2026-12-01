@@ -55,6 +55,9 @@ internal static class AotRoots
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields, typeof(Models.ServiceModel))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields, typeof(Models.ServicesInfo))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields, typeof(Models.ServiceOperationResult))]
+    // 埋点上报与响应跨进程序列化，AOT 裁剪后属性元数据丢失会得到空对象，服务端因 AppId 为空返回 null
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields, typeof(Monitors.TraceModel))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields, typeof(Monitors.TraceResponse))]
 #endif
     [MethodImpl(MethodImplOptions.NoInlining)]
     internal static void Ensure() { }

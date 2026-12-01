@@ -261,7 +261,8 @@ public class StarTracer : DefaultTracer
             var rs = body.Length > 1024 ?
                  client.Invoke<TraceResponse>("Trace/ReportRaw", body.GetBytes()) :
                  client.Invoke<TraceResponse>("Trace/Report", model);
-            // 处理响应参数
+            // 处理响应参数。rs=null 表示服务端未处理本次报文（如 AppId 为空或空请求体），
+            // 不在此处输出日志，避免异常客户端每轮上报刷屏；AOT 模型元数据裁剪的根因见 AotRoots
             if (rs != null)
             {
                 if (rs.Period > 0) Period = rs.Period;
@@ -287,10 +288,6 @@ public class StarTracer : DefaultTracer
                     set.MaxErrors = MaxErrors;
                     set.Save();
                 }
-            }
-            else
-            {
-                XTrace.WriteLine("ProcessSpans rs=null");
             }
         }
         catch (ApiException ex)

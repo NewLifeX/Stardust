@@ -27,6 +27,7 @@ internal class StarHttpConfigProvider : HttpConfigProvider
 
     const String REGISTRY = "$Registry:";
     private Boolean _useWorkerId;
+    private Dictionary<String, String>? _configSnapshot;
 
     /// <summary>从服务端获取全部配置。解析 WorkerId、PluginServer 等特殊配置项</summary>
     /// <returns>配置字典</returns>
@@ -46,9 +47,29 @@ internal class StarHttpConfigProvider : HttpConfigProvider
 
                 if (ci != null && ci.Configs != null && ci.Configs.Count > 0)
                 {
-                    //var dic = new Dictionary<String, Object>(inf);
-                    //dic.Remove("configs");
-                    XTrace.WriteLine("Loaded from the configuration center: {0}", ci.Configs.Keys.ToArray().Join());
+                    // 仅在配置内容变化时输出变化的键，避免每次轮询刷屏。
+                    // 配置值可能包含数据库连接串、密钥等敏感信息，不写入日志。
+                    var configs = ci.Configs;
+                    var changed = new List<String>();
+                    if (_configSnapshot == null)
+                        changed.AddRange(configs.Keys);
+                    else
+                    {
+                        foreach (var item in configs)
+                        {
+                            if (!_configSnapshot.TryGetValue(item.Key, out var old) || old != item.Value) changed.Add(item.Key);
+                        }
+                        foreach (var key in _configSnapshot.Keys)
+                        {
+                            if (!configs.ContainsKey(key)) changed.Add(key);
+                        }
+                    }
+
+                    if (changed.Count > 0)
+                    {
+                        _configSnapshot = new Dictionary<String, String>(configs);
+                        XTrace.WriteLine("Loaded from the configuration center: {0}", changed.Join());
+                    }
                 }
             }
 
