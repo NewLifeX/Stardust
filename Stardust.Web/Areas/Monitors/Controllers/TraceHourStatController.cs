@@ -140,13 +140,11 @@ public class TraceHourStatController : ProjectScopedReadOnlyEntityController<Tra
         // 如果有新的TraceId，则直接使用，否则使用原来的
         try
         {
-            var ds = TraceData.Search(st.AppId, st.ItemId, "hour", st.StatTime, 20);
-            if (ds.Count == 0) return Content("找不到追踪数据");
+            var (sample, hasTrace) = TraceSampleHelper.Find(st.AppId, st.ItemId, "hour", st.StatTime, st.Errors > 0, e => ProjectScopeRules.FilterVisible(e) != null);
+            if (!hasTrace) return Content("找不到追踪数据");
+            if (sample == null) return Content(L.T("Sample data not found."));
 
-            var list = ProjectScopeRules.FilterVisible(SampleData.FindAllByDataIds(ds.Select(e => e.LinkId > 0 ? e.LinkId : e.Id).ToArray(), st.StatTime));
-            if (list.Count == 0) return Content(L.T("Sample data not found."));
-
-            traceId = list[0].TraceId;
+            traceId = sample.TraceId;
             st.TraceId = traceId;
 
             st.Update();

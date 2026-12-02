@@ -80,13 +80,11 @@ public class TraceDayStatController : WebReadOnlyEntityController<TraceDayStat>
         // 如果有新的TraceId，则直接使用，否则使用原来的
         try
         {
-            var ds = TraceData.Search(st.AppId, st.ItemId, "day", st.StatDate, 20);
-            if (ds.Count == 0) return JsonRefresh("找不到追踪数据");
+            var (sample, hasTrace) = TraceSampleHelper.Find(st.AppId, st.ItemId, "day", st.StatDate, st.Errors > 0, e => ProjectScopeRules.FilterVisible(e) != null);
+            if (!hasTrace) return JsonRefresh("找不到追踪数据");
+            if (sample == null) return JsonRefresh(L.T("Sample data not found."));
 
-            var list = ProjectScopeRules.FilterVisible(SampleData.FindAllByDataIds(ds.Select(e => e.LinkId > 0 ? e.LinkId : e.Id).ToArray(), st.StatDate));
-            if (list.Count == 0) return JsonRefresh(L.T("Sample data not found."));
-
-            traceId = list[0].TraceId;
+            traceId = sample.TraceId;
             st.TraceId = traceId;
 
             st.Update();
