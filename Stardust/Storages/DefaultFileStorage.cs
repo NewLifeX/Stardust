@@ -50,11 +50,17 @@ public abstract class DefaultFileStorage : DisposeBase, IFileStorage, ILogFeatur
     /// <summary>是否主动拉取其他节点发布的新文件。默认true</summary>
     public Boolean EnableFetch { get; set; } = true;
 
+    /// <summary>等待其他进程释放文件锁的超时时间，毫秒。默认30000</summary>
+    public Int32 FileLockTimeout { get; set; } = 30_000;
+
     private Int32 _initialized;
     private ICache _cache = new MemoryCache();
 
     // 地址缓存：节点名称 -> 地址信息
     private readonly ConcurrentDictionary<String, AddressInfo> _nodeAddresses = new(StringComparer.OrdinalIgnoreCase);
+
+    // 同一文件的并发下载合并，避免重复写临时文件
+    private readonly ConcurrentDictionary<String, Lazy<Task<Boolean>>> _fetchTasks = new(StringComparer.Ordinal);
 
     private TimerX? _scanTimer;
     #endregion
@@ -162,7 +168,11 @@ public abstract class DefaultFileStorage : DisposeBase, IFileStorage, ILogFeatur
         span?.AppendTag(new { topic = "NewFile", sourceNode = info.SourceNode, nodeName = NodeName, fileId = info.Id, path = info.Path });
 
         // 默认忽略本节点自己发布的消息（除非需要自愈）
-        if (info.SourceNode.EqualIgnoreCase(NodeName)) return;
+        if (info.SourceNode.EqualIgnoreCase(NodeName))
+        {
+            span?.AppendTag("outcome=self");
+            return;
+        }
 
         WriteLog("Received new file notification: {0}", msg);
 
@@ -172,7 +182,11 @@ public abstract class DefaultFileStorage : DisposeBase, IFileStorage, ILogFeatur
             for (var i = 0; i < 3 && !CheckLocalFile(info.Path, info.Hash); i++)
                 await Task.Delay(200 * (i + 1), cancellationToken).ConfigureAwait(false);
         }
-        if (CheckLocalFile(info.Path, info.Hash)) return;
+        if (CheckLocalFile(info.Path, info.Hash))
+        {
+            span?.AppendTag("outcome=exists");
+            return;
+        }
 
         var node = info.SourceNode + "";
         if (!info.InternalAddress.IsNullOrEmpty() && !info.ExternalAddress.IsNullOrEmpty())
@@ -189,13 +203,19 @@ public abstract class DefaultFileStorage : DisposeBase, IFileStorage, ILogFeatur
         if (!EnableFetch)
         {
             //WriteLog("已禁用文件拉取功能，跳过：{0}", info.Name);
+            span?.AppendTag("outcome=disabled");
             return;
         }
 
         try
         {
-            // 从源节点拉取文件数据
-            await FetchFileAsync(info, node, cancellationToken).ConfigureAwait(false);
+            // 同一文件的并发消息合并为一个下载任务，从源节点拉取文件数据
+            var ok = await FetchFileSingleFlightAsync(info, node, cancellationToken).ConfigureAwait(false);
+            span?.AppendTag(new { outcome = ok ? "ok" : "failed" });
+        }
+        catch (OperationCanceledException)
+        {
+            // 消费端关闭时取消，不计为同步异常
         }
         catch (Exception ex)
         {
@@ -204,7 +224,51 @@ public abstract class DefaultFileStorage : DisposeBase, IFileStorage, ILogFeatur
     }
 
     /// <summary>通过应用自定义的传输方式（如HTTP接口）从指定源节点拉取文件数据。</summary>
-    protected virtual async Task FetchFileAsync(IFileInfo file, String sourceNode, CancellationToken cancellationToken)
+    /// <param name="file">文件信息</param>
+    /// <param name="sourceNode">源节点名称</param>
+    /// <param name="cancellationToken">取消通知</param>
+    protected virtual Task FetchFileAsync(IFileInfo file, String sourceNode, CancellationToken cancellationToken) => FetchFileCoreAsync(file, sourceNode, cancellationToken);
+
+    /// <summary>拉取文件并返回是否成功。默认走 FetchFileCoreAsync，自定义传输方式请覆写 DownloadFileAsync。</summary>
+    /// <param name="file">文件信息</param>
+    /// <param name="sourceNode">源节点名称</param>
+    /// <param name="cancellationToken">取消通知</param>
+    /// <returns>本地文件是否已存在且哈希匹配</returns>
+    protected virtual Task<Boolean> FetchFileWithResultAsync(IFileInfo file, String sourceNode, CancellationToken cancellationToken) => FetchFileCoreAsync(file, sourceNode, cancellationToken);
+
+    /// <summary>同一文件的并发下载合并，避免重复写临时文件。</summary>
+    /// <param name="file">文件信息</param>
+    /// <param name="sourceNode">源节点名称</param>
+    /// <param name="cancellationToken">取消通知</param>
+    /// <returns>本地文件是否已存在且哈希匹配</returns>
+    private async Task<Boolean> FetchFileSingleFlightAsync(IFileInfo file, String sourceNode, CancellationToken cancellationToken)
+    {
+        if (file == null || file.Path.IsNullOrEmpty()) throw new ArgumentNullException(nameof(file));
+
+        var fileName = RootPath.CombinePath(file.Path).GetFullPath();
+        var key = fileName + "|" + file.Hash;
+        if (CheckFile(fileName, file.Hash)) return true;
+
+        var lazy = _fetchTasks.GetOrAdd(key, _ => new Lazy<Task<Boolean>>(
+            () => FetchFileWithResultAsync(file, sourceNode, cancellationToken),
+            LazyThreadSafetyMode.ExecutionAndPublication));
+        try
+        {
+            return await lazy.Value.ConfigureAwait(false);
+        }
+        finally
+        {
+            // 只移除本次任务，避免误删后来创建的任务。
+            // 失败不在这里重试，等待中的其他进程或下一次消息/扫描会接手，避免把消费端阻塞过久。
+            if (_fetchTasks.TryGetValue(key, out var current) && current == lazy) _fetchTasks.TryRemove(key, out _);
+        }
+    }
+
+    /// <summary>拉取文件核心流程。获取跨进程文件锁后下载并校验。</summary>
+    /// <param name="file">文件信息</param>
+    /// <param name="sourceNode">源节点名称</param>
+    /// <param name="cancellationToken">取消通知</param>
+    private async Task<Boolean> FetchFileCoreAsync(IFileInfo file, String sourceNode, CancellationToken cancellationToken)
     {
         if (file == null || file.Path.IsNullOrEmpty()) throw new ArgumentNullException(nameof(file));
         if (sourceNode.IsNullOrEmpty()) throw new ArgumentNullException(nameof(sourceNode));
@@ -216,41 +280,154 @@ public abstract class DefaultFileStorage : DisposeBase, IFileStorage, ILogFeatur
         url = url.Replace("{Id}", file.Id + "");
         url = url.Replace("{Name}", file.Name);
 
-        using var span = Tracer?.NewSpan("FileStorage-FetchFile", new { file.Name, url });
+        using var span = Tracer?.NewSpan("FileStorage-FetchFile", new { file.Id, file.Name, file.Path, file.Hash, sourceNode, url });
         WriteLog("Download file {0}, source: {1}", file.Name, url);
         try
         {
             var fileName = RootPath.CombinePath(file.Path).GetFullPath();
-
-            // 获取源节点基地址，通过HTTP等方式拉取文件数据
-            var key = $"client:{addr.NodeName}:{addr.InternalAddress}:{addr.ExternalAddress}";
-            var client = _cache.Get<ApiHttpClient>(key);
-            if (client == null)
+            if (CheckFile(fileName, file.Hash))
             {
-                client = new ApiHttpClient
-                {
-                    LoadBalanceMode = LoadBalanceMode.Race,
-                    DefaultUserAgent = HttpHelper.DefaultUserAgent,
-                    Timeout = 3_000,
-                    Tracer = Tracer,
-                    Log = Log,
-                };
-                if (!addr.InternalAddress.IsNullOrEmpty()) client.AddServer("内网", addr.InternalAddress);
-                if (!addr.ExternalAddress.IsNullOrEmpty()) client.AddServer("外网", addr.ExternalAddress);
-
-                _cache.Set(key, client, 600);
+                span?.AppendTag("outcome=exists");
+                return true;
             }
 
-            //await client.DownloadFileAsync(url, fileName, file.Hash, cancellationToken).ConfigureAwait(false);
-            // 使用竞速下载
-            await client.DownloadFileRaceAsync(url, fileName, file.Hash, false, cancellationToken).ConfigureAwait(false);
+            // 同一台机器上 StarWeb/StarServer 共用附件目录，用文件锁保证只有一个进程下载。
+            // 锁文件由操作系统在进程退出时自动释放，不需要僵尸检测。
+            var lockFile = await AcquireFileLockAsync(fileName, file.Hash, cancellationToken).ConfigureAwait(false);
+            if (lockFile == null)
+            {
+                if (CheckFile(fileName, file.Hash))
+                {
+                    span?.AppendTag("outcome=exists");
+                    return true;
+                }
 
-            WriteLog("Download file {0}, success: {1}", file.Name, client.Current?.Address);
+                span?.AppendTag("outcome=wait-timeout");
+                WriteLog("Download file {0}, wait timeout", file.Name);
+                return false;
+            }
+
+            try
+            {
+                // 拿到锁后再次确认，避免等待期间其他进程已经下载完成。
+                if (CheckFile(fileName, file.Hash))
+                {
+                    span?.AppendTag("outcome=exists");
+                    return true;
+                }
+
+                // 获取源节点基地址，通过HTTP等方式拉取文件数据
+                var key = $"client:{addr.NodeName}:{addr.InternalAddress}:{addr.ExternalAddress}";
+                var client = _cache.Get<ApiHttpClient>(key);
+                if (client == null)
+                {
+                    client = new ApiHttpClient
+                    {
+                        LoadBalanceMode = LoadBalanceMode.Race,
+                        DefaultUserAgent = HttpHelper.DefaultUserAgent,
+                        Timeout = 3_000,
+                        Tracer = Tracer,
+                        Log = Log,
+                    };
+                    if (!addr.InternalAddress.IsNullOrEmpty()) client.AddServer("内网", addr.InternalAddress);
+                    if (!addr.ExternalAddress.IsNullOrEmpty()) client.AddServer("外网", addr.ExternalAddress);
+
+                    _cache.Set(key, client, 600);
+                }
+
+                //await client.DownloadFileAsync(url, fileName, file.Hash, cancellationToken).ConfigureAwait(false);
+                // 使用竞速下载。锁持有到 SaveFileAsync 完成改名，避免其他进程抢到临时文件。
+                await DownloadFileAsync(client, url, fileName, file.Hash, cancellationToken).ConfigureAwait(false);
+
+                span?.AppendTag("outcome=downloaded");
+                WriteLog("Download file {0}, success: {1}", file.Name, client.Current?.Address);
+                if (!File.Exists(fileName))
+                {
+                    span?.AppendTag("outcome=missing-after-download");
+                    return false;
+                }
+
+                return true;
+            }
+            finally
+            {
+                // 不删除 .lock 文件：在 Unix 上删除正在被其他进程持有的锁文件会破坏互斥。
+                // 文件本身不持有锁，下一次 OpenOrCreate 会正常打开。
+                lockFile.Dispose();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
             span?.SetError(ex);
             WriteLog("Download file {0}, error: {1}", file.Name, ex.Message);
+            return false;
+        }
+    }
+
+    /// <summary>下载文件到指定路径。默认使用竞速下载，子类可覆写为自定义传输方式。</summary>
+    /// <param name="client">源节点客户端</param>
+    /// <param name="url">下载地址</param>
+    /// <param name="fileName">目标文件完整路径</param>
+    /// <param name="expectedHash">预期哈希</param>
+    /// <param name="cancellationToken">取消通知</param>
+    protected virtual Task DownloadFileAsync(ApiHttpClient client, String url, String fileName, String? expectedHash, CancellationToken cancellationToken)
+        => client.DownloadFileRaceAsync(url, fileName, expectedHash, false, cancellationToken);
+
+    /// <summary>获取跨进程文件锁。锁文件由操作系统在进程退出时自动释放。</summary>
+    /// <param name="fileName">目标文件完整路径</param>
+    /// <param name="hash">文件哈希</param>
+    /// <param name="cancellationToken">取消通知</param>
+    /// <returns>锁文件流；已存在目标文件或等待超时返回 null</returns>
+    protected async Task<FileStream?> AcquireFileLockAsync(String fileName, String? hash, CancellationToken cancellationToken)
+    {
+        var lockFile = fileName + ".lock";
+        var start = Runtime.TickCount64;
+        while (true)
+        {
+            if (CheckFile(fileName, hash)) return null;
+
+            try
+            {
+                lockFile.EnsureDirectory(true);
+                return new FileStream(lockFile, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            }
+            catch (IOException)
+            {
+                // 其他进程正在下载，等待其完成或释放锁
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                WriteLog("Failed to acquire file lock {0}: {1}", lockFile, ex.Message);
+                return null;
+            }
+
+            if (FileLockTimeout <= 0 || Runtime.TickCount64 - start >= FileLockTimeout) return null;
+
+            await Task.Delay(200, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>检查指定完整路径的文件是否存在且哈希匹配。</summary>
+    /// <param name="fileName">文件完整路径</param>
+    /// <param name="hash">文件哈希</param>
+    /// <returns></returns>
+    private static Boolean CheckFile(String fileName, String? hash)
+    {
+        var fi = new FileInfo(fileName);
+        if (!fi.Exists) return false;
+        if (hash.IsNullOrEmpty()) return true;
+
+        try
+        {
+            return fi.VerifyHash(hash);
+        }
+        catch (IOException)
+        {
+            return false;
         }
     }
     #endregion
