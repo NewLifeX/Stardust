@@ -2,10 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
+using System.Security.Claims;
+using System.Security.Principal;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Moq;
 using NewLife.Log;
+using NewLife.Model;
 using Stardust.Extensions;
 using Xunit;
 
@@ -60,9 +63,40 @@ public class TracerMiddlewareTests : IDisposable
 
         var tracer = new Mock<ITracer>();
         tracer.Setup(t => t.NewSpan(It.IsAny<String>())).Returns(span.Object);
+        tracer.SetupGet(t => t.MaxTagLength).Returns(1024);
         TracerMiddleware.Tracer = tracer.Object;
 
         return (Create(), span);
+    }
+
+    /// <summary>测试用户。魔方 SetPrincipal 会把实现 IIdentity 的用户对象放进 HttpContext.User.Identity</summary>
+#pragma warning disable CS0618
+    private sealed class TestUser : IIdentity, IManageUser
+    {
+        public Int32 Id { get; set; }
+        public Int32 ID { get => Id; set => Id = value; }
+        public String Name { get; set; } = "";
+        public String? NickName { get; set; }
+        public Boolean Enable { get; set; } = true;
+
+        String? IIdentity.AuthenticationType => "Test";
+        Boolean IIdentity.IsAuthenticated => true;
+    }
+#pragma warning restore CS0618
+
+    /// <summary>设置当前登录用户</summary>
+    private static void SetUser(HttpContext ctx, Int32 id, String name) =>
+        ctx.User = new GenericPrincipal(new TestUser { Id = id, Name = name }, []);
+
+    /// <summary>设置标准 ClaimsPrincipal，用于验证非 IManageUser 不写标签</summary>
+    private static void SetClaimsUser(HttpContext ctx, String id, String name) =>
+        ctx.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, id), new Claim(ClaimTypes.Name, name)], "Test"));
+
+    /// <summary>设置租户快照，模拟 ProjectScopeMiddleware 写入的 Items</summary>
+    private static void SetTenant(HttpContext ctx, Int32 id, String? name = null)
+    {
+        ctx.Items["TenantId"] = id;
+        if (name != null) ctx.Items["TenantName"] = name;
     }
 
     private static DefaultHttpContext CreateContext(String path)
@@ -368,5 +402,181 @@ public class TracerMiddlewareTests : IDisposable
         await mw.Invoke(ctx);
 
         span.Verify(s => s.Abandon(), Times.Never);
+    }
+
+    [Fact]
+    [DisplayName("用户标签_写入第一行之后")]
+    public async Task UserTag_WriteAfterFirstLine()
+    {
+        var (mw, span) = CreateWithSpan();
+        var ctx = CreateContext("/api/order/delete");
+        SetUser(ctx, 12345, "zhangsan");
+
+        await mw.Invoke(ctx);
+
+        var tag = span.Object.Tag;
+        Assert.NotNull(tag);
+        var lines = tag!.Split("\r\n");
+        Assert.Equal("user=12345(zhangsan)", lines[1]);
+    }
+
+    [Fact]
+    [DisplayName("用户标签_账号为空时只写用户编号")]
+    public async Task UserTag_EmptyName_UsesIdOnly()
+    {
+        var (mw, span) = CreateWithSpan();
+        var ctx = CreateContext("/api/order/delete");
+        SetUser(ctx, 12345, "");
+
+        await mw.Invoke(ctx);
+
+        var tag = span.Object.Tag;
+        Assert.NotNull(tag);
+        Assert.EndsWith("\r\nuser=12345", tag!);
+        Assert.DoesNotContain("(", tag!);
+    }
+
+    [Fact]
+    [DisplayName("用户标签_过滤账号中的换行")]
+    public async Task UserTag_SanitizesNewLine()
+    {
+        var (mw, span) = CreateWithSpan();
+        var ctx = CreateContext("/api/order/delete");
+        SetUser(ctx, 12345, "zhang\r\nsan");
+
+        await mw.Invoke(ctx);
+
+        var tag = span.Object.Tag;
+        Assert.NotNull(tag);
+        Assert.Contains("user=12345(zhangsan)", tag!);
+        Assert.DoesNotContain("zhang\r\nsan", tag!);
+    }
+
+    [Fact]
+    [DisplayName("用户标签_匿名不写")]
+    public async Task UserTag_Anonymous_NoTag()
+    {
+        var (mw, span) = CreateWithSpan();
+        var ctx = CreateContext("/api/order/delete");
+
+        await mw.Invoke(ctx);
+
+        Assert.DoesNotContain("user=", span.Object.Tag ?? "");
+    }
+
+    [Fact]
+    [DisplayName("用户标签_同时写入用户和租户")]
+    public async Task UserTag_WithTenant()
+    {
+        var (mw, span) = CreateWithSpan();
+        var ctx = CreateContext("/api/order/delete");
+        SetUser(ctx, 12345, "zhangsan");
+        SetTenant(ctx, 7, "星尘");
+
+        await mw.Invoke(ctx);
+
+        var tag = span.Object.Tag;
+        Assert.NotNull(tag);
+        var lines = tag!.Split("\r\n");
+        Assert.Equal("user=12345(zhangsan)", lines[1]);
+        Assert.Equal("tenant=7(星尘)", lines[2]);
+    }
+
+    [Fact]
+    [DisplayName("用户标签_只有租户也写")]
+    public async Task UserTag_TenantOnly()
+    {
+        var (mw, span) = CreateWithSpan();
+        var ctx = CreateContext("/api/order/delete");
+        SetTenant(ctx, 0);
+
+        await mw.Invoke(ctx);
+
+        var tag = span.Object.Tag ?? "";
+        Assert.Contains("tenant=0", tag);
+        Assert.DoesNotContain("user=", tag);
+    }
+
+    [Fact]
+    [DisplayName("用户标签_租户名称过滤换行")]
+    public async Task UserTag_TenantNameSanitized()
+    {
+        var (mw, span) = CreateWithSpan();
+        var ctx = CreateContext("/api/order/delete");
+        SetTenant(ctx, 7, "星\r\n尘");
+
+        await mw.Invoke(ctx);
+
+        var tag = span.Object.Tag ?? "";
+        Assert.Contains("tenant=7(星尘)", tag);
+        Assert.DoesNotContain("星\r\n尘", tag);
+    }
+
+    [Fact]
+    [DisplayName("用户标签_无租户不写")]
+    public async Task UserTag_NoTenant()
+    {
+        var (mw, span) = CreateWithSpan();
+        var ctx = CreateContext("/api/order/delete");
+
+        await mw.Invoke(ctx);
+
+        Assert.DoesNotContain("tenant=", span.Object.Tag ?? "");
+    }
+
+    [Fact]
+    [DisplayName("用户标签_标准ClaimsPrincipal不写")]
+    public async Task UserTag_ClaimsPrincipal_NoTag()
+    {
+        var (mw, span) = CreateWithSpan();
+        var ctx = CreateContext("/api/order/delete");
+        SetClaimsUser(ctx, "12345", "zhangsan");
+
+        await mw.Invoke(ctx);
+
+        Assert.DoesNotContain("user=", span.Object.Tag ?? "");
+    }
+
+    [Fact]
+    [DisplayName("用户标签_从Items兜底取用户")]
+    public async Task UserTag_FallbackToItems()
+    {
+        var (mw, span) = CreateWithSpan();
+        var ctx = CreateContext("/api/order/delete");
+        ctx.Items["CurrentUser"] = new TestUser { Id = 12345, Name = "zhangsan" };
+        SetClaimsUser(ctx, "999", "other");
+
+        await mw.Invoke(ctx);
+
+        Assert.Contains("user=12345(zhangsan)", span.Object.Tag ?? "");
+    }
+
+    [Fact]
+    [DisplayName("用户标签_位于请求体之前且不被尾部截断")]
+    public async Task UserTag_BeforeRequestBody_AndSurvivesTruncation()
+    {
+        var span = new Mock<ISpan>();
+        span.SetupAllProperties();
+
+        var tracer = new Mock<ITracer>();
+        tracer.Setup(t => t.NewSpan(It.IsAny<String>())).Returns(span.Object);
+        tracer.SetupGet(t => t.MaxTagLength).Returns(128);
+        TracerMiddleware.Tracer = tracer.Object;
+
+        var mw = new TracerMiddleware(ctx =>
+        {
+            span.Object.Tag += "\r\n<=\r\nBODY" + new String('x', 500);
+            return Task.CompletedTask;
+        });
+        var context = CreateContext("/api/order/delete");
+        SetUser(context, 12345, "zhangsan");
+
+        await mw.Invoke(context);
+
+        var tag = span.Object.Tag;
+        Assert.NotNull(tag);
+        Assert.True(tag!.Length <= 128);
+        Assert.Contains("user=12345(zhangsan)", tag);
+        Assert.True(tag.IndexOf("user=", StringComparison.Ordinal) < tag.IndexOf("BODY", StringComparison.Ordinal));
     }
 }

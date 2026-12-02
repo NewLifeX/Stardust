@@ -4,12 +4,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using NewLife;
 using NewLife.Collections;
 using NewLife.Log;
+using NewLife.Model;
 using NewLife.Web;
 using Stardust.Monitors;
 using HttpContext = Microsoft.AspNetCore.Http.HttpContext;
@@ -21,6 +23,10 @@ namespace Stardust.Extensions;
 public class TracerMiddleware(RequestDelegate next)
 {
     private readonly RequestDelegate _next = next ?? throw new ArgumentNullException(nameof(next));
+
+    private const String CurrentUserKey = "CurrentUser";
+    private const String TenantIdKey = "TenantId";
+    private const String TenantNameKey = "TenantName";
 
     /// <summary>跟踪器</summary>
     public static ITracer? Tracer { get; set; }
@@ -221,8 +227,81 @@ public class TracerMiddleware(RequestDelegate next)
         }
         finally
         {
+            if (span != null) FillIdentityTag(span, ctx);
+
             span?.Dispose();
         }
+    }
+
+    /// <summary>把当前登录用户和租户写入数据标签头部。取不到时不写</summary>
+    /// <remarks>
+    /// 星尘中间件位于认证之前，创建标签时用户尚未解析；请求结束后再取，
+    /// 此时魔方的 ProjectScopeMiddleware/EntityAuthorize 已通过 ManageProvider.TryLogin
+    /// 把 XCode 用户对象写入 HttpContext.User.Identity。
+    /// 租户上下文由 Cube 的 DataScopeMiddleware 用 AsyncLocal 维护并在请求结束时还原，
+    /// 外层中间件拿不到，因此由 ProjectScopeMiddleware 提前快照到 HttpContext.Items。
+    /// </remarks>
+    /// <param name="span">入口片段</param>
+    /// <param name="ctx">Http上下文</param>
+    private static void FillIdentityTag(ISpan span, HttpContext ctx)
+    {
+        if (span == null || span.Tag.IsNullOrEmpty()) return;
+
+        // 优先 HttpContext.User.Identity（魔方 SetPrincipal 写入的 XCode 用户对象）；
+        // 认证中间件覆盖 User 时，再从 ManageProvider 使用的 Items["CurrentUser"] 兜底
+        var user = ctx.User?.Identity as IManageUser ?? ctx.Items[CurrentUserKey] as IManageUser;
+
+        // 租户快照由 ProjectScopeMiddleware 写入；0表示管理后台，-1表示没有租户上下文
+        var tenantId = ctx.Items[TenantIdKey].ToInt(-1);
+        if ((user == null || user.Id <= 0) && tenantId < 0) return;
+
+        var lines = new List<String>(2);
+        if (user != null && user.Id > 0)
+        {
+            var name = SanitizeName(user.Name);
+            lines.Add(name.IsNullOrEmpty() ? $"user={user.Id}" : $"user={user.Id}({name})");
+        }
+        if (tenantId >= 0)
+        {
+            var tenantName = SanitizeName(ctx.Items[TenantNameKey] as String);
+            lines.Add(tenantName.IsNullOrEmpty() ? $"tenant={tenantId}" : $"tenant={tenantId}({tenantName})");
+        }
+
+        var maxLength = Tracer?.MaxTagLength ?? 1024;
+        if (maxLength <= 0) return;
+
+        // 插到第一行之后，确保位于请求体/响应体之前，不会被尾部截断。
+        // 第一行本身过长放不下时，退化为插到最前面，优先保证能查到人
+        var tag = span.Tag;
+        var value = String.Join("\r\n", lines);
+        var line = value + "\r\n";
+        var p = tag.IndexOf('\n');
+        String newTag;
+        if (p >= 0 && p + 1 + line.Length <= maxLength)
+            newTag = tag.Insert(p + 1, line);
+        else if (tag.Length + 2 + value.Length <= maxLength)
+            newTag = tag + "\r\n" + value;
+        else
+            newTag = line + tag;
+        span.Tag = newTag.Cut(maxLength);
+    }
+
+    /// <summary>清洗账号，去掉换行和控制字符，最长64字符</summary>
+    /// <param name="name">账号</param>
+    /// <returns>清洗后的账号；没有有效字符时返回空</returns>
+    private static String? SanitizeName(String? name)
+    {
+        if (name.IsNullOrEmpty()) return null;
+
+        var sb = new StringBuilder(Math.Min(name.Length, 64));
+        foreach (var ch in name)
+        {
+            if (ch == '\r' || ch == '\n' || Char.IsControl(ch)) continue;
+            sb.Append(ch);
+            if (sb.Length >= 64) break;
+        }
+
+        return sb.ToString().Trim();
     }
 
     /// <summary>支持作为标签数据的内容类型</summary>
