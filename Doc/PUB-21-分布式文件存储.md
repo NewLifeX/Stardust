@@ -50,6 +50,18 @@ Stardust 实现了轻量级的**分布式文件存储**方案，基于**写扩�
 
 **新节点加入**：定时扫描附件表 → 发现本地缺失文件 → 逐个发布 FileRequest → 从现有节点同步
 
+### 并发下载与跨进程锁
+
+同一台服务器上可能同时运行 StarWeb 和 StarServer，并共用 `UploadPath`。为避免两个进程同时下载同一文件、同时写 `.tmp`：
+
+- **进程内单飞**：同一进程按“目标路径 + 哈希”只保留一个下载任务；重复的 `NewFile`/`FileRequest` 等待同一任务，不重复写文件。
+- **跨进程文件锁**：下载前独占打开 `目标文件.lock`，锁持有到“下载 + 哈希校验 + 改名”完成；进程退出时操作系统自动释放。拿不到锁的进程每 200ms 检查正式文件，默认最多等 `FileLockTimeout`（30 秒）；对方成功则直接返回，对方失败则接手。
+- **临时文件**：下载写入 `目标文件.tmp`，校验后原子改名；锁覆盖改名过程，避免其他进程抢到临时文件。
+- 锁文件不删除；文件本身不持有锁，下一次 `OpenOrCreate` 会正常打开。
+- 失败由等待中的进程、下一条消息或扫描定时器重试。
+
+埋点方面，`FileStorage-FetchFile` 增加 `outcome=exists/downloaded/wait-timeout` 标签，`FileStorage-NewFile` 增加 `outcome=ok/failed`，便于区分“本地已存在 / 下载成功 / 等待超时”。
+
 ## 相关代码
 
 - `Stardust.Server/Services/FileStorageService.cs` — 文件存储服务
