@@ -328,7 +328,7 @@ traceparent: 00-<trace-id>-<span-id>-<flags>
 
 | 类型 | Span 名称 | Tag | 错误判定 |
 |------|-----------|-----|----------|
-| Web 入口 | `{METHOD} {路由模板或路径}` | `{METHOD} {原始URL}` | 服务端 5xx 或未处理异常 |
+| Web 入口 | `{METHOD} {路由模板或路径}` | `{IP} {METHOD} {原始URL}`；已登录时下一行 `user={id}({账号})`，多租户时再下一行 `tenant={id}({租户名})` | 服务端 5xx 或未处理异常 |
 | 向外 HTTP | `{METHOD} {host}{path}`（浏览器同源保留 path） | 完整 URL | 客户端 4xx/5xx 或网络异常 |
 | 数据库 | `db:{system}:{action}:{tables}`，如 `db:sqlite:select:users` | SQL 文本（截断到 `MaxTagLength`） | 驱动异常 |
 | Redis | `redis:{COMMAND}`，如 `redis:GET` | key/参数摘要（截断） | 客户端异常 |
@@ -336,6 +336,10 @@ traceparent: 00-<trace-id>-<span-id>-<flags>
 - SQL 表名识别 `from`、`insert into`、`update`、`join`、`drop table`、`truncate table`，并去掉日期分表后缀。
 - 自动埋点不得影响业务：所有采集代码必须捕获并忽略自身异常。
 - 同一请求只产生一个入口 Span；框架中间件与底层 HTTP 自动入口通过请求标记去重。
+- .NET 的 `TracerMiddleware` 在请求结束后从 `HttpContext.User.Identity` 取 `IManageUser`，写入 `user={id}({账号})`。账号是登录账号，不是昵称；取不到用户（匿名、非魔方应用、认证失败）时不写。
+- 租户信息由 Cube 的 `DataScopeMiddleware` 在请求内快照到 `HttpContext.Items`（`TenantId`/`TenantName`），`TracerMiddleware` 在请求结束后读取，写入 `tenant={id}({租户名})`。0 表示管理后台；没有租户上下文或未开启多租户时不写。
+- 用户行/租户行位于第一行之后、请求体/响应体之前；`MaxTagLength` 只截断尾部，所以这些行不会被裁掉。第一行本身过长放不下时，会退化为插到最前面。
+- 这些行只用于“刚好采到这条明细”时定位操作人和租户，不应当作审计证据；调用链分享会带出 tag，注意访问权限与分享有效期。很少触发的开关建议单独命名成独立埋点，避免和常用接口共用采样配额。
 
 ---
 
