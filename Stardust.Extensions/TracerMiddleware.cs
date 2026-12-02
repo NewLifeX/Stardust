@@ -239,7 +239,7 @@ public class TracerMiddleware(RequestDelegate next)
     /// 此时魔方的 ProjectScopeMiddleware/EntityAuthorize 已通过 ManageProvider.TryLogin
     /// 把 XCode 用户对象写入 HttpContext.User.Identity。
     /// 租户上下文由 Cube 的 DataScopeMiddleware 用 AsyncLocal 维护并在请求结束时还原，
-    /// 外层中间件拿不到，因此由 ProjectScopeMiddleware 提前快照到 HttpContext.Items。
+    /// 外层中间件拿不到，因此由该中间件提前快照到 HttpContext.Items。
     /// </remarks>
     /// <param name="span">入口片段</param>
     /// <param name="ctx">Http上下文</param>
