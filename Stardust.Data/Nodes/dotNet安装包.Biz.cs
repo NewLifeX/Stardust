@@ -140,6 +140,23 @@ public partial class DotNetPackage : Entity<DotNetPackage>
     /// <summary>按版本号查询所有安装包</summary>
     /// <param name="version">版本号</param>
     public static IList<DotNetPackage> FindAllByVersion(String version) => FindAll(_.Version == version);
+
+    /// <summary>按文件名查询安装包。文件缓存回源时用它拿到外网来源</summary>
+    /// <param name="fileName">安装包文件名</param>
+    /// <returns>安装包；未找到返回 null</returns>
+    public static DotNetPackage FindByFileName(String fileName)
+    {
+        if (fileName.IsNullOrEmpty()) return null;
+
+        // 文件名在下载地址里唯一，优先取启用且在前的记录
+        var list = FindAll(_.FileName == fileName, _.Id.Desc(), null, 0, 0);
+        foreach (var item in list)
+        {
+            if (item.Enable) return item;
+        }
+
+        return list.FirstOrDefault();
+    }
     #endregion
 
     #region 业务操作

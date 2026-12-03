@@ -1,3 +1,4 @@
+using System;
 ﻿using Stardust.Data.Nodes;
 using Stardust.Models;
 using Xunit;
@@ -129,6 +130,49 @@ public class DotNetPackagePushTests
         finally
         {
             if (created) pkg10.Delete();
+        }
+    }
+
+    /// <summary>按文件名回查：优先返回启用记录，禁用的同名记录不参与回源</summary>
+    [Fact]
+    [Trait("Category", "Nodes")]
+    public void FindByFileName_PrefersEnabled()
+    {
+        var name = $"aspnetcore-runtime-test-{Guid.NewGuid():n}-linux-arm64.tar.gz";
+        var disabled = new DotNetPackage
+        {
+            Version = "99.9.1",
+            Kind = "aspnet",
+            OSKind = OSKind.Linux,
+            Architecture = CpuArch.Arm64,
+            FileName = name,
+            Source = "https://builds.dotnet.microsoft.com/dotnet/disabled.tar.gz",
+            Enable = false,
+        };
+        disabled.Insert();
+        var enabled = new DotNetPackage
+        {
+            Version = "99.9.2",
+            Kind = "aspnet",
+            OSKind = OSKind.Linux,
+            Architecture = CpuArch.Arm64,
+            FileName = name,
+            Source = "https://builds.dotnet.microsoft.com/dotnet/enabled.tar.gz",
+            Enable = true,
+        };
+        enabled.Insert();
+        try
+        {
+            var pkg = DotNetPackage.FindByFileName(name);
+            Assert.NotNull(pkg);
+            Assert.True(pkg!.Enable);
+            Assert.Equal("99.9.2", pkg.Version);
+            Assert.Null(DotNetPackage.FindByFileName(""));
+        }
+        finally
+        {
+            enabled.Delete();
+            disabled.Delete();
         }
     }
 }

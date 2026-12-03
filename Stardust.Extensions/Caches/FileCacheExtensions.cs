@@ -2,6 +2,7 @@
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
@@ -24,8 +25,9 @@ public static class FileCacheExtensions
     /// <param name="localPath">本地缓存目录</param>
     /// <param name="getWhiteIP"></param>
     /// <param name="uplinkServer">上级地址，用于下载本地不存在的文件</param>
+    /// <param name="fetchMissing">缺文件时的中转回调，用于无外网环境经在线节点回源</param>
     /// <returns></returns>
-    public static void UseFileCache(this IApplicationBuilder app, String requestPath, String localPath, Func<String>? getWhiteIP = null, String? uplinkServer = null)
+    public static void UseFileCache(this IApplicationBuilder app, String requestPath, String localPath, Func<String>? getWhiteIP = null, String? uplinkServer = null, Func<String, Task<Boolean>>? fetchMissing = null)
     {
         var cacheRoot = localPath.GetBasePath().EnsureDirectory(false);
         XTrace.WriteLine("FileCache: {0}", cacheRoot);
@@ -37,6 +39,7 @@ public static class FileCacheExtensions
             ServiceProvider = app.ApplicationServices,
             // 拼接上游地址时需要补回请求虚拟路径，否则会请求到站点根目录
             RequestPath = requestPath,
+            FetchMissingAsync = fetchMissing,
         };
 
         if (uplinkServer.IsNullOrEmpty())

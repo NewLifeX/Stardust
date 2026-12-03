@@ -43,6 +43,9 @@ class CacheFileProvider : IFileProvider
     /// <summary>获取服务器地址的委托。方便实时更新</summary>
     public Func<String[]>? GetServers { get; set; }
 
+    /// <summary>缺文件时的中转回调。上游都取不到时调用，返回true表示文件已就绪</summary>
+    public Func<String, Task<Boolean>>? FetchMissingAsync { get; set; }
+
     /// <summary>索引信息文件。列出扩展显示的文件内容</summary>
     public String? IndexInfoFile { get; set; }
 
@@ -75,6 +78,9 @@ class CacheFileProvider : IFileProvider
 
     /// <summary>失败负缓存。key为子路径，value为失败时间</summary>
     private readonly ConcurrentDictionary<String, DateTime> _failed = new();
+
+    /// <summary>中转拉取信号量。缺文件时经资源中转回源，同样限制并发，避免请求线程排队</summary>
+    private readonly SemaphoreSlim _relaySemaphore = new(2, 2);
 
     /// <summary>共享HttpClient。复用连接池，避免每次请求新建TCP连接导致TIME_WAIT堆积</summary>
     private static HttpClient? _client;
@@ -173,10 +179,59 @@ class CacheFileProvider : IFileProvider
                 });
             }
         }
+
+        // 上游取不到时，尝试通过资源中转节点回源
+        if ((fi == null || !fi.Exists) && FetchMissingAsync != null)
+            fi = FetchMissing(subpath, fullPath, span)?.AsFile();
+
         if (fi == null || !fi.Exists) return new NotFoundFileInfo(subpath);
 
         var fileInfo = new FileInfo(fullPath);
         return IsExcluded(fileInfo, _filters) ? new NotFoundFileInfo(subpath) : new PhysicalFileInfo(fileInfo);
+    }
+
+    /// <summary>经资源中转补齐缺失文件</summary>
+    /// <param name="subpath">缓存相对路径</param>
+    /// <param name="fullPath">本地完整路径</param>
+    /// <param name="span">追踪片段</param>
+    /// <returns>文件路径；失败返回空</returns>
+    private String? FetchMissing(String subpath, String fullPath, ISpan? span)
+    {
+        var key = "relay:" + subpath;
+        if (_failed.TryGetValue(key, out var time) && DateTime.Now - time < NegativeCacheDuration) return null;
+
+        // 拿不到名额直接404，不能把请求线程长期占用在等待中转上
+        if (!_relaySemaphore.Wait(0))
+        {
+            span?.AppendTag("Relay fetch concurrency limit reached; skipping this request.");
+            return null;
+        }
+
+        try
+        {
+            span?.AppendTag("relay");
+            XTrace.WriteLine("Fetching missing file through relay: {0}", subpath);
+
+            var ok = FetchMissingAsync!(subpath).ConfigureAwait(false).GetAwaiter().GetResult();
+            if (!ok)
+            {
+                _failed[key] = DateTime.Now;
+                return null;
+            }
+
+            return File.Exists(fullPath) ? fullPath : null;
+        }
+        catch (Exception ex)
+        {
+            _failed[key] = DateTime.Now;
+            span?.SetError(ex, null);
+            XTrace.WriteLine("Relay fetch failed for {0}: {1}", subpath, ex.Message);
+            return null;
+        }
+        finally
+        {
+            _relaySemaphore.Release();
+        }
     }
 
     async Task<String?> DownloadFile(String subpath, String fullPath, String[]? svrs = null)

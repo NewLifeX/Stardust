@@ -144,6 +144,26 @@ namespace Stardust.Data.Deployment
             return FindAll(exp, page);
         }
 
+        /// <summary>资源中转任务查询。只查 Relay 与 RelayCache 两类附件</summary>
+        /// <param name="category">分类。空表示两类都查</param>
+        /// <param name="enable">是否成功</param>
+        /// <param name="start">开始时间</param>
+        /// <param name="end">结束时间</param>
+        /// <param name="keyWord">关键字</param>
+        /// <param name="page">分页参数</param>
+        /// <returns>实体列表</returns>
+        public static IList<Attachment> SearchRelay(String category, Boolean? enable, DateTime start, DateTime end, String keyWord, PageParameter page)
+        {
+            var exp = new WhereExpression();
+            exp &= _.Category == "Relay" | _.Category == "RelayText" | _.Category == "RelayCache";
+            if (!category.IsNullOrEmpty()) exp &= _.Category == category;
+            if (enable != null) exp &= _.Enable == enable.Value;
+            exp &= _.Id.Between(start, end, Meta.Factory.Snow);
+            if (!keyWord.IsNullOrEmpty()) exp &= _.FileName.Contains(keyWord) | _.Source.Contains(keyWord) | _.Remark.Contains(keyWord);
+
+            return FindAll(exp, page);
+        }
+
         // Select Count(ID) as ID,Category From Attachment Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By ID Desc limit 20
         private static readonly FieldCache<Attachment> _CategoryCache = new FieldCache<Attachment>(nameof(Category))
         {

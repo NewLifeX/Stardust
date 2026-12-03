@@ -12,14 +12,16 @@ public class DotNetSyncService : IHostedService
 {
     private readonly ITracer _tracer;
     private readonly StarServerSetting _setting;
+    private readonly RelayService _relay;
     private TimerX _timer;
     private Int32 _lastPeriod;
     private readonly HttpClient _http;
 
-    public DotNetSyncService(ITracer tracer, StarServerSetting setting)
+    public DotNetSyncService(ITracer tracer, StarServerSetting setting, RelayService relay)
     {
         _tracer = tracer;
         _setting = setting;
+        _relay = relay;
         // 单个大版本的元数据近 2MB，弱网（1.5MB/35s 量级）下 30 秒默认超时必然中断，这里放宽到 2 分钟
         _http = new HttpClient { Timeout = TimeSpan.FromSeconds(120) };
     }
@@ -215,7 +217,7 @@ public class DotNetSyncService : IHostedService
     {
         XTrace.WriteLine("DotNetSyncService.Sync {0}", url);
 
-        var json = await _http.GetStringAsync(url);
+        var json = await GetStringAsync(url, span).ConfigureAwait(false);
         var js = JsonParser.Decode(json);
         var releases = js["releases"] as IList<Object>;
         if (releases == null) return;
@@ -251,6 +253,30 @@ public class DotNetSyncService : IHostedService
                 foreach (var s in sdks)
                     SyncSdk(s as IDictionary<String, Object>, sdkPkgs);
             }
+        }
+    }
+
+    /// <summary>获取同步元数据。直连失败时改走资源中转</summary>
+    /// <param name="url">元数据地址</param>
+    /// <param name="span">追踪片段</param>
+    /// <returns>JSON 文本</returns>
+    private async Task<String> GetStringAsync(String url, ISpan span)
+    {
+        try
+        {
+            return await _http.GetStringAsync(url).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            if (_relay == null || _setting.RelayNodes.IsNullOrEmpty()) throw;
+
+            span?.AppendTag("relay");
+            XTrace.WriteLine("Direct fetch failed ({0}); trying relay for {1}", ex.Message, url);
+
+            var text = await _relay.FetchTextAsync(url, "releases.json").ConfigureAwait(false);
+            if (text.IsNullOrEmpty()) throw new Exception(L.T("Failed to fetch {0} directly or through a relay.", url), ex);
+
+            return text;
         }
     }
 
@@ -347,8 +373,8 @@ public class DotNetSyncService : IHostedService
                     allPkgs.Remove(dup);
                 }
 
-                // 手动上传的记录（Source 指向 Cube 附件）不被自动同步覆盖
-                if (!keep.Source.StartsWith("/cube/file"))
+                // 手动上传的记录（Source 指向 Cube 附件）或已镜像到平台文件缓存的记录，不被自动同步覆盖
+                if (!keep.Source.StartsWith("/cube/file") && !keep.Source.StartsWith("/files/"))
                 {
                     // 仅字段实际变化才更新，避免 XCode 拦截器触发无意义 UPDATE
                     if (keep.FileName != name || keep.Source != url || keep.FileHash != hash)
@@ -444,8 +470,8 @@ public class DotNetSyncService : IHostedService
                     sdkPkgs.Remove(dup);
                 }
 
-                // 手动上传的记录不被自动同步覆盖
-                if (!keep.Source.StartsWith("/cube/file"))
+                // 手动上传或已镜像到平台文件缓存的记录不被自动同步覆盖
+                if (!keep.Source.StartsWith("/cube/file") && !keep.Source.StartsWith("/files/"))
                 {
                     // 仅字段实际变化才更新
                     if (keep.FileName != name || keep.Source != url || keep.FileHash != hash)

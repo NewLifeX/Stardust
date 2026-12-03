@@ -120,6 +120,8 @@ public class Startup
         services.AddSingleton<InstallService>();
         services.AddSingleton<HomeService>();
         services.AddSingleton<BrowserTokenService>();
+        services.AddSingleton<RelayService>();
+        services.AddSingleton<FileUploadService>();
 
         services.AddSingleton<NodeSessionManager>();
         services.AddSingleton<AppSessionManager>();
@@ -168,6 +170,7 @@ public class Startup
         services.AddHostedService<NodeStatService>();
         services.AddHostedService<AppSecurityService>();
         services.AddHostedService<HotAppEventService>();
+        services.AddHostedService<RelayPatrolService>();
 
         // 注入Remoting服务
         services.AddRemoting(set);
@@ -246,21 +249,23 @@ public class Startup
             app.UseDeveloperExceptionPage();
         }
 
-        // 动态调整请求体大小限制。仅对 /Deploy/UploadBuildFile 路径生效，从 StarServerSetting.MaxUploadSize 读取
-        // Kestrel 默认 MaxRequestBodySize=30MB，会在此接口拒绝大包；此处按配置项放宽（默认100MB，最大1GB），0 表示保持 Kestrel 默认
-        // 注意：UploadBuildFile 接口的 MultipartBodyLengthLimit 设为 1GB，因此 MaxUploadSize 不应超过 1GB
+        // 动态调整请求体大小限制。仅对上传接口生效，从配置读取
+        // Kestrel 默认 MaxRequestBodySize=30MB，会在此接口拒绝大包；此处按配置项放宽（默认100MB/1GB，最大1GB），0 表示保持 Kestrel 默认
+        // 注意：上传接口的 MultipartBodyLengthLimit 设为 1GB，因此配置值不应超过 1GB
         app.Use(async (context, next) =>
         {
             var path = context.Request.Path.Value;
-            if (!String.IsNullOrEmpty(path)
-                && path.Equals("/Deploy/UploadBuildFile", StringComparison.OrdinalIgnoreCase))
+            if (!String.IsNullOrEmpty(path))
             {
+                var maxSize = 0L;
+                if (path.Equals("/Deploy/UploadBuildFile", StringComparison.OrdinalIgnoreCase))
+                    maxSize = StarServerSetting.Current.MaxUploadSize;
+                else if (path.Equals("/Upload/File", StringComparison.OrdinalIgnoreCase))
+                    maxSize = RelayService.MaxFileSize;
+
                 var feature = context.Features.Get<IHttpMaxRequestBodySizeFeature>();
-                if (feature != null && !feature.IsReadOnly)
-                {
-                    var maxSize = StarServerSetting.Current.MaxUploadSize;
-                    if (maxSize > 0) feature.MaxRequestBodySize = Math.Min(maxSize, 1L * 1024 * 1024 * 1024);
-                }
+                if (maxSize > 0 && feature != null && !feature.IsReadOnly)
+                    feature.MaxRequestBodySize = Math.Min(maxSize, 1L * 1024 * 1024 * 1024);
             }
 
             await next();
@@ -272,7 +277,12 @@ public class Startup
         // 缓存运行时安装文件
         var set = StarServerSetting.Current;
         if (!set.FileCache.IsNullOrEmpty())
-            app.UseFileCache("/files", set.FileCache, () => StarServerSetting.Current.FileCacheWhiteIP);
+        {
+            // 缺文件时先走上游直连；上游不可达时由 RelayService 经在线节点回源
+            var relay = app.ApplicationServices.GetService(typeof(RelayService)) as RelayService;
+            Func<String, Task<Boolean>>? fetchMissing = relay != null ? subpath => relay.EnsureCacheFileAsync(subpath) : null;
+            app.UseFileCache("/files", set.FileCache, () => StarServerSetting.Current.FileCacheWhiteIP, null, fetchMissing);
+        }
 
         app.UseCors("star_cors");
 

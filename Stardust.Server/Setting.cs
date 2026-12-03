@@ -333,6 +333,10 @@ public class StarServerSetting : Config<StarServerSetting>, ITokenSetting
     /// <summary>附件下载令牌有效期。秒，默认600</summary>
     [Description("Attachment download token validity. Seconds, default 600.")]
     public Int32 AttachmentTokenExpire { get; set; } = 600;
+
+    /// <summary>中转节点。可访问外网的节点编码列表，逗号分隔，按顺序选择在线节点；留空即关闭资源中转</summary>
+    [Description("Relay nodes. Comma-separated node codes that can access the Internet. Nodes are selected in order and take turns when online; empty disables relay")]
+    public String RelayNodes { get; set; } = "";
     #endregion
 
     #region 方法
