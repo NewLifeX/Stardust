@@ -150,6 +150,7 @@
 "LocalProbe": "Локальна перевірка"
 "ServiceController": "Керування службою"
 "Restart": "Перезапуск"
+"Relay fetch": "Передавання ресурсів"
 "Clock skew": "Розбіжність годинника"
 "Device offline": "Пристрій офлайн"
 "Device event": "Подія пристрою"

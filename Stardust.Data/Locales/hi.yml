@@ -150,6 +150,7 @@
 "LocalProbe": "स्थानीय जाँच"
 "ServiceController": "सेवा नियंत्रण"
 "Restart": "पुनः आरंभ"
+"Relay fetch": "संसाधन रिले"
 "Clock skew": "घड़ी विचलन"
 "Device offline": "डिवाइस ऑफ़लाइन"
 "Device event": "डिवाइस ईवेंट"

@@ -150,6 +150,7 @@
 "LocalProbe": "Lokal sonde"
 "ServiceController": "Tjenestestyring"
 "Restart": "Genstart"
+"Relay fetch": "Ressource-videresendelse"
 "Clock skew": "Urskævhed"
 "Device offline": "Enhed offline"
 "Device event": "Enhedshændelse"

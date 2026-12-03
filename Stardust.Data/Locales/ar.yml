@@ -150,6 +150,7 @@
 "LocalProbe": "فحص محلي"
 "ServiceController": "التحكم في الخدمة"
 "Restart": "إعادة تشغيل"
+"Relay fetch": "ترحيل الموارد"
 "Clock skew": "انحراف الساعة"
 "Device offline": "الجهاز غير متصل"
 "Device event": "حدث الجهاز"

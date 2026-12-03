@@ -150,6 +150,7 @@
 "LocalProbe": "Paikallinen mittaus"
 "ServiceController": "Palvelun ohjaus"
 "Restart": "Uudelleenkäynnistys"
+"Relay fetch": "Resurssien välitys"
 "Clock skew": "Kellon poikkeama"
 "Device offline": "Laite offline-tilassa"
 "Device event": "Laitetapahtuma"

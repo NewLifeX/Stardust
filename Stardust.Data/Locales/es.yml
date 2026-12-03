@@ -150,6 +150,7 @@
 "LocalProbe": "Sondeo local"
 "ServiceController": "Control de servicio"
 "Restart": "Reinicio"
+"Relay fetch": "Retransmisión de recursos"
 "Clock skew": "Desfase del reloj"
 "Device offline": "Dispositivo desconectado"
 "Device event": "Evento del dispositivo"

@@ -150,6 +150,7 @@
 "LocalProbe": "Yerel yoklama"
 "ServiceController": "Hizmet denetimi"
 "Restart": "Yeniden başlatma"
+"Relay fetch": "Kaynak aktarımı"
 "Clock skew": "Saat sapması"
 "Device offline": "Cihaz çevrimdışı"
 "Device event": "Cihaz olayı"

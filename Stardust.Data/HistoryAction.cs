@@ -125,6 +125,9 @@ public static class HistoryAction
 
     /// <summary>重启节点</summary>
     public const String Restart = "Restart";
+
+    /// <summary>资源中转。节点代平台下载外网文件或抓取网页</summary>
+    public const String RelayFetch = "Relay fetch";
     #endregion
 
     #region 属性

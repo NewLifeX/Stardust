@@ -150,6 +150,7 @@
 "LocalProbe": "Helyi vizsgálat"
 "ServiceController": "Szolgáltatásvezérlés"
 "Restart": "Újraindítás"
+"Relay fetch": "Erőforrás-átjárás"
 "Clock skew": "Óraeltérés"
 "Device offline": "Eszköz offline"
 "Device event": "Eszközesemény"

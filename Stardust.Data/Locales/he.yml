@@ -150,6 +150,7 @@
 "LocalProbe": "בדיקה מקומית"
 "ServiceController": "בקרת שירות"
 "Restart": "הפעלה מחדש"
+"Relay fetch": "ממסר משאבים"
 "Clock skew": "סטיית שעון"
 "Device offline": "המכשיר לא מקוון"
 "Device event": "אירוע התקן"

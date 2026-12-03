@@ -150,6 +150,7 @@
 "LocalProbe": "Lokale probe"
 "ServiceController": "Servicebeheer"
 "Restart": "Opnieuw starten"
+"Relay fetch": "Resource-relay"
 "Clock skew": "Klokafwijking"
 "Device offline": "Apparaat offline"
 "Device event": "Apparaatgebeurtenis"

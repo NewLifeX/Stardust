@@ -150,6 +150,7 @@
 "LocalProbe": "Lokal sondering"
 "ServiceController": "Tjänstestyring"
 "Restart": "Omstart"
+"Relay fetch": "Resursvidarebefordran"
 "Clock skew": "Klockavvikelse"
 "Device offline": "Enhet offline"
 "Device event": "Enhetshändelse"

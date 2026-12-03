@@ -150,6 +150,7 @@
 "LocalProbe": "Sonda lokalna"
 "ServiceController": "Sterowanie usługą"
 "Restart": "Restart"
+"Relay fetch": "Przekazywanie zasobów"
 "Clock skew": "Odchylenie zegara"
 "Device offline": "Urządzenie offline"
 "Device event": "Zdarzenie urządzenia"

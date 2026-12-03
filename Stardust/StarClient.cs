@@ -38,6 +38,7 @@ public partial class StarClient : ClientBase, ICommandClient, IEventProvider
     public Boolean AcceptPlatformLanguage { get; set; } = true;
 
     private FrameworkManager _frameworkManager = new();
+    private RelayManager _relayManager = new();
     #endregion
 
     #region 构造
@@ -114,6 +115,7 @@ public partial class StarClient : ClientBase, ICommandClient, IEventProvider
         }
 
         _frameworkManager.Attach(this);
+        _relayManager.Attach(this);
 
         base.OnInit();
     }

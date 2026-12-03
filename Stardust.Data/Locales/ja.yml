@@ -150,6 +150,7 @@
 "LocalProbe": "ローカルプローブ"
 "ServiceController": "サービス制御"
 "Restart": "再起動"
+"Relay fetch": "リソース中継"
 "Clock skew": "時計のずれ"
 "Device offline": "デバイスがオフラインです"
 "Device event": "デバイスイベント"

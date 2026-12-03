@@ -150,6 +150,7 @@
 "LocalProbe": "ตรวจสอบภายในเครื่อง"
 "ServiceController": "ควบคุมบริการ"
 "Restart": "รีสตาร์ท"
+"Relay fetch": "การส่งต่อทรัพยากร"
 "Clock skew": "เวลาเบี่ยงเบน"
 "Device offline": "อุปกรณ์ออฟไลน์"
 "Device event": "เหตุการณ์อุปกรณ์"

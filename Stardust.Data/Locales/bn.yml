@@ -150,6 +150,7 @@
 "LocalProbe": "স্থানীয় প্রোব"
 "ServiceController": "পরিষেবা নিয়ন্ত্রণ"
 "Restart": "পুনরায় চালু করুন"
+"Relay fetch": "রিসোর্স রিলে"
 "Clock skew": "ঘড়ির বিচ্যুতি"
 "Device offline": "ডিভাইস অফলাইন"
 "Device event": "ডিভাইস ইভেন্ট"

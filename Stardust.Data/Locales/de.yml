@@ -150,6 +150,7 @@
 "LocalProbe": "Lokale Prüfung"
 "ServiceController": "Dienststeuerung"
 "Restart": "Neustart"
+"Relay fetch": "Ressourcen-Relay"
 "Clock skew": "Uhrzeitabweichung"
 "Device offline": "Gerät offline"
 "Device event": "Geräteereignis"

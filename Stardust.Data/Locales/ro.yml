@@ -150,6 +150,7 @@
 "LocalProbe": "Sondă locală"
 "ServiceController": "Control serviciu"
 "Restart": "Repornire"
+"Relay fetch": "Retransmitere resurse"
 "Clock skew": "Decalaj de ceas"
 "Device offline": "Dispozitiv offline"
 "Device event": "Eveniment dispozitiv"

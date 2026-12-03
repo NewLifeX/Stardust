@@ -150,6 +150,7 @@
 "LocalProbe": "Τοπικός έλεγχος"
 "ServiceController": "Έλεγχος υπηρεσίας"
 "Restart": "Επανεκκίνηση"
+"Relay fetch": "Αναμετάδοση πόρων"
 "Clock skew": "Απόκλιση ρολογιού"
 "Device offline": "Η συσκευή εκτός σύνδεσης"
 "Device event": "Συμβάν συσκευής"

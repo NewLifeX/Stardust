@@ -150,6 +150,7 @@
 "LocalProbe": "Thăm dò cục bộ"
 "ServiceController": "Điều khiển dịch vụ"
 "Restart": "Khởi động lại"
+"Relay fetch": "Chuyển tiếp tài nguyên"
 "Clock skew": "Lệch đồng hồ"
 "Device offline": "Thiết bị ngoại tuyến"
 "Device event": "Sự kiện thiết bị"

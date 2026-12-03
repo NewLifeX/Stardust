@@ -67,8 +67,11 @@ public class NetRuntime
         else
             baseUrl = BaseUrl?.TrimEnd('/') + '/' + baseUrl?.TrimStart('/').TrimEnd('/');
 
-        // 从页面清单初始化哈希表
-        if (!baseUrl.IsNullOrEmpty() && !_urls.Contains(baseUrl))
+        // 直链文件（平台附件、镜像站单文件地址）不再拼接文件名；目录地址仍然 目录 + fileName
+        var direct = IsDirectFile(baseUrl);
+
+        // 从页面清单初始化哈希表。直链文件没有目录清单，跳过
+        if (!direct && !baseUrl.IsNullOrEmpty() && !_urls.Contains(baseUrl))
         {
             var dic = Hashs ??= new Dictionary<String, String>();
             try
@@ -110,7 +113,7 @@ public class NetRuntime
         }
         if (fi == null || !fi.Exists)
         {
-            var url = $"{baseUrl}/{fileName}";
+            var url = direct ? baseUrl : $"{baseUrl}/{fileName}";
             WriteLog("Downloading: {0}", url);
 
             var dir = Path.GetDirectoryName(fullFile);
@@ -141,6 +144,26 @@ public class NetRuntime
 
         return fullFile;
     }
+
+    /// <summary>判断是否为直链文件地址。直链不再拼接文件名，目录地址仍然拼接</summary>
+    /// <param name="url">地址</param>
+    /// <returns>是否直链</returns>
+    private static Boolean IsDirectFile(String? url)
+    {
+        if (url.IsNullOrEmpty()) return false;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return false;
+
+        // 平台附件 /cube/file?id=123.zip 的文件名在查询串里，因此对路径与查询串一起判断
+        var text = uri.AbsolutePath + uri.Query;
+        foreach (var ext in _directExtensions)
+        {
+            if (text.Contains(ext, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        return false;
+    }
+
+    private static readonly String[] _directExtensions = [".zip", ".tar.gz", ".tgz", ".tar", ".exe", ".msi", ".deb", ".rpm", ".pkg", ".dmg"];
 
     /// <summary>安装</summary>
     /// <param name="fileName"></param>
