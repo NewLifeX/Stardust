@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using NewLife;
 using NewLife.Caching;
@@ -89,6 +89,10 @@ public class Startup
 
         // 节点唤醒
         services.AddSingleton<NodeWakeService>();
+        // 资源中转
+        services.AddSingleton<RelayService>();
+        // 附件下载短时令牌。节点框架推送时给 /cube/file 下载地址加签
+        services.AddSingleton<DownloadTokenService>();
 
         services.AddCubeFileStorage("Star");
 
@@ -184,7 +188,12 @@ public class Startup
         // 缓存运行时安装文件
         var set = StarServerSetting.Current;
         if (!set.FileCache.IsNullOrEmpty())
-            app.UseFileCache("/files", set.FileCache, () => StarServerSetting.Current.FileCacheWhiteIP);
+        {
+            // 缺文件时先走上游直连；上游不可达时由 RelayService 经在线节点回源
+            var relay = app.ApplicationServices.GetService(typeof(RelayService)) as RelayService;
+            Func<String, Task<Boolean>>? fetchMissing = relay != null ? subpath => relay.EnsureCacheFileAsync(subpath) : null;
+            app.UseFileCache("/files", set.FileCache, () => StarServerSetting.Current.FileCacheWhiteIP, null, fetchMissing);
+        }
 
         if (Environment.GetEnvironmentVariable("__ASPNETCORE_BROWSER_TOOLS") is null)
             app.UseResponseCompression();

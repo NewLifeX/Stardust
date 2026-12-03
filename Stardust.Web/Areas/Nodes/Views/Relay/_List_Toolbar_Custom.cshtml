@@ -1,0 +1,13 @@
+@using NewLife.Cube
+@using NewLife.Web
+@{
+    var set = ViewBag.PageSetting as PageSetting;
+}
+<div class="form-group">
+    <label for="url" class="control-label">@L.T("源地址：")</label>
+    <input type="text" id="url" name="url" class="form-control" style="width:420px;display:inline-block" placeholder="https://x.newlifex.com/dotnet/net8.sh" />
+    <label for="fileName" class="control-label">@L.T("文件名：")</label>
+    <input type="text" id="fileName" name="fileName" class="form-control" style="width:180px;display:inline-block" placeholder="@L.T("可空，按地址自动推导")" />
+</div>
+<button type="button" class="btn btn-purple btn-sm" data-action="action" data-url="@Url.Action("CreateTask")" data-fields="url,fileName">@L.T("下载文件")</button>
+<button type="button" class="btn btn-purple btn-sm" data-action="action" data-url="@Url.Action("CreateText")" data-fields="url,fileName">@L.T("抓取网页")</button>

@@ -7,6 +7,8 @@ using NewLife.Web;
 using Stardust.Data.Nodes;
 using NewLife.Remoting.Models;
 using Stardust.Models;
+using Stardust.Server;
+using Stardust.Server.Services;
 using XCode;
 using XCode.Membership;
 using XCode.Model;
@@ -21,10 +23,12 @@ namespace Stardust.Web.Areas.Nodes.Controllers;
 public class NodeFrameworkController : NodesEntityController<Node>
 {
     private readonly StarFactory _starFactory;
+    private readonly DownloadTokenService _downloadTokenService;
 
-    public NodeFrameworkController(StarFactory starFactory)
+    public NodeFrameworkController(StarFactory starFactory, DownloadTokenService downloadTokenService)
     {
         _starFactory = starFactory;
+        _downloadTokenService = downloadTokenService;
     }
 
     /// <summary>高级搜索。按条件分页查询</summary>
@@ -87,8 +91,13 @@ public class NodeFrameworkController : NodesEntityController<Node>
             }
 
             var source = pkg.Source;
-            if (!source.IsNullOrEmpty() && !pkg.FileName.IsNullOrEmpty() && source.EndsWith(pkg.FileName))
-                source = source.Substring(0, source.Length - pkg.FileName.Length);
+            // 配置了中转节点说明平台出不了外网：外网安装包改走平台文件缓存地址，
+            // 首次下载由中转节点回源并缓存。其余来源统一补成绝对地址，附件地址再附加短时下载令牌
+            if (!pkg.FileName.IsNullOrEmpty() && source.StartsWithIgnoreCase("http://", "https://") &&
+                !StarServerSetting.Current.RelayNodes.IsNullOrEmpty())
+                source = "/files/dotnet/" + pkg.FileName;
+            if (!source.IsNullOrEmpty())
+                source = DownloadSourceHelper.Absolutize(source, GetBaseUri(), s => _downloadTokenService.AppendToken(s, StarServerSetting.Current.AttachmentTokenExpire));
 
             var fmodel = new FrameworkModel
             {
@@ -167,5 +176,16 @@ public class NodeFrameworkController : NodesEntityController<Node>
         }
 
         return JsonRefresh(msg);
+    }
+
+    /// <summary>取当前请求的服务端基础地址，用于把安装包相对路径补成绝对地址</summary>
+    /// <returns>如 http://10.0.0.2:6601</returns>
+    private String GetBaseUri()
+    {
+        var uri = Request.GetRawUrl().ToString();
+        var p = uri.IndexOf('/', "https://".Length);
+        if (p > 0) uri = uri[..p];
+
+        return uri;
     }
 }

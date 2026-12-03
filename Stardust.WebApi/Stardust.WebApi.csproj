@@ -46,6 +46,9 @@
     <Compile Include="..\Stardust.Server\Services\DnsProviderFactory.cs" Link="Services\DnsProviderFactory.cs" />
     <Compile Include="..\Stardust.Server\Services\DnsService.cs" Link="Services\DnsService.cs" />
     <Compile Include="..\Stardust.Server\Services\NodeWakeService.cs" Link="Services\NodeWakeService.cs" />
+    <Compile Include="..\Stardust.Server\Services\RelayService.cs" Link="Services\RelayService.cs" />
+    <Compile Include="..\Stardust.Server\Services\DownloadSourceHelper.cs" Link="Services\DownloadSourceHelper.cs" />
+    <Compile Include="..\Stardust.Server\Services\DownloadTokenService.cs" Link="Services\DownloadTokenService.cs" />
     <Compile Include="..\Stardust.Server\Setting.cs" Link="Setting.cs" />
     <Compile Include="..\Stardust.Server\Localization\StardustLocalization.cs" Link="Localization\StardustLocalization.cs" />
   </ItemGroup>
