@@ -322,6 +322,8 @@ public partial class StarClient : ClientBase, ICommandClient, IEventProvider
             {
                 // UseShellExecute 必须 false，以便于后续重定向输出流
                 UseShellExecute = false,
+                // 隐藏子进程窗口，避免 WinForms/WPF 等 GUI 宿主启动 wmic 时闪出控制台窗口
+                CreateNoWindow = true,
                 RedirectStandardOutput = true
             };
             using var process = Process.Start(psi);
