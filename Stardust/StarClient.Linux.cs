@@ -1085,6 +1085,7 @@ public partial class StarClient
             var psi = new ProcessStartInfo(cmd, arguments ?? "")
             {
                 UseShellExecute = false,
+                CreateNoWindow = true,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true
             };
