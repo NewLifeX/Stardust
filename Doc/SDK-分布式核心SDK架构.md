@@ -219,3 +219,85 @@ StarServer 6600：/App/Login、/App/Ping、/Trace/Report
 | Packagist | `newlifex/stardust` |
 
 > 命名原则：优先 `NewLife`，被占用时使用 `NewLifeX`；同一生态内保持前缀一致，避免同一 SDK 多套坐标。
+
+---
+
+## 8. 部署与运行模式
+
+### 8.1 三种宿主形态
+
+| 形态 | 入口 | 适用 |
+|---|---|---|
+| ASP.NET Core Web | `builder.Services.AddStardust("AppId")` + `app.UseStardust()` | Web 应用、API 服务 |
+| 控制台 / Worker Service | `new StarFactory(new StarOptions { AppId = "..." })` | 后台任务、定时作业 |
+| 原生 AOT 单文件 | 同上，发布时加 `PublishAot=true` | 小内存设备、容器 |
+
+三种形态用的是同一个 `StarFactory`，区别只在"谁来驱动登录与心跳"：Web 宿主由 `IHostedService` 驱动，控制台由 `StarFactory.Start()` 驱动。
+
+### 8.2 启动顺序
+
+```
+进程启动
+   │
+   ├─ 1. 读取 StarSetting（本地配置文件）
+   ├─ 2. 匿名 /api 引导（最多等 1 秒，超时不阻塞）
+   │      └─ 对齐服务端时间 → 设置 Span，接管 Runtime.UtcNow
+   ├─ 3. 登录：AppId + Secret → JWT + 平台语言 + 配置版本 + Period
+   ├─ 4. 拉取配置（登录后，失败不阻塞）
+   ├─ 5. 启动心跳定时器（Period 秒，服务端可下发调整）
+   ├─ 6. 启动埋点上报定时器（默认 60 秒）
+   └─ 7. 业务代码开始运行
+```
+
+**为什么引导阶段最多等 1 秒**：服务端不可达时，宁可带着本机时间启动，也不能让应用启动卡住。登录失败的错误信封里带 `serverTime`，校准后由重试自然恢复。
+
+### 8.3 断线重连
+
+| 场景 | 行为 |
+|---|---|
+| 心跳失败 | 计数递增，达到 `MaxFails` 后重新登录 |
+| 401 | 立即重新登录并重放请求 |
+| 服务端不可达 | 保留本地配置与统计，恢复后补报 |
+| 时钟漂移 | 每次心跳刷新 `Span`，无需重启 |
+
+---
+
+## 9. 客户端参数速查
+
+| 参数 | 默认 | 作用 | 调错会怎样 |
+|---|:---:|---|---|
+| `Period` | 60 秒 | 心跳周期（服务端可下发覆盖） | 太小增加服务端压力，太大在线状态迟钝 |
+| `MaxSamples` | 1 | 每周期正常样本数 | 调大增加上报量，排查更细 |
+| `MaxErrors` | 10 | 每周期异常样本数 | 异常样本优先保留，不必调大 |
+| `MaxFails` | 2880 | 心跳连续失败上限（约 2 天） | 太小会频繁重登录 |
+| `TrimSelf` | true | 剔除埋点上报自身的调用 | 关掉会在追踪里看到自己的上报请求 |
+| `EnableMeter` | true | 埋点是否携带性能信息 | 不影响心跳性能采集 |
+| `EnableOpenTelemetry` | true | 是否采集第三方组件埋点 | 与其他 APM 共存时可能需要关 |
+| `EnableTagSanitize` | true | 上报前脱敏标签里的连接串与凭据 | **不建议关** |
+| `AcceptPlatformLanguage` | true | 是否接受平台下发的默认语言 | 关掉则只用本地语言 |
+
+---
+
+## 10. 常见问题
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| 应用不出现在控制台 | 登录失败 | 检查 AppId/Secret、StarServer 地址；看客户端日志第一条 |
+| 追踪里没有我的调用 | 埋点未启用或不在采样范围 | 检查 `EnableMeter`、`TraceRule` 黑名单 |
+| 时间比实际慢/快几秒 | 未接管 `Runtime.UtcNow` | 确认 `OnInit` 已装上 `ServerTimeProvider` |
+| 上报量太大 | `MaxSamples` 过大或埋点过多 | 调小采样；用 `TraceRule` 排除高频无意义埋点 |
+| 配置改了不生效 | 拉取周期未到或作用域不匹配 | 检查 `AppRule` 匹配结果 |
+| 中文乱码 | 未指定编码 | 确保请求与日志使用 UTF-8 |
+
+---
+
+## 11. 相关文档
+
+| 想知道什么 | 看这份 |
+|---|---|
+| 接入契约（非 .NET） | [MONITOR-17-监控接入API](MONITOR-17-监控接入API.md) |
+| 浏览器一行接入 | [MONITOR-18-浏览器埋点方案](MONITOR-18-浏览器埋点方案.md) |
+| 多语言能力矩阵 | [SDK/README](../SDK/README.md) |
+| 追踪与统计两条主线 | [监控中心总览](MONITOR-监控中心总览.md) |
+| 服务端如何接收 | [StarServer 架构](SVR-StarServer架构.md) |
+| 功能状态 | [功能清单](功能清单.md) §SDK |

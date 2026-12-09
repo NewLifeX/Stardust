@@ -7,7 +7,23 @@
 
 ---
 
-### 1. 系统整体架构图
+## 1. 定位与范围
+
+StarGateway 是星尘的**流量入口**，服务对象是"星尘托管的 Web 应用"，不是通用 Web 服务器。
+
+| # | 目标能力 | 不做 |
+|:--:|---|---|
+| 1 | **HTTP 转发**：域名/路径路由，支持 WebSocket 与静态文件 | ❌ HTTP/2、HTTP/3 |
+| 2 | **SSL 证书**：平台管理并下发，网关终结 TLS | ❌ ACME 自动签发（由平台侧完成） |
+| 3 | **与 Agent 联动**：空闲停应用、有请求秒起 | ❌ 限流熔断、Lua 扩展、邮件代理 |
+
+**为什么要联动**：一台 4 GB 的小服务器上跑五六个 Web 应用，全部常驻会让内存吃紧；全部关掉又没人能访问。网关 + Agent 让"没人访问就睡，有访问就醒"成为默认行为，不需要人工干预。
+
+**与 Nginx 的关系**：Nginx 是通用 Web 服务器，覆盖面极大；StarGateway 只覆盖"星尘托管的 Web 应用"这一个场景，把三件事做扎实。需要 Nginx 全功能时，二者可以并存（Nginx 在前，StarGateway 在后）。
+
+---
+
+## 2. 系统整体架构图
 
 展示 StarGateway、StarAgent 与业务应用之间的拓扑关系与职责划分。
 
@@ -56,7 +72,7 @@ flowchart TD
 
 ---
 
-### 2. 请求唤醒流程（冷启动）
+## 3. 请求唤醒流程（冷启动）
 
 展示当应用处于休眠状态时，流量到达后的完整交互时序。
 
@@ -93,7 +109,7 @@ sequenceDiagram
 
 ---
 
-### 3. 空闲回收流程（自动休眠）
+## 4. 空闲回收流程（自动休眠）
 
 展示应用长时间无流量时的资源回收时序。
 
@@ -123,7 +139,7 @@ sequenceDiagram
 
 ---
 
-### 4. WebSocket 代理流程（升级握手）
+## 5. WebSocket 代理流程（升级握手）
 
 展示客户端通过 HTTP Upgrade 机制建立 WebSocket 长连接的完整交互。
 
@@ -165,7 +181,7 @@ sequenceDiagram
     Note over SG: 连接关闭，释放资源
 ```
 
-### 5. 设计亮点总结
+## 6. 设计亮点总结
 
 1. **TCP 探测解耦**：Gateway 不依赖 Agent 回报状态，直接探测端口，最真实反映应用是否具备服务能力。
 2. **503 降级与重试**：冷启动期间不阻塞 Gateway 线程，通过 503 状态码让客户端（或前端 JS）自动重试，体验平滑。
@@ -176,9 +192,9 @@ sequenceDiagram
 
 ---
 
-## 6. 实现细节
+## 7. 实现细节
 
-### 6.1 代码结构
+### 7.1 代码结构
 
 ```
 StarGateway/
@@ -196,7 +212,7 @@ StarGateway/
 └─ Locales/                多语言词表
 ```
 
-### 6.2 本机联动的实现
+### 7.2 本机联动的实现
 
 Gateway 与 Agent 之间走**本机 UDP RPC**，而非 HTTP。原因：
 
@@ -222,7 +238,7 @@ StarGateway                                    StarAgent
 
 **令牌来源**：Agent 启动时生成随机令牌，写入自身目录（Linux 0600、Windows 仅 SYSTEM/管理员/当前用户），并复制到系统共享位置；Gateway 以相同路径读取（`LocalApiToken.Read()`）。`StartService`/`StopService`/`GetServices`/`RestartService`/`SetServer` 全部做常量时间校验。
 
-### 6.3 空闲回收的实现
+### 7.3 空闲回收的实现
 
 `HttpReverseProxy.CheckIdleBackends()` 由后台服务周期调用：
 
@@ -235,7 +251,7 @@ StarGateway                                    StarAgent
 
 **判定条件**：`(now - lastAccess) > IdleTimeout && !node.IsHealthy`。必须同时满足"长时间无流量"和"当前未运行"，避免把正在处理长请求的应用误停。
 
-### 6.4 与注册中心的协同
+### 7.4 与注册中心的协同
 
 路由的目标地址可以来自两种来源：
 
@@ -246,7 +262,7 @@ StarGateway                                    StarAgent
 
 服务发现模式下，Gateway 定期向 StarServer 请求解析结果，把 `Healthy && Enable` 的实例作为上游池，天然获得负载均衡与故障剔除。
 
-### 6.5 当前进度与差距
+### 7.5 当前进度与差距
 
 | 能力 | 状态 | 说明 |
 |---|:---:|---|
@@ -262,7 +278,43 @@ StarGateway                                    StarAgent
 
 ---
 
-## 7. 相关文档
+## 8. 配置项速查
+
+`StarGatewaySetting`（`appsettings.json` 或网关目录下的配置文件）：
+
+| 配置 | 默认 | 作用 | 调错会怎样 |
+|---|:---:|---|---|
+| `Port` | 8800 | 监听端口 | 改了要和路由/防火墙同步 |
+| `StarServer` | 空 | 中心服务端地址 | 空则无法拉配置，只能读本地 `gateway.json` |
+| `LocalConfigFile` | `gateway.json` | 本地兜底配置 | 服务端不可达时用它对内提供服务 |
+| `TokenSecret` | 空 | 与 StarServer 通信的凭据 | 错误则配置拉取被拒 |
+| `AdminToken` | 空 | 管理接口令牌 | 空则管理接口关闭 |
+| `HealthCheckInterval` | 10 秒 | 上游健康探测间隔 | 太小增加探测开销，太大故障发现慢 |
+| `ConfigRefreshInterval` | 15 秒 | 拉取路由与证书的间隔 | 改完路由要等这么久生效 |
+| `IdleTimeout` | 900 秒 | 空闲多久停应用 | 太小会把低频访问应用反复启停，反而更耗资源 |
+| `Debug` | true | 详细日志 | 生产建议关，日志量大 |
+
+**调优建议**：`IdleTimeout` 不要低于 300 秒。低于这个值时，一个每小时被访问一次的应用会经历"停 → 起 → 停"的循环，冷启动的开销可能超过它省下的内存。
+
+---
+
+## 9. 故障排查
+
+| 现象 | 可能原因 | 排查步骤 |
+|---|---|---|
+| 全部请求 502 | 上游应用未启动且联动失败 | ① 手工 `curl` 上游端口；② 看网关日志有无 `Failed to start service`；③ 检查 `local.token` 是否可读 |
+| 请求第一次 503，刷新后正常 | 这是**预期行为**（冷启动） | 若频繁出现，说明 `IdleTimeout` 太小 |
+| 配置改了不生效 | 未到 `ConfigRefreshInterval` | 等 15 秒或重启网关 |
+| 网关启动后无路由 | 拉配置失败 | 检查 `StarServer` 地址与 `TokenSecret`；看日志有无鉴权失败 |
+| 应用被反复启停 | `IdleTimeout` 过小，或空闲判定的"未运行"条件误判 | 调大 `IdleTimeout`；检查应用是否真的在跑 |
+| WebSocket 连不上 | 路由未开启 WebSocket | 在路由配置里勾选允许升级 |
+| 证书浏览器报警 | 证书未下发或已过期 | 控制台查看证书状态；重新下发 |
+
+**日志关键字**：`Idle recycle`（空闲回收）、`Cold start: trying to wake`（冷启动）、`StarAgent StartService`（联动结果）、`Failed to start service`（联动失败）。
+
+---
+
+## 10. 相关文档
 
 | 想知道什么 | 看这份 |
 |---|---|

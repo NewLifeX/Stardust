@@ -446,9 +446,7 @@ sequenceDiagram
 
 ---
 
-## 7. 附录
-
-### 7.0 监控中心的两条主线（对照表）
+## 7. 两条主线的分工
 
 | 问题 | 调用链追踪 | 埋点统计 |
 |---|---|---|
@@ -468,7 +466,38 @@ sequenceDiagram
 
 这个闭环是星尘监控中心的核心价值：**趋势定位到埋点，追踪定位到代码**。
 
-### 7.1 关键代码位置
+### 7.1 同一次上报如何拆成两份
+
+```
+TraceController.Report(model)
+   │
+   ├─ 校验身份 → 规则过滤 → 名称截断
+   │
+   ├─ 路径 A（明细）：生成 TraceData + SampleData → 批量写天库
+   │     └─ 供追踪详情页按 traceId 查询
+   │
+   └─ 路径 B（聚合）：stat.Add(traces) → 内存队列
+         └─ 流式 5 秒累加进 TraceMinuteStat → 小时 → 天
+               └─ 供看板趋势与告警判定
+```
+
+**为什么必须拆**：明细查询要"某一次调用的完整链路"，聚合查询要"某埋点在一段时间的汇总"。用一份数据同时满足两种查询会导致索引互相拖累。
+
+### 7.2 数据量为什么能压缩 90%
+
+| 层 | 一条上报产生 | 说明 |
+|---|---|---|
+| 原始明细 | N 条 `TraceData`（N = 该周期内的调用次数） | 每条都写 |
+| 明细样本 | 1~10 条 `SampleData` | 按 `MaxSamples`/`MaxErrors` 采样 |
+| 分钟统计 | 1 条（每埋点每分钟） | 累加，与调用次数无关 |
+
+一个每分钟被调用 10 万次的接口，明细是 10 万行/分钟，但统计只有 1 行/分钟。这正是"客户端采样 + 服务端聚合"能把成本降下来的原因。
+
+---
+
+## 8. 附录
+
+### 8.1 关键代码位置
 
 | 功能 | 文件路径 |
 |------|---------|
@@ -476,9 +505,12 @@ sequenceDiagram
 | 服务端接收 | `Stardust.Server\Controllers\TraceController.cs` |
 | 追踪统计服务 | `Stardust.Server\Services\TraceStatService.cs` |
 | 应用天统计服务 | `Stardust.Server\Services\AppDayStatService.cs` |
+| 埋点项统计 | `Stardust.Server\Services\TraceItemStatService.cs` |
+| 告警服务 | `Stardust.Server\Services\AlarmService.cs` |
+| 异常过滤 | `Stardust.Server\Services\ErrorSampleFilter.cs` |
 | 应用跟踪器 | `Stardust.Data\Monitors\应用跟踪器.Biz.cs` |
 
-### 7.2 后续计划
+### 8.2 后续计划
 
 | 项目 | 优先级 | 说明 |
 |------|--------|------|
@@ -486,3 +518,4 @@ sequenceDiagram
 | GetOrAddItem优化 | 中 | 延长缓存、批量预热 |
 | 智能调度 | 中 | 根据负载动态调整频率 |
 | 时序数据库支持 | 低 | 考虑 InfluxDB/TimescaleDB |
+| 智能诊断接入 | 规划 | 告警触发时自动关联追踪，见 [AI 中心](AI-MCP架构.md) §10.2 |
