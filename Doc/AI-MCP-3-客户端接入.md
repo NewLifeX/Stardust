@@ -2,7 +2,7 @@
 
 > 版本：v1.1 | 日期：2026-08-03
 > 对应模块：MCP 工具服务能力（客户端侧配置与使用）
-> 相关文档：[MCP-MCP架构](MCP-MCP架构.md) | [MCP-1-token管理](MCP-1-token管理.md) | [MCP-2-action扩展](MCP-2-action扩展.md)
+> 相关文档：[MCP-MCP架构](AI-MCP架构.md) | [MCP-1-token管理](AI-MCP-1-token管理.md) | [MCP-2-action扩展](AI-MCP-2-action扩展.md)
 
 ---
 
@@ -15,7 +15,7 @@
 - 连接前必须做的前置配置
 - 连通性验证与常见错误排查
 
-> 如果你还没建 Token，先读 [MCP-1-token管理](MCP-1-token管理.md)；想新增 Action 读 [MCP-2-action扩展](MCP-2-action扩展.md)。
+> 如果你还没建 Token，先读 [MCP-1-token管理](AI-MCP-1-token管理.md)；想新增 Action 读 [MCP-2-action扩展](AI-MCP-2-action扩展.md)。
 
 ---
 
@@ -30,7 +30,7 @@
 
 ### 1.2 Token 已创建且可用
 
-按 [MCP-1-token管理](MCP-1-token管理.md) 建好 Token 后，确认：
+按 [MCP-1-token管理](AI-MCP-1-token管理.md) 建好 Token 后，确认：
 
 - `Enable = true`（未禁用）
 - `ExpireTime` 未过期（或留空永不过期）
@@ -155,7 +155,7 @@ curl -X POST http://localhost:6680/mcp \
 | `list_actions` | 列出可调用动作 | 无 |
 | `invoke_action` | 调具体动作（需 `action_name` + `params`） | 由 action 的 `RequiredResource` 声明 |
 
-### 6.2 常用动作（完整 27 个见 [MCP-MCP架构](MCP-MCP架构.md) §5）
+### 6.2 常用动作（完整 27 个见 [MCP-MCP架构](AI-MCP架构.md) §5）
 
 - 节点：`node_list_online` / `node_send_command` / `node_upgrade` / `node_search`
 - 应用：`app_list_online` / `app_restart` / `app_stop` / `app_start` / `app_send_command`

@@ -2,7 +2,7 @@
 
 > 版本：v1.0 | 日期：2026-07-22
 > 对应模块：MCP 工具服务能力
-> 相关文档：[MCP-MCP架构](MCP-MCP架构.md) | [功能清单](功能清单.md) §MCP
+> 相关文档：[MCP-MCP架构](AI-MCP架构.md) | [功能清单](功能清单.md) §MCP
 
 ---
 
@@ -86,7 +86,7 @@ stateDiagram-v2
 
 ### 3.3 Web 管理界面
 
-**新控制台（StardustLayout2，推荐）**：治理 → **AI / MCP** 的逐步操作（发 Token、资源白名单 Drawer、EnableMcp、审计等）见 **`Doc/MCP-5-控制台用户旅程与交互评估.md` §12**。
+**新控制台（StardustLayout2，推荐）**：治理 → **AI / MCP** 的逐步操作（发 Token、资源白名单 Drawer、EnableMcp、审计等）见 **`Doc/AI-MCP-5-控制台用户旅程与交互评估.md` §12**。
 
 **旧 Razor 表单**（`/Platform/McpToken/_Form_Body.cshtml`）仍提供三类资源的勾选界面：
 

@@ -490,33 +490,33 @@ NewLife 生态按依赖分层，各项目独立版本、独立发版。下面的
 | [StarServer 架构](Doc/SVR-StarServer架构.md) | 服务端核心（应用/配置/注册/日志/平台/基础能力） |
 | [NODE-StarAgent 架构](Doc/NODE-StarAgent架构.md) | 节点代理守护/监控/发布 |
 | [SDK-分布式核心SDK架构](Doc/SDK-分布式核心SDK架构.md) | 客户端 SDK（配置/追踪/注册发现） |
-| [APM-监控系统架构](Doc/APM-监控系统架构.md) | APM 监控子系统详细架构 |
-| [PUB-远程发布架构](Doc/PUB-远程发布架构.md) | 远程发布子系统详细架构 |
-| [GW-网关架构](Doc/GW-网关架构.md) | 网关总架构 |
+| [APM-监控系统架构](Doc/MONITOR-监控系统架构.md) | APM 监控子系统详细架构 |
+| [PUB-远程发布架构](Doc/DEPLOY-远程发布架构.md) | 远程发布子系统详细架构 |
+| [GW-网关架构](Doc/GATEWAY-网关架构.md) | 网关总架构 |
 
 ### 🔧 子模块文档
 | 文档 | 说明 |
 |------|------|
 | [NODE-9-指令下发](Doc/NODE-9-指令下发.md) | NODE-9 命令下发流程（WebSocket 双通道） |
 | [StarAgent.Native 协议规范](StarAgent.Native/spec/protocol.md) | Go/Rust/C++ 原生 Agent 协议、Schema 与一致性测试 |
-| [APM-3-链路追踪统计](Doc/APM-3-链路追踪统计.md) | APM-3 追踪统计性能瓶颈与优化 |
+| [APM-3-链路追踪统计](Doc/MONITOR-3-链路追踪统计.md) | APM-3 追踪统计性能瓶颈与优化 |
 | [NODE-15-StarAgent远程部署](Doc/NODE-15-StarAgent远程部署.md) | NODE-15 远程部署方案 |
 | [NODE-16-阿里云DNS动态域名解析](Doc/NODE-16-阿里云DNS动态域名解析.md) | NODE-16 动态域名解析 |
 | [NODE-14-防火墙管理](Doc/NODE-14-防火墙管理.md) | NODE-14 防火墙端口管理 |
-| [PUB-21-分布式文件存储](Doc/PUB-21-分布式文件存储.md) | 文件存储设计 |
-| [PUB-23-流水线部署流程](Doc/PUB-23-流水线部署流程.md) | 流水线编译→上传→部署流程 |
-| [PUB-19-应用包规范](Doc/PUB-19-应用包规范.md) | 应用包格式与规范 |
-| [PUB-25-应用包管理](Doc/PUB-25-应用包管理.md) | 企业内部应用包：后台上传 zip + star.json，节点用 star 命令拉取、安装、启停 |
+| [PUB-21-分布式文件存储](Doc/DEPLOY-21-分布式文件存储.md) | 文件存储设计 |
+| [PUB-23-流水线部署流程](Doc/DEPLOY-23-流水线部署流程.md) | 流水线编译→上传→部署流程 |
+| [PUB-19-应用包规范](Doc/DEPLOY-19-应用包规范.md) | 应用包格式与规范 |
+| [PUB-25-应用包管理](Doc/DEPLOY-25-应用包管理.md) | 企业内部应用包：后台上传 zip + star.json，节点用 star 命令拉取、安装、启停 |
 | [SVR-8-远程命令执行安全](Doc/SVR-8-远程命令执行安全.md) | 安全方案 |
-| [PUB-20-部署代理](Doc/PUB-20-部署代理.md) | 部署代理使用说明 |
-| [GW-8-网关使用指南](Doc/GW-8-网关使用指南.md) | 网关使用说明 |
+| [PUB-20-部署代理](Doc/DEPLOY-20-部署代理.md) | 部署代理使用说明 |
+| [GW-8-网关使用指南](Doc/GATEWAY-8-网关使用指南.md) | 网关使用说明 |
 | [NODE-17-进程管理](Doc/NODE-17-进程管理.md) | 进程启动与守护 |
 | [NODE-移动端代理](Doc/NODE-移动端代理.md) | Android/iOS 简化代理、构建与冒烟 |
-| [MCP-MCP架构](Doc/MCP-MCP架构.md) | MCP HTTP 服务架构 |
-| [MCP-1-token管理](Doc/MCP-1-token管理.md) | MCP Token 凭证管理 |
-| [MCP-2-action扩展](Doc/MCP-2-action扩展.md) | MCP Action 扩展指南 |
-| [MCP-3-客户端接入](Doc/MCP-3-客户端接入.md) | MCP 客户端接入指南 |
-| [AI-AI对话接口](Doc/AI-AI对话接口.md) | 下游应用大模型对话接口（OpenAI 兼容，登录令牌作 `api_key`，非流式与 SSE 流式） |
+| [MCP-MCP架构](Doc/AI-MCP架构.md) | MCP HTTP 服务架构 |
+| [MCP-1-token管理](Doc/AI-MCP-1-token管理.md) | MCP Token 凭证管理 |
+| [MCP-2-action扩展](Doc/AI-MCP-2-action扩展.md) | MCP Action 扩展指南 |
+| [MCP-3-客户端接入](Doc/AI-MCP-3-客户端接入.md) | MCP 客户端接入指南 |
+| [AI-AI对话接口](Doc/AI-对话接口.md) | 下游应用大模型对话接口（OpenAI 兼容，登录令牌作 `api_key`，非流式与 SSE 流式） |
 
 ## 参与贡献
 

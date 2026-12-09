@@ -14,7 +14,7 @@ StarAgent 是部署在每台应用服务器上的节点代理程序，以系统�
 - **监控采集**：采集 CPU/内存/磁盘/网络等系统指标，上报给 StarServer
 - **远程发布**：接收 StarServer 的发布指令，下载应用包并执行部署
 - **命令执行**：接收并执行远程命令（启动服务、停止服务、脚本执行等）
-- **本地包管理**：内置 `star` 命令（StarAgent 别名），从本机代理连接的 StarServer 拉取企业内部应用包并安装/守护，详见 [PUB-25-应用包管理](PUB-25-应用包管理.md)
+- **本地包管理**：内置 `star` 命令（StarAgent 别名），从本机代理连接的 StarServer 拉取企业内部应用包并安装/守护，详见 [PUB-25-应用包管理](DEPLOY-25-应用包管理.md)
 - **自身升级**：自动检测 StarAgent 新版本并升级
 
 ### 1.1 平台支持
@@ -185,7 +185,7 @@ StarServer 通过 `Node.ProductCode` 区分产品：标准 .NET Agent 为 `StarA
 
 平台通过 `cert/sync` 指令下发 SSL 证书。节点侧 `CertManager` 下载证书到 `../certs`（默认即 `/root/certs`），文件命名 `{证书名}.pem` 与 `{证书名}.privatekey.pem`，私钥权限 600；文件变化后执行 `nginx -t` 并 reload。
 
-Nginx 站点配置里的 `{CertDir}`、`{CertName}` 占位符在发布站点时解析为绝对路径；监听 443 但缺少 `ssl_certificate` 时自动补全。详见 [PUB-24-证书下发](PUB-24-证书下发.md)。
+Nginx 站点配置里的 `{CertDir}`、`{CertName}` 占位符在发布站点时解析为绝对路径；监听 443 但缺少 `ssl_certificate` 时自动补全。详见 [PUB-24-证书下发](DEPLOY-24-证书下发.md)。
 
 ---
 

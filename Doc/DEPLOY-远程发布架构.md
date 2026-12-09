@@ -117,7 +117,7 @@ AppDeploy（部署集）           SslCertificate（证书）
 
 按域名管理证书。部署时通过 `AppDeploy.Urls` 自动提取域名，匹配有效期内的证书，根据节点 OS 选择 Pfx（Windows）或 Pem（Linux）格式。
 
-证书下发与应用发布解耦：`SslCertificateNode` 记录证书与节点的关联，控制台点「下发」后向节点发送 `cert/sync`，节点拉到 `/root/certs`（即代理目录的 `../certs`）并重载 Nginx。详见 [PUB-24-证书下发](PUB-24-证书下发.md)。
+证书下发与应用发布解耦：`SslCertificateNode` 记录证书与节点的关联，控制台点「下发」后向节点发送 `cert/sync`，节点拉到 `/root/certs`（即代理目录的 `../certs`）并重载 Nginx。详见 [PUB-24-证书下发](DEPLOY-24-证书下发.md)。
 
 ### 3.6 流水线（AppPipeline）
 
@@ -132,7 +132,7 @@ CI/CD 自动化：Webhook 触发 → 编译节点拉代码编译打包 → 上�
 - zip 根目录的 `star.json` 可选；没有清单时由服务端按部署集运行参数合成。
 - 节点用 `star` 命令（StarAgent 的别名）从本机代理连接的服务端拉取、安装、启停，与控制台推送共用同一份版本元数据。
 
-详见 [PUB-25-应用包管理](PUB-25-应用包管理.md)。
+详见 [PUB-25-应用包管理](DEPLOY-25-应用包管理.md)。
 
 ---
 

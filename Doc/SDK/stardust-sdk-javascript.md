@@ -1,6 +1,6 @@
 # 星尘监控 JavaScript/Node.js SDK
 
-> 正式实现与最新 API：[SDK/JavaScript/README.md](../../SDK/JavaScript/README.md) | 接入契约：[APM-17 监控接入 API](../APM-17-监控接入API.md)
+> 正式实现与最新 API：[SDK/JavaScript/README.md](../../SDK/JavaScript/README.md) | 接入契约：[APM-17 监控接入 API](../MONITOR-17-监控接入API.md)
 >
 > 本文为简要说明。早期文档中的完整源码已被 `SDK/JavaScript` 正式实现取代，请勿复制旧代码。
 
@@ -183,4 +183,4 @@ npm test
 
 - [SDK/JavaScript/README.md](../../SDK/JavaScript/README.md)
 - [示例：浏览器 Demo](../../SDK/JavaScript/examples/browser-demo.html)
-- [APM-17 监控接入 API](../APM-17-监控接入API.md)
+- [APM-17 监控接入 API](../MONITOR-17-监控接入API.md)

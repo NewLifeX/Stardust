@@ -1,6 +1,6 @@
 # 星尘监控 Go SDK
 
-> 正式实现与最新 API：[SDK/Go/README.md](../../SDK/Go/README.md) | 接入契约：[APM-17 监控接入 API](../APM-17-监控接入API.md)
+> 正式实现与最新 API：[SDK/Go/README.md](../../SDK/Go/README.md) | 接入契约：[APM-17 监控接入 API](../MONITOR-17-监控接入API.md)
 >
 > 本文为简要说明。早期文档中的完整源码已由 `SDK/Go/stardust` 正式实现取代。
 
@@ -81,7 +81,7 @@ err = tracer.TraceRedis(ctx, "GET", func(ctx context.Context) error {
 ```
 
 go-redis v9 可直接使用可选模块 `SDK/Go/stardust-redis` 的 `Hook`。Span 名称与标签遵循
-[APM-17 自动埋点语义约定](../APM-17-监控接入API.md)。
+[APM-17 自动埋点语义约定](../MONITOR-17-监控接入API.md)。
 
 ## 心跳性能
 
@@ -132,5 +132,5 @@ go vet ./...
 ## 相关资源
 
 - [SDK/Go/README.md](../../SDK/Go/README.md)
-- [APM-17 监控接入 API](../APM-17-监控接入API.md)
+- [APM-17 监控接入 API](../MONITOR-17-监控接入API.md)
 - [SDK 能力矩阵](../../SDK/README.md)

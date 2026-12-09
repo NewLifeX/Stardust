@@ -162,7 +162,7 @@ await client.Login();
 
 ## 7. 多语言 SDK
 
-非 .NET 应用通过 HTTP 接入星尘，不依赖 .NET 运行时。统一契约见 [APM-17 监控接入 API](APM-17-监控接入API.md)，能力矩阵与发布计划见 [SDK/README.md](../SDK/README.md)。
+非 .NET 应用通过 HTTP 接入星尘，不依赖 .NET 运行时。统一契约见 [APM-17 监控接入 API](MONITOR-17-监控接入API.md)，能力矩阵与发布计划见 [SDK/README.md](../SDK/README.md)。
 
 ### 7.1 分层
 
@@ -195,7 +195,7 @@ StarServer 6600：/App/Login、/App/Ping、/Trace/Report
 | Python | 现有实现 | WSGI/ASGI、Flask/Django/Starlette | `requests`/`urllib` | DB-API、`redis` |
 | PHP/ASP | 现有实现 | 文档示例 | 文档示例 | 文档示例 |
 
-> 跨语言链路统一使用 W3C `traceparent`：Web 入口解析上游上下文，出站 HTTP 注入当前 Span 上下文，详见 [APM-17 监控接入 API](APM-17-监控接入API.md)。
+> 跨语言链路统一使用 W3C `traceparent`：Web 入口解析上游上下文，出站 HTTP 注入当前 Span 上下文，详见 [APM-17 监控接入 API](MONITOR-17-监控接入API.md)。
 
 ### 7.3 鉴权模式
 

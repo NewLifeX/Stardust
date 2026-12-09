@@ -2,7 +2,7 @@
 
 > 版本：v1.0 | 日期：2026-07-22
 > 对应模块：MCP 工具服务能力
-> 相关文档：[MCP-MCP架构](MCP-MCP架构.md) | [MCP-1-token管理](MCP-1-token管理.md)
+> 相关文档：[MCP-MCP架构](AI-MCP架构.md) | [MCP-1-token管理](AI-MCP-1-token管理.md)
 
 ---
 

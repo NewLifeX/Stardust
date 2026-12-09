@@ -2,7 +2,7 @@
 
 > 版本：**v1.2** | 日期：2026-11-02  
 > 范围：`StardustLayout2` → 治理 `/mesh` → **AI / MCP** 页（`McpTab.vue` 及子组件）  
-> 相关：`Doc/MCP-1-token管理.md`、`Doc/MCP-4-平台MCP重新设计.md`、走查截图 `Stardust.Web.Vue/.temp/mcp-journey-walk/*.png`  
+> 相关：`Doc/AI-MCP-1-token管理.md`、`Doc/AI-MCP-4-平台MCP重新设计.md`、走查截图 `Stardust.Web.Vue/.temp/mcp-journey-walk/*.png`  
 > **日常怎么点**：见下文 **[§12 控制台操作说明（现行）](#12-控制台操作说明现行)**（管理员/运营按步骤操作即可；§4～§7 含改造前走查与评估，供对照）。
 
 ---
@@ -280,7 +280,7 @@ v1.1 起产品行为已与上图一致（资源授权为行内按钮 / 创建后
 
 ## 12. 控制台操作说明（现行）
 
-面向 **平台管理员 / 项目 Owner**：在星尘新控制台（`StardustLayout2`）里完成 MCP 开关、发 Token、资源白名单与排障。旧版 Razor 页（`/Platform/McpToken`）仍以 `Doc/MCP-1-token管理.md` 为准；**新控制台以本节为准**。
+面向 **平台管理员 / 项目 Owner**：在星尘新控制台（`StardustLayout2`）里完成 MCP 开关、发 Token、资源白名单与排障。旧版 Razor 页（`/Platform/McpToken`）仍以 `Doc/AI-MCP-1-token管理.md` 为准；**新控制台以本节为准**。
 
 ### 12.1 进入 MCP 管理
 
@@ -305,7 +305,7 @@ v1.1 起产品行为已与上图一致（资源授权为行内按钮 / 创建后
 | 2 | 复制 **MCP 端点**（`…/mcp`）与 **示例 JSON** | Bearer 需换成下一步拿到的完整 Token |
 | 3 | **MCP 令牌** 区点 **新增令牌** | 见 §12.4 |
 | 4 | 在一次性弹窗 **复制完整 Token** | 关闭后列表仅显示掩码；丢失只能 **重置** |
-| 5 | 把 Token 写入 Cursor / 脚本 MCP 配置 | 参考 `Doc/MCP-3-客户端接入.md` |
+| 5 | 把 Token 写入 Cursor / 脚本 MCP 配置 | 参考 `Doc/AI-MCP-3-客户端接入.md` |
 | 6 | 客户端调用后，在 **调用审计** 查看记录 | 失败时对照 EnableMcp、Scope、成员关系、错误信息 |
 
 ### 12.4 新建 / 编辑令牌

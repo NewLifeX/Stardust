@@ -1,6 +1,6 @@
 # Stardust SDK
 
-星尘（Stardust）多语言 SDK。所有语言共用一套 HTTP 接入契约：**登录认证、心跳保活（应用性能）、埋点监控**，详见 [APM-17 监控接入 API](../Doc/APM-17-监控接入API.md)。
+星尘（Stardust）多语言 SDK。所有语言共用一套 HTTP 接入契约：**登录认证、心跳保活（应用性能）、埋点监控**，详见 [APM-17 监控接入 API](../Doc/MONITOR-17-监控接入API.md)。
 
 ## 能力矩阵
 
@@ -32,7 +32,7 @@
 
 > 自动埋点默认开启：JS/Python 在创建 tracer/client 时安装，无需额外调用 `instrument()`；Go 默认安装 HTTP 客户端传输；Java 的 Web 入口由 Servlet 容器自动注册，Java 的出站 HTTP/JDBC/Redis 与 Go 的 Web 入口/数据库按上表“一行接入”即可。跨服务链路统一使用 W3C `traceparent`，Web 入口解析上游上下文，出站 HTTP 注入当前 Span 上下文。关闭方式与各语言限制见对应语言 README。
 >
-> 浏览器推荐使用 `loader.js` + `data-stardust-*` 一行接入，无需手写初始化；方案与同行对比见 [APM-18 浏览器埋点方案](../Doc/APM-18-浏览器埋点方案.md)。
+> 浏览器推荐使用 `loader.js` + `data-stardust-*` 一行接入，无需手写初始化；方案与同行对比见 [APM-18 浏览器埋点方案](../Doc/MONITOR-18-浏览器埋点方案.md)。
 
 ## 引用方式
 
@@ -192,7 +192,7 @@ SDK/
 
 ## 贡献
 
-欢迎为其它语言贡献 SDK。请先阅读 [APM-17 监控接入 API](../Doc/APM-17-监控接入API.md)，并确保登录、心跳性能、埋点三项能力与统一契约一致；新增语言请同步更新本文件的能力矩阵与路线图。
+欢迎为其它语言贡献 SDK。请先阅读 [APM-17 监控接入 API](../Doc/MONITOR-17-监控接入API.md)，并确保登录、心跳性能、埋点三项能力与统一契约一致；新增语言请同步更新本文件的能力矩阵与路线图。
 
 ## License
 

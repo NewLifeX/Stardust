@@ -496,9 +496,9 @@ NewLife is a layered ecosystem of independently versioned open-source projects. 
 | [StarServer Architecture](https://github.com/NewLifeX/Stardust/blob/master/Doc/SVR-StarServer架构.md) | Server core (application/config/registry/logging/platform/foundation) |
 | [NODE-StarAgent Architecture](https://github.com/NewLifeX/Stardust/blob/master/Doc/NODE-StarAgent架构.md) | Node agent supervision/monitoring/release |
 | [SDK-Distributed Core SDK Architecture](https://github.com/NewLifeX/Stardust/blob/master/Doc/SDK-分布式核心SDK架构.md) | Client SDK (configuration/tracing/registry discovery) |
-| [APM-Monitoring System Architecture](https://github.com/NewLifeX/Stardust/blob/master/Doc/APM-监控系统架构.md) | Detailed architecture of the APM monitoring subsystem |
-| [PUB-Remote Release Architecture](https://github.com/NewLifeX/Stardust/blob/master/Doc/PUB-远程发布架构.md) | Detailed architecture of the remote release subsystem |
-| [GW-Gateway Architecture](https://github.com/NewLifeX/Stardust/blob/master/Doc/GW-网关架构.md) | Overall gateway architecture |
+| [APM-Monitoring System Architecture](https://github.com/NewLifeX/Stardust/blob/master/Doc/MONITOR-监控系统架构.md) | Detailed architecture of the APM monitoring subsystem |
+| [PUB-Remote Release Architecture](https://github.com/NewLifeX/Stardust/blob/master/Doc/DEPLOY-远程发布架构.md) | Detailed architecture of the remote release subsystem |
+| [GW-Gateway Architecture](https://github.com/NewLifeX/Stardust/blob/master/Doc/GATEWAY-网关架构.md) | Overall gateway architecture |
 
 ### 🔧 Submodule Documents
 | Document | Description |
@@ -509,24 +509,24 @@ NewLife is a layered ecosystem of independently versioned open-source projects. 
 | [NODE-34 Internet Relay](https://github.com/NewLifeX/Stardust/blob/master/Doc/NODE-34-外网中转.md) | Offline platforms fetch external files/pages through a StarAgent relay node; `/files` cache backfill, dotNet mirror and upload API |
 | [StarServer/StarWeb/StarAgent Publish Evaluation](https://github.com/NewLifeX/Stardust/blob/master/Doc/服务端发布方式评估.md) | JIT vs R2R vs composite R2R vs AOT, steady CPU/memory and NGEN limitations |
 | [StarAgent.Native Protocol Specification](https://github.com/NewLifeX/Stardust/blob/master/StarAgent.Native/spec/protocol.md) | Go/Rust/C++ native agent protocol, schema, and conformance tests |
-| [APM-3-Trace Statistics](https://github.com/NewLifeX/Stardust/blob/master/Doc/APM-3-链路追踪统计.md) | APM-3 trace statistics performance bottlenecks and optimization |
+| [APM-3-Trace Statistics](https://github.com/NewLifeX/Stardust/blob/master/Doc/MONITOR-3-链路追踪统计.md) | APM-3 trace statistics performance bottlenecks and optimization |
 | [NODE-15-StarAgent Remote Deployment](https://github.com/NewLifeX/Stardust/blob/master/Doc/NODE-15-StarAgent远程部署.md) | NODE-15 remote deployment solution |
 | [NODE-16-Alibaba Cloud DNS Dynamic DNS](https://github.com/NewLifeX/Stardust/blob/master/Doc/NODE-16-阿里云DNS动态域名解析.md) | NODE-16 dynamic DNS resolution |
 | [NODE-14-Firewall Management](https://github.com/NewLifeX/Stardust/blob/master/Doc/NODE-14-防火墙管理.md) | NODE-14 firewall port management |
-| [PUB-21-Distributed File Storage](https://github.com/NewLifeX/Stardust/blob/master/Doc/PUB-21-分布式文件存储.md) | File storage design |
-| [PUB-23-Pipeline Deployment Flow](https://github.com/NewLifeX/Stardust/blob/master/Doc/PUB-23-流水线部署流程.md) | Pipeline build → upload → deployment flow |
-| [PUB-19-Application Package Specification](https://github.com/NewLifeX/Stardust/blob/master/Doc/PUB-19-应用包规范.md) | Single-app package format with optional star.json |
-| [PUB-25-Application Package Management](https://github.com/NewLifeX/Stardust/blob/master/Doc/PUB-25-应用包管理.md) | Enterprise-internal packages reusing AppDeploy/AppDeployVersion; nodes pull/install/run with the star CLI |
+| [PUB-21-Distributed File Storage](https://github.com/NewLifeX/Stardust/blob/master/Doc/DEPLOY-21-分布式文件存储.md) | File storage design |
+| [PUB-23-Pipeline Deployment Flow](https://github.com/NewLifeX/Stardust/blob/master/Doc/DEPLOY-23-流水线部署流程.md) | Pipeline build → upload → deployment flow |
+| [PUB-19-Application Package Specification](https://github.com/NewLifeX/Stardust/blob/master/Doc/DEPLOY-19-应用包规范.md) | Single-app package format with optional star.json |
+| [PUB-25-Application Package Management](https://github.com/NewLifeX/Stardust/blob/master/Doc/DEPLOY-25-应用包管理.md) | Enterprise-internal packages reusing AppDeploy/AppDeployVersion; nodes pull/install/run with the star CLI |
 | [SVR-8-Remote Command Execution Security](https://github.com/NewLifeX/Stardust/blob/master/Doc/SVR-8-远程命令执行安全.md) | Security solution |
-| [PUB-20-Deployment Agent](https://github.com/NewLifeX/Stardust/blob/master/Doc/PUB-20-部署代理.md) | Deployment agent usage guide |
-| [GW-8-Gateway User Guide](https://github.com/NewLifeX/Stardust/blob/master/Doc/GW-8-网关使用指南.md) | Gateway usage guide |
+| [PUB-20-Deployment Agent](https://github.com/NewLifeX/Stardust/blob/master/Doc/DEPLOY-20-部署代理.md) | Deployment agent usage guide |
+| [GW-8-Gateway User Guide](https://github.com/NewLifeX/Stardust/blob/master/Doc/GATEWAY-8-网关使用指南.md) | Gateway usage guide |
 | [NODE-17-Process Management](https://github.com/NewLifeX/Stardust/blob/master/Doc/NODE-17-进程管理.md) | Process startup and supervision |
 | [NODE-Mobile Agent](https://github.com/NewLifeX/Stardust/blob/master/Doc/NODE-移动端代理.md) | Android/iOS simplified agent, build and smoke tests |
-| [MCP-MCP Architecture](https://github.com/NewLifeX/Stardust/blob/master/Doc/MCP-MCP架构.md) | MCP HTTP service architecture |
-| [MCP-1-Token Management](https://github.com/NewLifeX/Stardust/blob/master/Doc/MCP-1-token管理.md) | MCP token credential management |
-| [MCP-2-Action Extension](https://github.com/NewLifeX/Stardust/blob/master/Doc/MCP-2-action扩展.md) | MCP action extension guide |
-| [MCP-3-Client Integration](https://github.com/NewLifeX/Stardust/blob/master/Doc/MCP-3-客户端接入.md) | MCP client integration guide |
-| [AI-AI Chat Interface](https://github.com/NewLifeX/Stardust/blob/master/Doc/AI-AI对话接口.md) | OpenAI-compatible LLM chat endpoint for downstream apps (sign-in token as api_key, non-streaming and SSE streaming) |
+| [MCP-MCP Architecture](https://github.com/NewLifeX/Stardust/blob/master/Doc/AI-MCP架构.md) | MCP HTTP service architecture |
+| [MCP-1-Token Management](https://github.com/NewLifeX/Stardust/blob/master/Doc/AI-MCP-1-token管理.md) | MCP token credential management |
+| [MCP-2-Action Extension](https://github.com/NewLifeX/Stardust/blob/master/Doc/AI-MCP-2-action扩展.md) | MCP action extension guide |
+| [MCP-3-Client Integration](https://github.com/NewLifeX/Stardust/blob/master/Doc/AI-MCP-3-客户端接入.md) | MCP client integration guide |
+| [AI-AI Chat Interface](https://github.com/NewLifeX/Stardust/blob/master/Doc/AI-对话接口.md) | OpenAI-compatible LLM chat endpoint for downstream apps (sign-in token as api_key, non-streaming and SSE streaming) |
 
 ## Contributing
 

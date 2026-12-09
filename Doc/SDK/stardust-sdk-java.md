@@ -1,6 +1,6 @@
 # 星尘监控 Java SDK
 
-> 正式实现：[SDK/Java](../../SDK/Java/README.md) | 接入契约：[APM-17 监控接入 API](../APM-17-监控接入API.md)
+> 正式实现：[SDK/Java](../../SDK/Java/README.md) | 接入契约：[APM-17 监控接入 API](../MONITOR-17-监控接入API.md)
 >
 > 本文是面向 Java 开发者的简要说明。早期设计稿中的 `Nashorn` JSON 解析示例在 Java 15+ 已不可用，已移除；请以 `SDK/Java` 源码与 README 为准。
 
@@ -178,5 +178,5 @@ mvn -B test
 ## 相关资源
 
 - [SDK/Java/README.md](../../SDK/Java/README.md)
-- [APM-17 监控接入 API](../APM-17-监控接入API.md)
+- [APM-17 监控接入 API](../MONITOR-17-监控接入API.md)
 - [SDK 能力矩阵](../../SDK/README.md)

@@ -2,7 +2,7 @@
 
 > **版本**：v3.8 | **日期**：2026-07-26
 > **覆盖模块**：AppController + RegistryService（应用接入服务端）
-> **关联文档**：[Node服务端架构](SRV-Node服务端架构.md) · [Remoting服务端架构](SRV-Remoting架构.md)
+> **关联文档**：[Node服务端架构](SVR-Node服务端架构.md) · [Remoting服务端架构](SRV-Remoting架构.md)
 > **定位**：本文档用于梳理 AppClient 应用从接入到下线的服务端全链路串联关系，非 API 参考手册。
 
 ---

@@ -123,7 +123,7 @@ Http反向代理启动，监听端口：8800，路由数：3
 Application started. Press Ctrl+C to shut down.
 ```
 
-详细配置项见 [GW-网关架构](GW-网关架构.md) 和 [需求文档](需求文档.md) §3.11 GW 网关管理。
+详细配置项见 [GW-网关架构](GATEWAY-网关架构.md) 和 [需求文档](需求文档.md) §3.11 GW 网关管理。
 
 ---
 

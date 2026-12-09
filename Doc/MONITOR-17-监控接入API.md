@@ -273,7 +273,7 @@ Content-Type: application/json        # 或 application/x-gzip
 - 服务端以令牌主体作为应用归属，**忽略报文中的 `AppId`**，中转方无法向其它应用写数据。
 - `clientIp` 为浏览器真实客户端 IP，参与追踪数据、在线记录与应用性能记录；非法时回退请求来源 IP。
 - 报文上限默认 1 MB（`RelayMaxBodySize`），支持 GZip，超出返回 400。
-- .NET 客户端用 `Stardust.Monitors.BrowserRelayClient`，浏览器端用 `mode=relay` + `reportUrl`（见 [APM-18 §3.9](APM-18-浏览器埋点方案.md)）。
+- .NET 客户端用 `Stardust.Monitors.BrowserRelayClient`，浏览器端用 `mode=relay` + `reportUrl`（见 [APM-18 §3.9](MONITOR-18-浏览器埋点方案.md)）。
 
 ---
 
@@ -283,7 +283,7 @@ Content-Type: application/json        # 或 application/x-gzip
 2. 心跳时若令牌剩余有效期不足 10 分钟，服务端会在响应中返回新 `Token`，SDK 应替换旧令牌。
 3. SDK 应在到期前（建议 5 分钟）主动重新登录，避免请求失败。
 4. 任意接口返回 `code=401` 时，SDK 应重新登录并重试一次；仍失败则丢弃本批数据并等待下个周期。
-5. 令牌只具备该应用的写入权限，不应写入日志或暴露给无关页面。浏览器场景使用星尘 `/stardust/browser-token` 签发的短期签名令牌，详见 [APM-18 浏览器埋点方案](APM-18-浏览器埋点方案.md)。
+5. 令牌只具备该应用的写入权限，不应写入日志或暴露给无关页面。浏览器场景使用星尘 `/stardust/browser-token` 签发的短期签名令牌，详见 [APM-18 浏览器埋点方案](MONITOR-18-浏览器埋点方案.md)。
 
 ---
 
