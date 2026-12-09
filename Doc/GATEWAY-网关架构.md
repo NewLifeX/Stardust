@@ -278,7 +278,69 @@ StarGateway                                    StarAgent
 
 ---
 
-## 8. 配置项速查
+## 8. 数据模型
+
+网关配置集中在 Stardust.Data/Gateway/，全部由 StarServer 管理，网关启动时拉取。
+
+| 实体 | 关键字段 | 说明 |
+|---|---|---|
+| GatewayRoute（网关路由） | ProjectId、Name、Enable、Priority、Domain、Path、Methods、Headers、ClusterId、WebSocket | 路由规则。Priority 决定匹配顺序；ClusterId 指向上游集群 |
+| GatewayCluster（网关集群） | Name、Enable、Remark | 上游集群定义，一组负载均衡目标 |
+| GatewayNode（网关节点） | ClusterId/Code、Address、Weight、Healthy、LastActive | 集群内的上游实例，Weight 用于加权负载均衡 |
+| GatewayCert（网关证书） | Domain、CertFile、KeyFile、Expire、Enable | SSL 证书，按域名匹配 |
+| GatewayConfig | — | 网关本地兜底配置（服务端不可达时使用） |
+
+### 8.1 路由匹配能力
+
+| 字段 | 作用 | 例子 |
+|---|---|---|
+| Domain | 域名匹配 | pp.example.com，留空匹配全部 |
+| Path | 路径前缀匹配 | /api |
+| Methods | HTTP 方法过滤 | GET,POST |
+| Headers | 请求头匹配 | X-Tenant: a |
+| Priority | 匹配优先级 | 数值越大越先匹配 |
+| StripPrefix | 转发时是否剥离路径前缀 | 用于 /api/xx → 上游 /xx |
+| AddHeaders | 追加请求头 | 透传租户、追踪 ID |
+
+### 8.2 静态与 SPA
+
+| 字段 | 作用 |
+|---|---|
+| StaticRoot | 静态文件根目录，非空时走静态处理 |
+| IndexFile | 默认首页文件（默认 index.html） |
+| DirectoryBrowse | 是否允许目录浏览（默认关闭） |
+| IsStaticRoute | 标记为纯静态路由，不转发到上游 |
+| SPAFallback | 未命中的路径回退到 IndexFile（Vue/React 路由必需） |
+
+**SPAFallback 为什么必要**：SPA 的前端路由（如 /apps/1）在服务端不存在对应文件，没有 fallback 会 404。
+
+### 8.3 关系图
+
+`
+┌──────────────┐
+│ GatewayRoute │ 路由规则（域名/路径/方法/头 + Priority）
+└──────┬───────┘
+       │ ClusterId
+       ▼
+┌──────────────┐
+│GatewayCluster│ 上游集群
+└──────┬───────┘
+       │ 1:N
+       ▼
+┌──────────────┐
+│ GatewayNode  │ 上游实例（Address/Weight/Healthy）
+└──────────────┘
+
+┌──────────────┐
+│ GatewayCert  │ 证书（按 Domain 匹配）
+└──────────────┘
+`
+
+**配置下发**：网关启动时调用 GatewayController.GetConfig（6600）拉取；之后每 ConfigRefreshInterval（默认 15 秒）刷新一次。服务端不可达时使用本地 gateway.json 兜底，保证已配置的应用继续可访问。
+
+---
+
+## 9. 配置项速查
 
 `StarGatewaySetting`（`appsettings.json` 或网关目录下的配置文件）：
 
@@ -298,7 +360,7 @@ StarGateway                                    StarAgent
 
 ---
 
-## 9. 故障排查
+## 10. 故障排查
 
 | 现象 | 可能原因 | 排查步骤 |
 |---|---|---|
@@ -314,7 +376,7 @@ StarGateway                                    StarAgent
 
 ---
 
-## 10. 相关文档
+## 11. 相关文档
 
 | 想知道什么 | 看这份 |
 |---|---|

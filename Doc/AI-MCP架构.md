@@ -176,7 +176,54 @@ MCP 客户端（JSON-RPC 响应）
 
 ---
 
-## 4. 鉴权与授权模型
+## 4. 数据模型
+
+AI 中心的实体集中在 `Stardust.Data` 的 MCP 相关文件，共四张表。
+
+| 表 | 关键字段 | 说明 |
+|---|---|---|
+| `McpToken`（MCP令牌） | `Id`、`Name`、`Token`（38 位 `sdmcp_` 前缀）、`Enable`、`ExpireTime`、`UserId`、`ProjectId`、`Scopes`、`LastTime`、`LastIP`、`CallCount` | 独立于 Web 登录态的鉴权凭据，一个 Token 属于一个用户并归属一个项目 |
+| `McpTokenResource`（令牌资源授权） | `TokenId`、`ResourceType`（Project/Node/App）、`ResourceId`、`IsAll`、`Enable` | 三类资源 + IsAll 通配，多条之间是 OR 关系 |
+| `McpAudit`（审计日志） | `Id`(Int64)、`TokenId`、`TokenName`、`ToolName`、`ActionName`、`CallerIp`、`CallerUserAgent`、`Arguments`、`Success`、`ErrorMessage`、`Duration`、`TraceId` | 每次工具调用一条，入参脱敏，含耗时与调用链 ID |
+| `McpServer`（MCP服务器） | 服务端注册与端点信息 | 多 MCP 服务端场景下的登记 |
+
+### 4.1 表关系
+
+```
+┌───────────────┐
+│   McpToken    │  Token 凭据（sdmcp_ 前缀，可过期、可停用）
+│  UserId       │
+│  ProjectId    │
+└───────┬───────┘
+        │ 1:N
+        ├────────────────────▶ McpTokenResource   资源授权（Project/Node/App 或 IsAll）
+        │
+        └────────────────────▶ McpAudit           每次调用一条审计（含 Arguments/耗时/TraceId）
+
+UserId     ──▶ Cube 用户表
+ProjectId  ──▶ GalaxyProject
+ResourceId ──▶ 对应实体（项目/节点/应用）
+```
+
+### 4.2 三个字段值得单独说明
+
+| 字段 | 为什么这样设计 |
+|---|---|
+| `McpToken.Token` 用 `sdmcp_` 前缀 + 38 位 | 便于在日志与代码里一眼识别"这是 MCP 令牌"；前缀也让密钥扫描工具能准确命中 |
+| `McpAudit.Arguments` 存脱敏后的入参 | 智能体可能传入连接串、密钥；不脱敏会让审计表本身变成泄密点 |
+| `McpAudit.TraceId` 与调用链关联 | 审计说"谁调了什么"，追踪说"调的时候慢在哪"，两者用 traceId 串起来才能完整回溯 |
+
+### 4.3 保留与容量
+
+| 数据 | 保留策略 |
+|---|---|
+| `McpAudit` | 随审计策略清理；量大时可单独归档 |
+| `McpToken` | 不自动删除，过期后置 `Enable=false` 而非物理删除，保证审计可回溯 |
+| `McpTokenResource` | 随 Token 生命周期 |
+
+---
+
+## 5. 鉴权与授权模型
 
 ### 4.1 Token 体系
 
@@ -217,7 +264,7 @@ Action 实现内部
 
 ---
 
-## 5. 首批 Action 清单（27 个）
+## 6. 首批 Action 清单（27 个）
 
 ### 5.1 节点管理（node）— 4 个
 
@@ -283,7 +330,7 @@ Action 实现内部
 
 ---
 
-## 6. 开关配置
+## 7. 开关配置
 
 | 配置项 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -294,7 +341,7 @@ Action 实现内部
 
 ---
 
-## 7. 扩展机制
+## 8. 扩展机制
 
 详见 [MCP-2-action扩展](AI-MCP-2-action扩展.md)。
 
@@ -309,7 +356,7 @@ Action 实现内部
 
 ---
 
-## 8. 审计日志
+## 9. 审计日志
 
 每次 `tools.call` 在 `McpAudit` 表中记录一条审计日志，含：
 
@@ -326,7 +373,7 @@ Action 实现内部
 
 ---
 
-## 9. 影响范围
+## 10. 影响范围
 
 - 新增 3 张数据表（`McpToken` / `McpTokenResource` / `McpAudit`），不影响已有实体
 - 新增 `McpMiddleware`（在 Cube 前短路 `/mcp`），独立鉴权，不干扰现有 `[ApiFilter]` / JWT 链路
@@ -335,7 +382,7 @@ Action 实现内部
 
 ---
 
-## 10. 平台自身的 AI 能力
+## 11. 平台自身的 AI 能力
 
 AI 中心是双向的：**对外**把平台能力暴露给外部 LLM（前 9 章讲的 MCP），**对内**用 AI 增强平台自身。
 
@@ -389,7 +436,7 @@ AI 中心是双向的：**对外**把平台能力暴露给外部 LLM（前 9 章
 
 ---
 
-## 11. 相关文档
+## 12. 相关文档
 
 | 想知道什么 | 看这份 |
 |---|---|

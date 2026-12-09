@@ -447,7 +447,80 @@ ICU 已默认关闭（`libicudata`/`libicui18n`/`libicuuc` 均不再装载），
 
 ---
 
-## 9. 故障排查
+## 9. 数据模型
+
+节点中心的实体集中在 Stardust.Data/Nodes/。按用途分四组：
+
+### 9.1 主档与身份
+
+| 实体 | 关键字段 | 说明 |
+|---|---|---|
+| Node（节点） | ProjectId、Name、Code、Secret、Enable、ProductCode | 节点主档。Code/Secret 由硬件信息计算，登录用它换 JWT |
+| NodeLocation（节点定位） | NodeId、IP、Address、Geo | 地理位置与网络位置，由 IP 库反查 |
+| DomainProvider（域名供应商） | Name、Type、AccessKey、Secret | DDNS 供应商凭据（阿里云/腾讯/AWS 等） |
+
+**Node 的关键字段分组**
+
+| 分组 | 字段 |
+|---|---|
+| 身份 | Code、Secret、ProjectId、Enable |
+| 硬件 | MachineName、UserName、OS、OSVersion、Architecture、Cpu、Memory、DriveSize、DriveInfo、MaxOpenFiles |
+| 网络 | IP、Gateway、Dns、CLibVersion |
+| 版本 | ProductCode、Version、CompileTime |
+| 升级 | 升级指纹与退避字段（见 §9.2） |
+
+### 9.2 在线与运行数据
+
+| 实体 | 关键字段 | 说明 |
+|---|---|---|
+| NodeOnline（节点在线） | NodeId、Token、IP、CreateTime、LastActive、Offset | 每次登录建一条，记录会话与时钟漂移（毫秒） |
+| NodeData（节点数据） | NodeId、Time、Cpu、Memory、Disk、Net | 心跳性能明细，按时间切片保留 |
+| NodeStat（节点统计） | NodeId、Time、OnlineCount、OfflineCount | 按时间维度统计在线率 |
+
+**Offset 是什么**：节点与服务端的时钟漂移，单位毫秒。它**不是**网络延迟，也不是上下行速度。曾经被误读为速度导致过一次错误排查（宿舍A4 的 -641,363 实际是 10.7 分钟时钟漂移）。
+
+### 9.3 命令与历史
+
+| 实体 | 关键字段 | 说明 |
+|---|---|---|
+| NodeCommand | NodeId、Command、Argument、Success、Result、UpdateTime | 命令下发与回执，按 UpdateTime 保留 30 天 |
+| NodeHistory | NodeId、Action、Success、Remark | 登录/登出/升级等事件流水，备注脱敏 |
+| NodeVersion（节点版本） | NodeId、Framework、Version | 节点上各框架组件版本 |
+| NodeRule（节点规则） | NodeId、AlarmThreshold、…… | 告警阈值与部署策略 |
+
+### 9.4 产品与安装包
+
+| 实体 | 关键字段 | 说明 |
+|---|---|---|
+| ProductRelease（产品版本） | ProductCode、Version、OSKind、Architecture | 按 ProductCode 隔离 .NET 与原生 Agent |
+| ProductPackage（产品发布包） | ReleaseId、OSKind、Architecture、Url、Hash | 支持平台匹配，原生 Agent 不接收 ramework/install |
+| DotNetPackage（dotNet 安装包） | Version、Runtime、Url | 托管 .NET 运行时包，供引导安装 |
+
+### 9.5 关系图
+
+`
+┌──────────┐
+│  Node    │ 主档（Code/Secret/硬件信息）
+└────┬─────┘
+     │ 1:N
+     ├──────────────▶ NodeOnline    在线会话（含 Offset 时钟漂移）
+     ├──────────────▶ NodeData      心跳性能明细
+     ├──────────────▶ NodeStat      时间维度统计
+     ├──────────────▶ NodeCommand   命令下发与回执（30 天）
+     ├──────────────▶ NodeHistory   事件流水（备注脱敏）
+     ├──────────────▶ NodeVersion   框架组件版本
+     ├──────────────▶ NodeRule      告警规则
+     └──────────────▶ NodeLocation  地理位置
+
+ProductRelease ──1:N──▶ ProductPackage     按 ProductCode + OSKind + Architecture 匹配
+DotNetPackage                              引导安装用的运行时包
+`
+
+**分表与保留**：NodeData 数据量大，按时间切片；NodeCommand 与 NodeHistory 按 UpdateTime 保留 30 天，历史表定期清理，不做旧数据归一化兼容。
+
+---
+
+## 10. 故障排查
 
 ### 9.1 节点不上线
 
@@ -498,7 +571,7 @@ ICU 已默认关闭（`libicudata`/`libicui18n`/`libicuuc` 均不再装载），
 
 ---
 
-## 10. 相关文档
+## 11. 相关文档
 
 | 想知道什么 | 看这份 |
 |---|---|
