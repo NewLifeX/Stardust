@@ -1,9 +1,9 @@
 # PUB 远程发布 - 架构设计
 
-> 所属子系统：**DEPLOY 发布中心**（原 PUB）
-> **版本**：v3.8 | **更新时间**：2026-07-29 | **文档状态**：最新
-> 对应模块：DEPLOY 发布中心
-> 数据模型定义：[`Stardust.Data/Deployment/Model.xml`](../Stardust.Data/Deployment/Model.xml)
+> 所属子系统：**DEPLOY 发布中心**（原 PUB）  
+> **版本**：v3.8 | **更新时间**：2026-07-29 | **文档状态**：最新  
+> 对应模块：DEPLOY 发布中心  
+> 数据模型定义：[`Stardust.Data/Deployment/Model.xml`](../Stardust.Data/Deployment/Model.xml)  
 
 ---
 
