@@ -289,3 +289,100 @@ NodeOnlineService.CheckNodeOnline（每 30 秒定时器）
 | `QueryDevice` | 查设备 | `Node.FindByCode` |
 | `QueryOnline` | 查在线 | `NodeOnline.FindBySessionID` |
 | `GetSessionId` | 会话标识 | 返回 `ctx.Code`（节点编码） |
+
+---
+
+## 8. 接口速查
+
+| 端点 | 方法 | 用途 | 关键参数 |
+|---|---|---|---|
+| `/node/Login` | POST | 节点登录，返回 JWT | `Code`、`Secret`、`Node{UUID, MAC, OS, ...}` |
+| `/node/Ping` | POST | 心跳，携带性能快照 | `Token`、`Info{CPU, Memory, Processes, ...}` |
+| `/node/Logout` | POST | 登出，结算在线时长 | `Reason` |
+| `/node/Upgrade` | POST | 升级检查，返回包地址与哈希 | `channel`、`version` |
+| `/node/Bootstrap` | POST | 引导安装（原生 Agent 装 .NET 运行时） | 无参，按 OS/架构匹配 |
+| `/node/PostEvents` | POST | 上报事件（自愈、升级等） | `EventModel[]` |
+| `/node/notify` | WS | 长连接通道（命令、配置变更） | `Token` |
+| `/node/SendCommand` | POST | 向节点下发命令 | `CommandInModel` |
+| `/node/CommandReply` | POST | 命令回执 | `CommandReplyModel` |
+
+**鉴权**：除 `Login` 外全部要求 `Authorization: Bearer {token}`；`/node/notify` 走 WebSocket 握手时的 Token 校验。
+
+---
+
+## 9. 故障排查
+
+### 9.1 节点登录失败
+
+| 返回 | 原因 | 处理 |
+|---|---|---|
+| 401 密钥错误 | `Code`/`Secret` 不匹配 | 服务端重置节点密钥后，节点会自动领取新密钥 |
+| 401 令牌过期 | 长时间离线后 Token 失效 | 正常现象，节点会重新登录 |
+| 400 参数错误 | 硬件信息不完整（缺 UUID 或 MAC） | 检查节点采集能力；极简设备可能缺项 |
+| 403 公网受限 | 公网登录需要额外校验 | 检查是否在允许的公网节点白名单内 |
+
+### 9.2 心跳偶发失败
+
+**已知原因**：弱网客户端（家庭宽带/代理/休眠唤醒）延迟发送请求体，Kestrel 默认最低速率 240B/s、宽限 5 秒会把迟到的请求体误判为异常而断开。服务端已取消请求体最低速率限制，攻防由 IP 限流兜底。
+
+### 9.3 命令下发超时
+
+```
+1. 检查 NodeCommand 表有无记录
+   ├─ 无记录 → 下发链路问题（权限/参数校验未过）
+   └─ 有记录但无回执
+        ├─ WebSocket 通道在线 → 检查节点是否收到（节点日志）
+        └─ WebSocket 离线 → 命令走 HTTP 降级，等待下次心跳回传
+```
+
+**注意**：`NodeCommand` 按 `UpdateTime` 保留 30 天，历史命令会被清理。
+
+### 9.4 在线时长统计异常
+
+- 检查是否落在 **900 秒宽限期**内（复用上一条在线记录）；
+- 跨天或跨月的会话会在结算时按时间点切分；
+- `NodeOnline.Offset` 是时钟漂移（毫秒），不是网络延迟。
+
+### 9.5 升级不生效
+
+| 检查项 | 说明 |
+|---|---|
+| `ProductRelease` 是否匹配 | 按 `ProductCode` 隔离，.NET 与原生 Agent 不互通 |
+| `ProductPackage` 平台匹配 | 依赖 `OSKind`/`Architecture` |
+| 升级指纹 | 同版本失败会退避，不会无限重试 |
+| 包下载失败 | 检查 `/files` 能否访问；内网需配外网中转 |
+
+### 9.6 DDNS 不更新
+
+- `DnsService` 定时检测节点公网 IP 变化；
+- 检查供应商凭据（`DomainProvider`）是否有效；
+- 检查节点是否上报了公网 IP（内网节点无意义）。
+
+---
+
+## 10. 相关文档
+
+| 想知道什么 | 看这份 |
+|---|---|
+| 节点代理整体架构 | [StarAgent 架构](NODE-StarAgent架构.md) |
+| 命令下发双通道 | [NODE-9-指令下发](NODE-9-指令下发.md) |
+| 远程部署 | [NODE-15-StarAgent远程部署](NODE-15-StarAgent远程部署.md) |
+| 多供应商 DDNS | [NODE-16-阿里云DNS动态域名解析](NODE-16-阿里云DNS动态域名解析.md) |
+| 应用侧接入链路 | [SVR-App服务端架构](SVR-App服务端架构.md) |
+| 服务端整体 | [StarServer 架构](SVR-StarServer架构.md) |
+| 功能状态 | [功能清单](功能清单.md) §NODE |
+
+| 方法 | 用途 | 核心逻辑 |
+|------|------|---------|
+| `Authorize` | 鉴权 | 硬件指纹 `CheckNode` + 密钥验证 |
+| `Register` | 自动注册 | `BuildCode` 生成编码 + `QueryByInfo` 匹配旧节点 |
+| `OnLogin` | 登录处理 | `node.Login`、设 `LoginTime`、`olt.Fill`、D DNS |
+| `OnPing` | 心跳处理 | 更新 `node.Frameworks`、`node.Update`、DDNS |
+| `OnSettleOnline` | 在线结算 | 累加 `node.OnlineTime` |
+| `SetOnline` | WS 上下线 | 检查 `session.Active` 防旧会话覆盖 |
+| `CreateOnline` | 创建在线 | 补充 `Token` 字段 |
+| `AcquireCommands` | 查询命令 | 缓存 1000 条 + 节点匹配过滤 |
+| `Upgrade` | 升级检查 | ProductRelease + NodeVersion 双路径 |
+| `QueryDevice` | 查设备 | `Node.FindByCode` |
+| `QueryOnline` | 查在线 | `NodeOnline.FindBySessionID` |
+| `GetSessionId` | 会话标识 | 返回 `ctx.Code`（节点编码） |

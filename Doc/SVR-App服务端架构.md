@@ -292,3 +292,91 @@ WebSocket 升级请求同样走完整 HTTP 管线（`OnAuthorize` → `ctx.Onlin
 | `HealthCheck` | 健康检查 → HTTP GET health URL |
 | `NotifyConsumers` | 服务变更通知 → SendCommand 给所有订阅者 |
 | `SendCommand(App, ...)` | 内部命令下发 → NodeCommand.Insert + PublishAsync |
+
+---
+
+## 9. 接口速查
+
+| 端点 | 方法 | 用途 | 关键参数 |
+|---|---|---|---|
+| `/app/Login` | POST | 应用登录，返回 JWT + 平台语言 + 配置版本 | `AppId`、`Secret`、`Kind`、`Version` |
+| `/app/Ping` | POST | 心跳，携带性能快照 | `Token`、`AppInfo{CPU, Memory, ...}` |
+| `/app/Logout` | POST | 登出 | `Reason` |
+| `/app/PostEvents` | POST | 上报事件 | `EventModel[]` |
+| `/app/notify` | WS | 长连接通道（命令、配置变更） | `Token` |
+| `/app/SendCommand` | POST | 向应用实例下发命令 | `CommandInModel` |
+| `/app/CommandReply` | POST | 命令回执 | `CommandReplyModel` |
+| `/app/RegisterService` | POST | 注册服务提供者 | `PublishServiceInfo{ServiceName, Address, Extranet}` |
+| `/app/UnregisterService` | POST | 注销服务 | `PublishServiceInfo` |
+| `/app/ResolveService` | POST | 服务发现 | `ConsumeServiceInfo{ServiceName, Scope}` |
+| `/app/SearchService` | POST | 按名搜索服务 | `serviceName`、`key` |
+
+**鉴权**：除 `Login` 外全部要求 `Authorization: Bearer {token}`。
+
+---
+
+## 10. 故障排查
+
+### 10.1 应用登录失败
+
+| 返回 | 原因 | 处理 |
+|---|---|---|
+| 401 密钥错误 | `Secret` 不匹配 | 检查配置；若策略允许可自助重注册（见 `ReRegisterModes`） |
+| 401 应用不存在 | `AppId` 拼写错误 | 先在控制台创建应用 |
+| 403 应用已禁用 | 管理员停用了应用 | 控制台启用 |
+| 400 缺少 Kind | 旧版客户端未声明类型 | 客户端升级或显式指定 `Kind` |
+
+### 10.2 应用在线但看板没数据
+
+```
+1. 检查 AppOnline 是否有该实例快照
+   ├─ 无 → 心跳未建立（看 10.1）
+   └─ 有但指标为空
+        ├─ 埋点链路：检查 AppTracer.EnableMeter 与 TraceRule 黑名单
+        └─ 心跳链路：检查应用是否真的在 Ping（看心跳计数）
+```
+
+### 10.3 服务发现返回空
+
+| 检查项 | 说明 |
+|---|---|
+| `AppService.Healthy` | 健康检查失败会被置为不健康，解析时被过滤 |
+| `AppService.Enable` | 被注销的服务 `Enable=false` |
+| `Service.Scope` | 作用域不匹配（例如生产环境查了测试的服务名） |
+| `Extranet` | 外网服务与内网服务的地址整形逻辑不同 |
+
+### 10.4 服务注册后消费方拿不到地址
+
+- 检查 **地址整形**：外网服务注册回环地址（127.0.0.1/localhost）时，服务端会用提供者真实公网 IP 替换，如果提供者本身没有公网 IP，替换会失败；
+- 检查变更通知是否送达（`NotifyConsumers` 按"应用+命令+服务名"合并，可能延迟）；
+- 让消费方主动调一次 `ResolveService` 验证。
+
+### 10.5 应用实例日志拉不下来
+
+| 现象 | 原因 |
+|---|---|
+| 下发后无回执 | 实例不在线，或客户端版本太旧不支持 `app/reportLog` |
+| 回执成功但查不到 | 日志超出当天范围；只读实例自身日志目录 |
+| 401 | 携带的 `X-Token` 与在线实例不匹配（旧客户端不带令牌则跳过校验） |
+
+**边界**：只读实例自身日志目录、只上传当天尾部（默认 256KB、上限 512KB），不做节点任意文件浏览。
+
+### 10.6 令牌频繁过期
+
+- 检查客户端版本：旧版本可能未实现续期；
+- 检查 `App.Period` 与令牌有效期是否匹配（心跳周期不应长于令牌有效期）；
+- 服务端时间偏差会导致令牌提前失效，检查服务器时钟。
+
+---
+
+## 11. 相关文档
+
+| 想知道什么 | 看这份 |
+|---|---|
+| 应用中心整体架构 | [APP 应用中心架构](APP-应用中心架构.md) |
+| 节点侧接入链路 | [SVR-Node服务端架构](SVR-Node服务端架构.md) |
+| 服务端整体 | [StarServer 架构](SVR-StarServer架构.md) |
+| 重注册策略 | [APP 应用中心架构](APP-应用中心架构.md) §3.2 |
+| 服务发现与健康检查 | [APP 应用中心架构](APP-应用中心架构.md) §4 |
+| 实例日志 | [APP-2-应用实例日志上报](APP-2-应用实例日志上报.md) |
+| 功能状态 | [功能清单](功能清单.md) §APP |

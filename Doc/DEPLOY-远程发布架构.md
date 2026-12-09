@@ -282,3 +282,105 @@ ServiceManager（总管）
 | Web / Server | `Logs/*.log` |
 | StarAgent | `Logs/staragent.log` |
 | 应用 | `<工作目录>/logs/*.log` |
+
+---
+
+## 十一、接口速查
+
+### 11.1 服务端 API（StarServer 6600）
+
+| 端点 | 方法 | 用途 |
+|---|---|---|
+| `/deploy/GetDeploy` | POST | StarAgent 拉取该节点应部署的应用清单 |
+| `/deploy/Download` | GET | 下载应用包（返回文件流或重定向到 `/files`） |
+| `/deploy/Upload` | POST | DeployAgent 上传编译产物 |
+| `/deploy/Pull` | POST | DeployAgent 拉取待编译任务 |
+| `/deploy/Report` | POST | 上报编译/部署结果 |
+
+### 11.2 控制台接口（Web / WebApi）
+
+| 区域 | 主要控制器 | 用途 |
+|---|---|---|
+| 部署 | `AppDeployController` | 部署集管理 |
+| 部署 | `AppDeployNodeController` | 部署集与节点的关联 |
+| 部署 | `AppDeployVersionController` | 版本上传与平台匹配 |
+| 部署 | `AppDeployHistoryController` | 部署历史 |
+| 流水线 | `AppPipelineController` | 流水线定义 |
+| 流水线 | `AppPipelineRunController` | 运行记录与取消 |
+| 流水线 | `AppPipelineStepController` | 步骤配置 |
+| 流水线 | `PipelineWebhookController` | 接收 Git 推送 |
+| 编译节点 | `AppBuildNodeController` | 编译节点管理 |
+| 产物 | `AttachmentController` | 附件上传与分发 |
+| 证书 | `SslCertificateController` / `SslCertificateNodeController` | 证书管理与下发 |
+| 产品 | `ProductReleaseController` / `ProductPackageController` | 产品版本与发布包 |
+| 部署代理 | `AgentDeployController` | 远程部署 StarAgent |
+
+### 11.3 应用包结构
+
+```
+myapp.zip
+├─ star.json            （可选）
+│    {
+│      "name": "MyApp",
+│      "version": "1.0.2025.0701",
+│      "entry": "MyApp.dll",
+│      "args": "--urls http://*:5001",
+│      "env": { "ASPNETCORE_ENVIRONMENT": "Production" }
+│    }
+├─ MyApp.dll
+├─ MyApp.dll.config
+├─ appsettings.json
+└─ ...（应用全部依赖）
+```
+
+**没有 `star.json` 时**：平台按约定推断入口（`.exe` 或同名 `.dll`），启动参数取默认值。详见 [DEPLOY-19-应用包规范](DEPLOY-19-应用包规范.md)。
+
+---
+
+## 十二、配置项速查
+
+### 12.1 部署代理（DeployAgent）
+
+| 配置 | 说明 | 注意 |
+|---|---|---|
+| `Server` | StarServer 地址 | 必须可达 |
+| `Secret` | 部署代理凭据 | 与 StarServer 登记的密钥一致 |
+| `BuildPath` | 编译工作目录 | 需要足够磁盘空间 |
+| `UploadPath` | 产物上传目录 | 与 StarServer 共享时同一路径 |
+
+### 12.2 StarServer 侧
+
+| 配置 | 说明 | 注意 |
+|---|---|---|
+| `UploadPath` | 应用包与附件存储路径 | 多实例共享时必须一致，靠 `.lock` 互斥 |
+| `FileLockTimeout` | 文件锁超时（默认 30 秒） | 太小会误判失败 |
+| `AutoDeploy` | 流水线成功后是否自动部署 | 未勾选节点时不下发 |
+| `DeployTimeout` | 部署超时 | 超时后按失败处理 |
+
+### 12.3 应用部署配置（部署集字段）
+
+| 字段 | 说明 |
+|---|---|
+| `Mode` | Standard / Shadow / Hosted / Task |
+| `Urls` | 应用监听地址（影响证书匹配） |
+| `Entry` | 启动入口 |
+| `Args` | 启动参数 |
+| `Delay` | 滚动发布的启动延迟（秒） |
+| `Workshop` / `WorkDir` | 工作目录 |
+| `EnableAutoStart` | 是否随 Agent 启动 |
+| `MaxMemory` | 内存上限（超出触发重启） |
+
+---
+
+## 十三、相关文档
+
+| 想知道什么 | 看这份 |
+|---|---|
+| 应用包格式规范 | [DEPLOY-19-应用包规范](DEPLOY-19-应用包规范.md) |
+| 部署代理说明 | [DEPLOY-20-部署代理](DEPLOY-20-部署代理.md) |
+| 分布式文件存储 | [DEPLOY-21-分布式文件存储](DEPLOY-21-分布式文件存储.md) |
+| 流水线流程 | [DEPLOY-23-流水线部署流程](DEPLOY-23-流水线部署流程.md) |
+| 证书下发 | [DEPLOY-24-证书下发](DEPLOY-24-证书下发.md) |
+| 应用包管理 | [DEPLOY-25-应用包管理](DEPLOY-25-应用包管理.md) |
+| 节点侧执行 | [StarAgent 架构](NODE-StarAgent架构.md) |
+| 功能状态 | [功能清单](功能清单.md) §DEPLOY |
