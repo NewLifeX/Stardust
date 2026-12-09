@@ -44,12 +44,24 @@
     <Compile Include="..\StarAgent\MyStarClient.cs" Link="MyStarClient.cs" />
     <Compile Include="..\StarAgent\AliyunDnsClient.cs" Link="AliyunDnsClient.cs" />
     <Compile Include="..\StarAgent\AliyunDnsSetting.cs" Link="AliyunDnsSetting.cs" />
+    <Compile Include="..\StarAgent\AotRoots.cs" Link="AotRoots.cs" />
+    <Compile Include="..\StarAgent\LocalApiServer.cs" Link="LocalApiServer.cs" />
+    <Compile Include="..\StarAgent\PowerCommands.cs" Link="PowerCommands.cs" />
+    <Compile Include="..\StarAgent\StarUpgrade.cs" Link="StarUpgrade.cs" />
+    <Compile Include="..\StarAgent\UpgradeHealer.cs" Link="UpgradeHealer.cs" />
+    <Compile Include="..\StarAgent\UpgradePreflight.cs" Link="UpgradePreflight.cs" />
+    <Compile Include="..\StarAgent\WakeOnLan.cs" Link="WakeOnLan.cs" />
     <Compile Include="..\StarAgent\WebPanel\StarApi.cs" Link="WebPanel\StarApi.cs" />
     <Compile Include="..\StarAgent\WebPanel\StarPanel.cs" Link="WebPanel\StarPanel.cs" />
     <Compile Include="..\StarAgent\WebPanel\WebBindHelper.cs" Link="WebPanel\WebBindHelper.cs" />
     <Compile Include="..\Stardust\Managers\FirewallManager.cs" Link="Managers\FirewallManager.cs" />
     <Compile Include="..\Stardust\Managers\ServiceController.cs" Link="Managers\ServiceController.cs" />
     <Compile Include="..\Stardust\Managers\ServiceManager.cs" Link="Managers\ServiceManager.cs" />
+    <Compile Include="..\StarAgent\CommandHandler\ListServices.cs" Link="CommandHandler\ListServices.cs" />
+    <Compile Include="..\StarAgent\CommandHandler\StartService.cs" Link="CommandHandler\StartService.cs" />
+    <Compile Include="..\StarAgent\CommandHandler\StopService.cs" Link="CommandHandler\StopService.cs" />
+    <Compile Include="..\StarAgent\CommandHandler\RestartService.cs" Link="CommandHandler\RestartService.cs" />
+    <Compile Include="..\StarAgent\Managers\CertSyncCommand.cs" Link="StarManagers\CertSyncCommand.cs" />
     <Compile Include="..\StarAgent\Managers\DeployStrategyBase.cs" Link="StarManagers\DeployStrategyBase.cs" />
     <Compile Include="..\StarAgent\Managers\DeployStrategyFactory.cs" Link="StarManagers\DeployStrategyFactory.cs" />
     <Compile Include="..\StarAgent\Managers\HostedStrategy.cs" Link="StarManagers\HostedStrategy.cs" />
