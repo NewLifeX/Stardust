@@ -1,5 +1,6 @@
 # NODE-15 StarAgent 远程部署
 
+> 所属子系统：**NODE 节点中心**（原 NODE）
 > 版本：v1.0 | 日期：2026-07-15
 > 对应需求：NODE-15 StarAgent 远程部署
 

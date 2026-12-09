@@ -1,5 +1,6 @@
 # PUB-25 应用包管理（星尘包）设计
 
+> 所属子系统：**DEPLOY 发布中心**（原 PUB）
 > 版本：v2.0 | 日期：2026-11-24 | 状态：已并入发布中心，代码与测试已落地
 > 对应 Issue：[#96 星尘包管理计划](https://github.com/NewLifeX/Stardust/issues/96)
 > 归属模块：PUB 远程发布（子模块）

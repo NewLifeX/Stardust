@@ -1,5 +1,6 @@
 # SRV — Node 服务端架构
 
+> 所属子系统：**SVR 服务端基础（横切）**（原 SRV）
 > **版本**：v3.8 | **日期**：2026-07-26
 > **覆盖模块**：NodeController + NodeService（节点接入服务端）
 > **关联文档**：[App服务端架构](SVR-App服务端架构.md) · [Remoting服务端架构](SRV-Remoting架构.md)

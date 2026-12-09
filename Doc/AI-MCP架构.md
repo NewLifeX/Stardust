@@ -1,7 +1,8 @@
 # MCP HTTP 服务架构
 
+> 所属子系统：**AI AI 中心**（原 MCP）
 > 版本：v1.0 | 日期：2026-07-22
-> 对应模块：MCP 工具服务能力
+> 对应模块：AI 中心 工具服务能力
 > 相关文档：[需求文档](需求文档.md) §3.13 | [功能清单](功能清单.md) §MCP | [MCP-1-token管理](AI-MCP-1-token管理.md) | [MCP-2-action扩展](AI-MCP-2-action扩展.md)
 
 ---

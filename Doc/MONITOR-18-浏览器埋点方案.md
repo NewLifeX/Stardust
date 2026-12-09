@@ -1,5 +1,6 @@
 # APM-18 浏览器埋点方案
 
+> 所属子系统：**MONITOR 监控中心**（原 APM）
 > 版本：v1.1 | 日期：2026-11-23
 > 对应需求：浏览器 RUM 一行接入、跨服务链路关联、支持"直报星尘"与"应用后端中转"两条链路（[Issue #17](https://github.com/NewLifeX/Stardust/issues/17)）
 > 相关文档：[APM-17 监控接入 API](MONITOR-17-监控接入API.md) | [SDK/JavaScript](../SDK/JavaScript/README.md)

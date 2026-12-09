@@ -1,5 +1,6 @@
 # MCP-4 平台 MCP 重新设计
 
+> 所属子系统：**AI AI 中心**（原 MCP-4）
 > 版本：v1.3（实现审查后修订；2026-10-31 回源审查发现与用户决策） | 日期：2026-10-31
 > 状态：**P0 框架改造完成，P1 只读工具落地，P2 写工具接近完成**。32 个工具已注册并补全 InputSchema；Services 注入已修复（写工具不再 NRE）；权限交集三层已接线（ProjectUser 成员 + Scope + McpTokenResource 白名单）；9 个写工具返回 rollback_hint、5 个列表工具接 pagination；审计写路径已脱敏，BeforeValue/AfterValue 审计快照已接入。遗留：真端口 6680 端到端集成测试。
 

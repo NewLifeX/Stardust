@@ -1,7 +1,8 @@
 # StarAgent 架构
 
+> 所属子系统：**NODE 节点中心**（原 NODE 节点管理）
 > 版本：v1.0 | 日期：2026-07-15
-> 对应模块：NODE 节点管理
+> 对应模块：NODE 节点中心
 > 子模块文档：[NODE-9-指令下发](NODE-9-指令下发.md) | [NODE-14-防火墙管理](NODE-14-防火墙管理.md) | [NODE-15-StarAgent远程部署](NODE-15-StarAgent远程部署.md)
 
 ---

@@ -1,5 +1,6 @@
 # MCP 控制台用户旅程与交互评估
 
+> 所属子系统：**AI AI 中心**（原 MCP-5）
 > 版本：**v1.2** | 日期：2026-11-02  
 > 范围：`StardustLayout2` → 治理 `/mesh` → **AI / MCP** 页（`McpTab.vue` 及子组件）  
 > 相关：`Doc/AI-MCP-1-token管理.md`、`Doc/AI-MCP-4-平台MCP重新设计.md`、走查截图 `Stardust.Web.Vue/.temp/mcp-journey-walk/*.png`  

@@ -1,5 +1,6 @@
 # MCP 客户端接入指南
 
+> 所属子系统：**AI AI 中心**（原 MCP-3）
 > 版本：v1.1 | 日期：2026-08-03
 > 对应模块：MCP 工具服务能力（客户端侧配置与使用）
 > 相关文档：[MCP-MCP架构](AI-MCP架构.md) | [MCP-1-token管理](AI-MCP-1-token管理.md) | [MCP-2-action扩展](AI-MCP-2-action扩展.md)

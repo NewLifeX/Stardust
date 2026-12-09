@@ -1,5 +1,6 @@
 # NODE-移动端代理（Android / iOS）
 
+> 所属子系统：**NODE 节点中心**（原 NODE）
 > 定位：StarAgent 在移动端的简化实现。复用 StarServer 的 `Node/*` 协议，按平台能力裁剪功能。
 
 ## 1. 能力边界
