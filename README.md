@@ -15,13 +15,46 @@
 🌐 [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [Español](README.es.md) | [Deutsch](README.de.md) | [日本語](README.ja.md) | [Français](README.fr.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [Italiano](README.it.md) | [Nederlands](README.nl.md) | [Polski](README.pl.md) | [Türkçe](README.tr.md) | [Bahasa Indonesia](README.id.md) | [فارسی](README.fa.md) | [한국어](README.ko.md) | [Tiếng Việt](README.vi.md) | [العربية](README.ar.md) | [ไทย](README.th.md) | [Bahasa Melayu](README.ms.md)
 <!-- lang:end -->
 
-**Stardust** is an all-in-one distributed service and operations platform: node management, application center, configuration center, registry and service discovery, monitoring center (tracing and APM) and release center (pipelines, canary releases and rollback), together with gateway management, layered dashboards, an MCP tool service and an AI chat service, with automatic service registration and discovery, load balancing, dynamic scaling and failover. Application services are like dust in the universe, and the computer nodes that host them are the stars; stars and dust together form the vast starry sky, which is Stardust.
+**Stardust** is an all-in-one distributed service and operations platform. Application services are like dust in the universe, and the computer nodes that host them are the stars; stars and dust together form the vast starry sky, which is Stardust.
+
+It packs "how a distributed application runs, is configured, traced, released, monitored and reached" into one platform. An application adds two lines of code, a machine installs one agent, and Stardust does the rest.
 
 ![Stardust](Doc/星尘分布式.png)
 
 Demo system: [http://star.newlifex.com](http://star.newlifex.com)
 
 **Contents**: [Quick Start](#quick-start) · [Main Features](#main-features) · [Ecosystem Map](#ecosystem-map) · [Documentation](#documentation) · [Contributing](#contributing) · [Team](#team) · [License](#license)
+
+**Nine subsystems**
+
+| # | | Subsystem | What it does |
+|:--:|---|---|---|
+| 1 | `SDK` | Stardust SDK | Two lines for config, registry, tracing, metrics and logs. .NET / Java / JS / Go / Python / PHP. |
+| 2 | `NODE` | Node Center | Centrally manage the StarAgent on every machine: heartbeat, metrics, process guard, remote commands, web panel. |
+| 3 | `APP` | App Center | App lifecycle: keys and tokens, online instances, service registration and discovery, consumer relations, app logs. |
+| 4 | `CONFIG` | Config Center | Multi-environment configuration push and hot reload, with IP / datacenter scoped rules. |
+| 5 | `MONITOR` | Monitor Center | Two tracks: **tracing** answers "where is this request slow", **metrics** answer "how many calls, how many errors". Plus alerting and middleware monitoring. |
+| 6 | `DEPLOY` | Deploy Center | Pipelines, package upload, per-node rollout, process guard, rollback, SSL certificates, file distribution. |
+| 7 | `GATEWAY` | Gateway Center | Exactly three jobs: HTTP forwarding, SSL termination, and on-demand start/stop driven by StarAgent. |
+| 8 | `AI` | AI Center | Exposes the whole platform over **MCP** to any LLM; also serves platform-internal AI use. |
+| 9 | `WEB` | StarWeb | The UI layer: Cube MVC (legacy) plus a Vue front/back-separated console, dashboard-first. |
+
+Cross-cutting: `PLT` platform management · `SVR` server foundation · `I18N` 31-language localization.
+
+> **Ordering.** The table follows dependency order, which is also build order. By *daily importance* it is `MONITOR` > `APP` > `DEPLOY` > `NODE` > `CONFIG` > `AI` > `GATEWAY` > `SDK` > `WEB`. `SDK` ranks last on importance (you integrate once and forget) yet first on build order (nothing has data without it).
+
+**Why Stardust**
+
+| | |
+|---|---|
+| One database | Core paths need only a database; Redis / MQ are optional add-ons. |
+| Client-side sampling | Sampling plus server-side aggregation cuts transport and storage by 90%+ versus full tracing. |
+| Native operations | Agent-based process guard, release pipelines, metrics and log collection out of the box. |
+| A gateway that sleeps | Idle web apps are stopped by the agent and woken on the next request — many apps on a small box. |
+| Same capability, two audiences | Everything the console can do is also exposed over MCP, so an AI assistant needs no custom adapter. |
+| A UI that answers questions | Dashboard-first: system → project → app → node, drilled down, not dozens of list pages. |
+
+**Deliberately out of scope**: full-text log search (use ELK), full-capture APM (use SkyWalking/Pinpoint), SaaS multi-tenancy, every Nginx feature, AI session hosting. Reasoning in [requirements §5](Doc/需求文档.md).
 
 ## Quick Start
 
@@ -483,52 +516,27 @@ NewLife is a layered ecosystem of independently versioned open-source projects. 
 
 ## Documentation
 
-### 📋 Core Documents (Trilogy)
-| Document | Description |
-|------|------|
-| [Stardust Introduction](Doc/星尘介绍.md) | **Start here** — what Stardust is, architecture diagrams, capabilities, quick start |
-| [Requirements Document](Doc/需求文档.md) | Vision, core goals, functional requirements, deferred list (v4.0) |
-| [Feature List](Doc/功能清单.md) | Implementation/test/comment status tracking for all features (v4.0) |
-| [Architecture Design](Doc/架构设计.md) | Architecture document index linking the architecture of each component (v4.0) |
+**Start with the [Requirements Document](Doc/需求文档.md)** — it is the single entry point: vision, the nine subsystems and the full architecture map.
 
-### 🏗️ Main Component Architecture
 | Document | Description |
 |------|------|
-| [WEB Admin Architecture](Doc/WEB-管理端架构.md) | Management UI dual form: Cube MVC (legacy) + Vue front/back separation |
-| [StarServer Architecture](Doc/SVR-StarServer架构.md) | Server core (application/config/registry/logging/platform/foundation) |
-| [NODE-StarAgent Architecture](Doc/NODE-StarAgent架构.md) | Node agent supervision/monitoring/release |
-| [SDK-Distributed Core SDK Architecture](Doc/SDK-分布式核心SDK架构.md) | Client SDK (configuration/tracing/registry discovery) |
-| [APM-Monitoring System Architecture](Doc/MONITOR-监控系统架构.md) | Detailed architecture of the APM monitoring subsystem |
-| [PUB-Remote Release Architecture](Doc/DEPLOY-远程发布架构.md) | Detailed architecture of the remote release subsystem |
-| [GW-Gateway Architecture](Doc/GATEWAY-网关架构.md) | Overall gateway architecture |
+| [Requirements (需求文档)](Doc/需求文档.md) | **Entry point.** Vision, nine subsystems, feature map, scope decisions |
+| [Feature List (功能清单)](Doc/功能清单.md) | Implementation / test / comment status for all 209 features |
+| [Architecture (架构设计)](Doc/架构设计.md) | Architecture index and cross-cutting design decisions |
 
-### 🔧 Submodule Documents
-| Document | Description |
-|------|------|
-| [NODE-9-Command Dispatch](Doc/NODE-9-指令下发.md) | NODE-9 command dispatch flow (WebSocket dual channel) |
-| [NODE-31-Multi-Language Startup Benchmark](Doc/NODE-StarAgent-多语言性能对比.md) | .NET JIT/R2R/AOT vs Go/Rust/C++ startup, first heartbeat, CPU, RSS and package size across 5 machines |
-| [NODE-32-StarAgent Release Plan](Doc/NODE-StarAgent发布计划.md) | AOT for win-x64/linux-x64/linux-arm64, any for other targets, and any↔AOT upgrade rules |
-| [NODE-34 Internet Relay](Doc/NODE-34-外网中转.md) | Offline platforms fetch external files/pages through a StarAgent relay node; `/files` cache backfill, dotNet mirror and upload API |
-| [StarServer/StarWeb/StarAgent Publish Evaluation](Doc/服务端发布方式评估.md) | JIT vs R2R vs composite R2R vs AOT, steady CPU/memory and NGEN limitations |
-| [StarAgent.Native Protocol Specification](StarAgent.Native/spec/protocol.md) | Go/Rust/C++ native agent protocol, schema, and conformance tests |
-| [APM-3-Trace Statistics](Doc/MONITOR-3-链路追踪统计.md) | APM-3 trace statistics performance bottlenecks and optimization |
-| [NODE-15-StarAgent Remote Deployment](Doc/NODE-15-StarAgent远程部署.md) | NODE-15 remote deployment solution |
-| [NODE-16-Alibaba Cloud DNS Dynamic DNS](Doc/NODE-16-阿里云DNS动态域名解析.md) | NODE-16 dynamic DNS resolution |
-| [NODE-14-Firewall Management](Doc/NODE-14-防火墙管理.md) | NODE-14 firewall port management |
-| [PUB-21-Distributed File Storage](Doc/DEPLOY-21-分布式文件存储.md) | File storage design |
-| [PUB-23-Pipeline Deployment Flow](Doc/DEPLOY-23-流水线部署流程.md) | Pipeline build → upload → deployment flow |
-| [PUB-19-Application Package Specification](Doc/DEPLOY-19-应用包规范.md) | Single-app package format with optional star.json |
-| [PUB-25-Application Package Management](Doc/DEPLOY-25-应用包管理.md) | Enterprise-internal packages reusing AppDeploy/AppDeployVersion; nodes pull/install/run with the star CLI |
-| [SVR-8-Remote Command Execution Security](Doc/SVR-8-远程命令执行安全.md) | Security solution |
-| [PUB-20-Deployment Agent](Doc/DEPLOY-20-部署代理.md) | Deployment agent usage guide |
-| [GW-8-Gateway User Guide](Doc/GATEWAY-8-网关使用指南.md) | Gateway usage guide |
-| [NODE-17-Process Management](Doc/NODE-17-进程管理.md) | Process startup and supervision |
-| [NODE-Mobile Agent](Doc/NODE-移动端代理.md) | Android/iOS simplified agent, build and smoke tests |
-| [MCP-MCP Architecture](Doc/AI-MCP架构.md) | MCP HTTP service architecture |
-| [MCP-1-Token Management](Doc/AI-MCP-1-token管理.md) | MCP token credential management |
-| [MCP-2-Action Extension](Doc/AI-MCP-2-action扩展.md) | MCP action extension guide |
-| [MCP-3-Client Integration](Doc/AI-MCP-3-客户端接入.md) | MCP client integration guide |
-| [AI-AI Chat Interface](Doc/AI-对话接口.md) | OpenAI-compatible LLM chat endpoint for downstream apps (sign-in token as api_key, non-streaming and SSE streaming) |
+**Subsystem architecture**
+
+| Subsystem | Document |
+|---|---|
+| `SDK` | [Stardust SDK](Doc/SDK-分布式核心SDK架构.md) · [multi-language SDKs](SDK/README.md) |
+| `NODE` | [StarAgent](Doc/NODE-StarAgent架构.md) |
+| `APP` / `CONFIG` | [StarServer core](Doc/SVR-StarServer架构.md) |
+| `MONITOR` | [Monitoring overview](Doc/MONITOR-监控中心总览.md) · [details](Doc/MONITOR-监控系统架构.md) |
+| `DEPLOY` | [Remote release](Doc/DEPLOY-远程发布架构.md) |
+| `GATEWAY` | [Gateway](Doc/GATEWAY-网关架构.md) |
+| `AI` | [MCP](Doc/AI-MCP架构.md) · [chat endpoint](Doc/AI-对话接口.md) |
+| `WEB` | [Admin console](Doc/WEB-管理端架构.md) · [dashboards](Doc/Dashboard/README.md) |
+| `I18N` | [Localization](Doc/多语言本地化.md) · [coverage](Doc/多语言覆盖.md) |
 
 ## Contributing
 
