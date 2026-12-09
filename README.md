@@ -195,14 +195,16 @@ dotnet run
 ## Main Features
 
 <details>
-<summary><b>Why Stardust</b> (7)</summary>
+<summary><b>Why Stardust</b> (9)</summary>
 
 | Advantage | What it gives you |
 | --- | --- |
-| All-in-one | Node management / application center / configuration center / registry / service discovery / monitoring (APM) / release center / gateway / dashboards / MCP / AI chat, with a unified model and UI |
+| All-in-one | Node management / application center / configuration center / registry / service discovery / monitoring (APM) / release center / gateway / dashboards / MCP / AI chat, with a unified model |
 | Ultra-lightweight | The core library has no heavy third-party dependencies and runs in a single process, with automatic database and table creation |
 | Strong compatibility | One ecosystem covers .NET Framework 4.5 through the latest .NET 10, across multiple platforms (Windows/Linux/macOS/Android/iOS/ARM/IoT) |
-| Multi-language agents | Lightweight Go/Rust/C++ native agents can connect directly to StarServer, covering scenarios without a .NET runtime, embedded systems, and OpenWrt |
+| Multi-language agents | Go/Rust/C++ native agents are **research samples** that measure how far the .NET agent can be optimized (size, memory, cold start); they are not a complete production replacement |
+| UI/UX | Moving from Cube list pages to a dashboard-first console. The dashboard center validates the interaction; the Vue front/back-separated console is the target |
+| Multi-language | StarAgent panel, StarWeb/StarServer UI and runtime messages support 31 languages; Java 8 and JavaScript SDKs are the current focus |
 | High performance | Built on more than a decade of optimization in NewLife.Core & NewLife.Net, with excellent network throughput and serialization performance |
 | Easy integration | Integrate with just a few lines of code; the same approach for ASP.NET Core / Console / Service / IoT edge |
 | Built-in operations | StarAgent daemon + release center (pipelines, canary, rollback) + metric and application-log collection, greatly reducing the complexity of distributed operations |
@@ -224,7 +226,7 @@ dotnet run
 | Alerting | Alarm groups and alarm records with acknowledge and silence actions; offline nodes and anomalous applications surface on the dashboards |
 | Release center | Publish application packages from the Stardust console to multiple application servers or IoT edge nodes with StarAgent installed; StarAgent unpacks, starts and supervises the processes, with canary releases and one-click rollback |
 | Pipeline | Create pipelines with run/step models, trigger builds and releases via webhooks, and authenticate repositories with SSH keys or username/password |
-| Gateway management | Centrally manage StarGateway clusters, nodes, routes and certificates: dynamic routing, load balancing, health checks, TLS termination, WebSocket proxying and static file hosting (SPA fallback/large-file protection), with integrated APM tracing |
+| Gateway | StarGateway is the traffic entry for Stardust-managed web apps. Three things only: HTTP forwarding, SSL certificate termination, and on-demand start/stop via StarAgent (stop idle apps, wake on the next request). It is not meant to replace every Nginx feature |
 | Dashboards | System / project / application / node dashboards plus a 16:9 wallboard mode, with drill-down links, event streams and personalized layouts |
 | Data middleware | Manage MySQL and Redis nodes and data (slow queries, keys, message queues) from the same console |
 | MCP tool service | An MCP HTTP endpoint for LLMs and agents, with token credentials, resource authorization and audit logs |
@@ -484,13 +486,15 @@ NewLife is a layered ecosystem of independently versioned open-source projects. 
 ### 📋 Core Documents (Trilogy)
 | Document | Description |
 |------|------|
-| [Requirements Document](Doc/需求文档.md) | Vision, core goals, functional requirements, deferred list (v3.2) |
-| [Feature List](Doc/功能清单.md) | Implementation/test/comment status tracking for all features (v3.2) |
-| [Architecture Design](Doc/架构设计.md) | Architecture document index linking the architecture of each component (v3.2) |
+| [Stardust Introduction](Doc/星尘介绍.md) | **Start here** — what Stardust is, architecture diagrams, capabilities, quick start |
+| [Requirements Document](Doc/需求文档.md) | Vision, core goals, functional requirements, deferred list (v4.0) |
+| [Feature List](Doc/功能清单.md) | Implementation/test/comment status tracking for all features (v4.0) |
+| [Architecture Design](Doc/架构设计.md) | Architecture document index linking the architecture of each component (v4.0) |
 
 ### 🏗️ Main Component Architecture
 | Document | Description |
 |------|------|
+| [WEB Admin Architecture](Doc/WEB-管理端架构.md) | Management UI dual form: Cube MVC (legacy) + Vue front/back separation |
 | [StarServer Architecture](Doc/SVR-StarServer架构.md) | Server core (application/config/registry/logging/platform/foundation) |
 | [NODE-StarAgent Architecture](Doc/NODE-StarAgent架构.md) | Node agent supervision/monitoring/release |
 | [SDK-Distributed Core SDK Architecture](Doc/SDK-分布式核心SDK架构.md) | Client SDK (configuration/tracing/registry discovery) |
