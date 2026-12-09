@@ -110,7 +110,7 @@
     <CompilerVisibleProperty Include="NewLifeLocalizationLanguages" />
   </ItemGroup>
   <ItemGroup Condition="'$(UseLocalNewLifeSource)' != 'true'">
-    <PackageReference Include="NewLife.Agent" Version="10.19.2026.1201" />
+    <PackageReference Include="NewLife.Agent" Version="10.19.2026.1209-beta0247" />
   </ItemGroup>
 
   <ItemGroup>

@@ -31,10 +31,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="NewLife.IP" Version="2.6.2026.1024" />
-    <PackageReference Include="NewLife.MySql" Version="1.7.2026.1201" />
-    <PackageReference Include="NewLife.Redis" Version="7.0.2026.1201" />
-    <PackageReference Include="NewLife.Remoting.Extensions" Version="4.1.2026.1201" />
+    <PackageReference Include="NewLife.IP" Version="2.6.2026.1209-beta0611" />
+    <PackageReference Include="NewLife.MySql" Version="1.7.2026.1209-beta0250" />
+    <PackageReference Include="NewLife.Redis" Version="7.0.2026.1209-beta0615" />
+    <PackageReference Include="NewLife.Remoting.Extensions" Version="4.1.2026.1209-beta0239" />
   </ItemGroup>
 
   <ItemGroup>
