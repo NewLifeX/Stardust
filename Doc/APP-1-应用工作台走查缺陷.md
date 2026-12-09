@@ -1,5 +1,7 @@
 # APP-1 应用工作台走查缺陷
 
+> 所属子系统：**APP 应用中心**（原 LOG / DEPLOY 日志子项）
+
 - 状态：待修。本文只记缺陷和改法，不改代码。
 - 日期：2026-11-06
 - 环境：本机 Vite `http://localhost:5188`，接口 `http://10.188.32.212:6681`（`Stardust.Web.Vue/.env.development.local` 的 `VITE_APP_BASE_API`）。本机 6681 是另一个工作区，不在本次范围。
