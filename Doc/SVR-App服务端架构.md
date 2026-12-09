@@ -3,7 +3,7 @@
 > 所属子系统：**SVR 服务端基础（横切）**（原 SRV）
 > **版本**：v3.8 | **日期**：2026-07-26
 > **覆盖模块**：AppController + RegistryService（应用接入服务端）
-> **关联文档**：[Node服务端架构](SVR-Node服务端架构.md) · [Remoting服务端架构](SRV-Remoting架构.md)
+> **关联文档**：[Node服务端架构](SVR-Node服务端架构.md) · Remoting 服务端架构
 > **定位**：本文档用于梳理 AppClient 应用从接入到下线的服务端全链路串联关系，非 API 参考手册。
 
 ---
@@ -32,7 +32,7 @@ AppController                RegistryService               CMD 层
 
 ## 2. 控制器管线（每请求）
 
-与 [Remoting 服务端架构](SRV-Remoting架构.md) 第 2 节一致。每个请求到达时：
+与 Remoting 服务端架构 第 2 节一致。每个请求到达时：
 
 ```
 OnActionExecuting

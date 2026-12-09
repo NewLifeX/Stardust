@@ -155,8 +155,8 @@ span.Finish
 ## 相关链接
 
 - [星尘项目主页](https://github.com/NewLifeX/Stardust)
-- [M5-17-监控接入API](/Doc/M5-17-监控接入API.md)
-- [ASP SDK 详细文档](/Doc/SDK/stardust-sdk-asp.md)
+- [监控接入 API](../../Doc/MONITOR-17-监控接入API.md)
+- [多语言 SDK 能力矩阵](../README.md)（ASP 行）
 
 ## 许可证
 

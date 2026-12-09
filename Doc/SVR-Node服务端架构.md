@@ -3,7 +3,7 @@
 > 所属子系统：**SVR 服务端基础（横切）**（原 SRV）
 > **版本**：v3.8 | **日期**：2026-07-26
 > **覆盖模块**：NodeController + NodeService（节点接入服务端）
-> **关联文档**：[App服务端架构](SVR-App服务端架构.md) · [Remoting服务端架构](SRV-Remoting架构.md)
+> **关联文档**：[App服务端架构](SVR-App服务端架构.md) · Remoting 服务端架构
 > **定位**：本文档用于梳理 StarAgent 节点从接入到下线的服务端全链路串联关系，非 API 参考手册。
 
 ---
@@ -33,7 +33,7 @@ NodeController                NodeService                  CMD 层
 
 ## 2. 控制器管线（每请求）
 
-与 [Remoting 服务端架构](SRV-Remoting架构.md) 第 2 节一致。每个请求到达时：
+与 Remoting 服务端架构 第 2 节一致。每个请求到达时：
 
 ```
 OnActionExecuting
@@ -247,7 +247,7 @@ NodeController.SendCommand(model)
 
 ## 5. 在线会话生命周期
 
-与 [Remoting 服务端架构](SRV-Remoting架构.md) 第 6 节一致，Node 特有的扩展：
+与 Remoting 服务端架构 第 6 节一致，Node 特有的扩展：
 
 | 阶段 | Node 特有处理 |
 |------|-------------|
