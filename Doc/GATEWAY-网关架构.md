@@ -1,9 +1,9 @@
 # 网关中心 - StarGateway 架构
 
-> 所属子系统：**GATEWAY 网关中心**（原 GW）
-> 版本：v1.0 | 日期：2026-07-15
-> 对应模块：GATEWAY 网关中心
-> 相关文档：[需求文档](需求文档.md) §3.11 | [功能清单](功能清单.md) §GW | [GW-7-网关竞品分析](GATEWAY-7-网关竞品分析.md) | [GW-8-网关使用指南](GATEWAY-8-网关使用指南.md)
+> 所属子系统：**GATEWAY 网关中心**（原 GW）  
+> 版本：v1.0 | 日期：2026-07-15  
+> 对应模块：GATEWAY 网关中心  
+> 相关文档：[需求文档](需求文档.md) §3.11 | [功能清单](功能清单.md) §GW | [GW-7-网关竞品分析](GATEWAY-7-网关竞品分析.md) | [GW-8-网关使用指南](GATEWAY-8-网关使用指南.md)  
 
 ---
 
@@ -173,3 +173,101 @@ sequenceDiagram
 4. **WebSocket 零开销透传**：升级握手完成后，Gateway 在 TCP 层面透明转发帧数据，不解析帧内容、不产生额外日志和 APM Span，对长连接场景零性能影响。
 5. **路由级 WebSocket 开关**：每路由可独立控制是否允许 WebSocket 升级，避免非目标路由被利用为 WebSocket 隧道。
 6. **仅首次日志规则**：WebSocket 升级请求以外的帧不产生访问日志和链路追踪 Span，大幅降低长连接日志量。
+
+---
+
+## 6. 实现细节
+
+### 6.1 代码结构
+
+```
+StarGateway/
+├─ Program.cs              宿主启动
+├─ Host.cs                 主循环与配置刷新
+├─ InitService.cs          初始化：从 StarServer 拉配置
+├─ MyService.cs            后台服务（空闲巡检）
+├─ Setting.cs              StarGatewaySetting（端口/空闲时长/刷新周期）
+├─ Proxy/
+│  ├─ ProxyServer.cs       监听与连接接入
+│  ├─ ProxySession.cs      单连接会话状态机
+│  ├─ HttpReverseProxy.cs  HTTP 解析、路由、转发、联动 Agent
+│  ├─ StaticFileHandler.cs 静态文件与 SPA fallback
+│  └─ NATProxy.cs          TCP/UDP 转发（预留，未接入入口）
+└─ Locales/                多语言词表
+```
+
+### 6.2 本机联动的实现
+
+Gateway 与 Agent 之间走**本机 UDP RPC**，而非 HTTP。原因：
+
+- 回环 UDP 不经过 TCP 握手，延迟低；
+- Agent 的本地 API（`LocalApiServer`）本来就以 UDP 暴露；
+- 局域网广播发现与健康探测用匿名 `Info`，启停等敏感操作必须带令牌。
+
+```
+StarGateway                                    StarAgent
+    │                                              │
+    │  ApiClient("udp://127.0.0.1:5500")            │
+    │  InvokeAsync<ServiceOperationResult>(         │
+    │     "StartService",                           │
+    │     { serviceName, token = LocalApiToken.Read() })
+    ├─────────────────────────────────────────────▶│
+    │                                              │ 常量时间校验 token
+    │                                              │ 启动服务进程
+    │◀─────────────────────────────────────────────┤ {Success, Message}
+    │                                              │
+    │  之后每秒 TCP 探测目标端口，最多等 StartupTimeout │
+    │  端口就绪 → 转发请求                            │
+```
+
+**令牌来源**：Agent 启动时生成随机令牌，写入自身目录（Linux 0600、Windows 仅 SYSTEM/管理员/当前用户），并复制到系统共享位置；Gateway 以相同路径读取（`LocalApiToken.Read()`）。`StartService`/`StopService`/`GetServices`/`RestartService`/`SetServer` 全部做常量时间校验。
+
+### 6.3 空闲回收的实现
+
+`HttpReverseProxy.CheckIdleBackends()` 由后台服务周期调用：
+
+| 参数 | 默认 | 说明 |
+|---|:---:|---|
+| `IdleTimeout` | 900 秒 | 超过此时长无请求的上游视为空闲 |
+| `HealthCheckInterval` | 10 秒 | 端口探测间隔 |
+| `ConfigRefreshInterval` | 15 秒 | 从 StarServer 刷新路由与证书的间隔 |
+| `StartupTimeout` | 可配 | 冷启动后等待端口就绪的最长时间 |
+
+**判定条件**：`(now - lastAccess) > IdleTimeout && !node.IsHealthy`。必须同时满足"长时间无流量"和"当前未运行"，避免把正在处理长请求的应用误停。
+
+### 6.4 与注册中心的协同
+
+路由的目标地址可以来自两种来源：
+
+| 来源 | 场景 | 更新方式 |
+|---|---|---|
+| 静态路由 | 固定 IP/端口的上游 | 控制台维护 |
+| 服务发现 | 注册中心里的服务名 | 按 `Service` 解析出健康实例 |
+
+服务发现模式下，Gateway 定期向 StarServer 请求解析结果，把 `Healthy && Enable` 的实例作为上游池，天然获得负载均衡与故障剔除。
+
+### 6.5 当前进度与差距
+
+| 能力 | 状态 | 说明 |
+|---|:---:|---|
+| HTTP 转发 | ✅ | 含 WebSocket、静态文件、SPA fallback |
+| SSL 证书 | ✅ | 证书由 StarServer 管理并下发，网关终结 TLS |
+| 空闲回收 | ✅ | `CheckIdleBackends` + `IdleTimeout` |
+| 冷启动拉起 | ✅ | 本机 RPC `StartService` + 端口轮询 |
+| 路由/集群/节点管理 | ✅ | 控制台与配置下发 |
+| **联动路径自动化测试** | ❌ | 目前只有手工验证，是最大缺口 |
+| 健康检查主动探测 | 🟡 | 有端口探测，缺 HTTP 语义探测（如 `/health`） |
+| NAT 转发 | 🟡 | `NATProxy` 已实现但未接入运行入口 |
+| HTTP/2、限流熔断 | ❌ | 明确不在范围内 |
+
+---
+
+## 7. 相关文档
+
+| 想知道什么 | 看这份 |
+|---|---|
+| 竞品对比 | [GATEWAY-7-网关竞品分析](GATEWAY-7-网关竞品分析.md) |
+| 安装配置 | [GATEWAY-8-网关使用指南](GATEWAY-8-网关使用指南.md) |
+| 节点代理与本机 API | [StarAgent 架构](NODE-StarAgent架构.md) |
+| 证书管理 | [DEPLOY-24-证书下发](DEPLOY-24-证书下发.md) |
+| 功能状态 | [功能清单](功能清单.md) §GATEWAY |

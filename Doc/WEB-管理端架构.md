@@ -1,9 +1,9 @@
 # WEB 管理端与界面体系架构
 
-> 所属子系统：**WEB 管理端**（原 WEB）
-> 版本：v1.0 | 日期：2026-12-09
-> 对应模块：WEB 管理端与界面体系
-> 相关文档：[需求文档](需求文档.md) §3.3 | [功能清单](功能清单.md) §WEB | [Dashboard 设计稿](Dashboard/README.md) | [MVC 功能真源](MVC功能真源/README.md)
+> 所属子系统：**WEB 管理端**（原 WEB）  
+> 版本：v1.0 | 日期：2026-12-09  
+> 对应模块：WEB 管理端与界面体系  
+> 相关文档：[需求文档](需求文档.md) §3.3 | [功能清单](功能清单.md) §WEB | [Dashboard 设计稿](Dashboard/README.md) | [MVC 功能真源](MVC功能真源/README.md)  
 
 ---
 
@@ -66,44 +66,109 @@ Stardust.Web.Vue/apps/stardust/src/views/
 └─ Trace/        调用链
 ```
 
-## 3. 关键技术选择
+## 3. 工程结构
+
+### 3.1 三个工程的关系
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│                    Stardust.Web（MVC 存量）                   │
+│  Areas/{Configs,Deployment,Gateway,Monitors,MySql,Nodes,      │
+│         Platform,Redis,Registry}                             │
+│  ├─ *Area.cs            区域注册 + DisplayName + 菜单         │
+│  ├─ Controllers/*.cs    业务控制器（**功能真源**）             │
+│  ├─ Models/             视图模型                             │
+│  └─ Views/              Razor 视图                           │
+└───────────────────────────┬──────────────────────────────────┘
+                            │ 引用
+        ┌───────────────────┴───────────────────┐
+        ▼                                       ▼
+┌───────────────────────────┐   ┌───────────────────────────────┐
+│   Stardust.WebApi         │   │   Stardust.Web.Vue            │
+│   （纯 JSON 后端）          │   │   （前端，调用 WebApi）        │
+│                           │   │                               │
+│ • Areas/ 73 个控制器       │   │ • Vite + Vue 3 + TS           │
+│   复用 MVC 控制器逻辑      │   │ • apps/stardust/src/views/    │
+│ • 顶部 AgentController      │   │   Agent Configs Console        │
+│   ConfigController          │   │   Deployment Monitors Nodes    │
+│ • 静态托管 Vue 构建产物     │   │   Platform Redis Registry      │
+│ • Swagger                   │   │   Stardust Trace               │
+└───────────────────────────┘   └───────────────────────────────┘
+```
+
+**关键点**：`Stardust.WebApi` 不复制业务逻辑。它引用 `Stardust.Web` 的控制器与 Startup，只改变输出格式（`View` → `Json`）。因此修一个业务 bug 在两个形态同时生效。
+
+### 3.2 路由约定
+
+| 层 | 路由形式 | 例子 |
+|---|---|---|
+| MVC | `/{Area}/{Controller}/{Action}` | `/Nodes/Node/Edit?id=1` |
+| WebApi | 同上，特性路由优先 | `/Nodes/Node/Edit?id=1` 返回 JSON |
+| Vue | 前端路由，`/` 重定向到控制台首页 | `/Deployment/AppPipelineRun/:id` |
+
+Vue 侧路由有一个约束：**框架 `core/routes/index.ts` 在 `createRouter` 阶段就注册了部分静态路由**，而 vue-router 对同形态 path 是"先注册者胜"。因此业务路由表必须在 `app.use(router)` 之前落盘，且框架侧遇到同名同形态 path 时自动让位。
+
+### 3.3 状态管理
+
+`Stardust.Web.Vue/src/stores/` 只放三样东西：
+
+| 文件 | 职责 |
+|---|---|
+| `stardustContext.ts` | 全局上下文：当前项目、当前应用、权限范围 |
+| `contextParams.logic.ts` | 上下文参数的纯逻辑（可单测） |
+| `contextParams.logic.test.ts` | 上述逻辑的单元测试 |
+
+**不引入 Pinia/Vuex**：页面级状态放在组件内，跨页共享的只有"我在哪个项目/应用下"，一个响应式对象足够。引入状态库会让"数据从哪来"变模糊。
+
+## 4. 关键技术选择
 
 | 决策 | 选择 | 说明 |
 |---|---|---|
-| 前端框架 | Vue 3 + TypeScript + Vite | 与 `Stardust.Web.Vue` 现状一致；组件测试用 Playwright CT |
-| 样式体系 | 设计令牌 `--sd-*` + Tailwind | 明暗双主题，令牌定义在 `Stardust.Web.Vue/src/design-system/tokens.css` |
+| 前端框架 | Vue 3 + TypeScript + Vite | 组件测试用 Playwright CT，E2E 用 Playwright |
+| 样式体系 | 设计令牌 `--sd-*` + Tailwind | 明暗双主题，令牌在 `Stardust.Web.Vue/src/design-system/tokens.css` |
 | 构建产物托管 | 由 `Stardust.WebApi` 静态托管 | 只部署一个后端即可同时提供 API 与控制台 |
 | 鉴权 | 复用 Cube 登录与 JWT | Vue 版不另建用户体系 |
 | 数据隔离 | 沿用项目级 `ProjectUser` 过滤 | 与 MVC 版一致，接口层强制 |
+| 状态管理 | 不引入状态库 | 跨页状态只有当前项目/应用上下文 |
 | 双形态并存期 | Vue 优先落新能力，MVC 只保持可用 | 避免两边同时重构同一功能 |
 
-## 4. 后端接口分层
+## 5. 构建与分发
 
 ```
-Stardust.Web (MVC)          ←── 区域控制器（业务真源）
-      │
-      ├─ Views/*.cshtml     ←── 魔方视图
-      │
-      └─ Areas/*/Controllers ←── 同一批控制器
-                    │
-                    ▼
-            Stardust.WebApi  ←── 复用控制器逻辑，只出 JSON
-                    │
-                    ▼
-            Stardust.Web.Vue ←── 调用 JSON 接口
+build:all
+   ├─ 1. Vue 构建（vite build）→ dist/
+   ├─ 2. 产物拷贝到 Stardust.WebApi/wwwroot/
+   └─ 3. 后端按常规发布（dotnet publish）
 ```
 
-`Stardust.WebApi` 不复制业务逻辑，而是引用 `Stardust.Web` 的控制器与 Startup，把结果序列化为 JSON。新增业务逻辑只需要改一处。
+只部署 `Stardust.WebApi` 一个进程，它就同时提供：
 
-## 5. 迁移与验收
+- `/api/**` 与特性路由的 JSON 接口；
+- `/` 与前端路由的静态文件（SPA fallback 到 `index.html`）；
+- Swagger 文档。
+
+**为什么放在 WebApi 而不是单独部署**：星尘是内网平台，单进程部署能显著降低运维复杂度；确有反向代理或多后端需求时，Vue 产物也可以独立托管。
+
+## 6. 迁移与验收
 
 | 阶段 | 验收标准 |
 |---|---|
 | Vue 追平 | [WebApi 对齐状态总表](MVC功能真源/WebApi对齐状态总表.md) 全部转为"已对齐" |
-| 看板迁移 | DSH-1~DSH-10 的能力在 Vue 版可用，并成为默认首页 |
+| 看板迁移 | 看板四层视角 + 大屏在 Vue 版可用，并成为默认首页 |
 | 收敛 | MVC 转为只读或下线，维护成本回到一套 |
 
-## 6. 未决问题
+## 7. 测试策略
+
+| 层次 | 工具 | 覆盖 |
+|---|---|---|
+| 纯逻辑 | Vitest | `*.logic.test.ts`，如上下文参数计算、流水线单元格 |
+| 组件 | Playwright CT | 单个组件渲染与交互 |
+| 端到端 | Playwright（`Stardust.E2ETests`） | 页面加载、列表、增删改、空态、权限拦截 |
+
+后端侧：`Stardust.WebApiTests` 覆盖各区域控制器的字段列表与接口返回，与 MVC 侧共用同一批控制器，因此测试覆盖对两形态同时有效。
+
+## 8. 未决问题
 
 - 魔方 MVC 最终是"只读保留"还是"完全下线"，取决于外部是否还有直接依赖 Razor 页面的使用方
 - Vue 版是否需要独立部署（不走 WebApi 托管），取决于是否有反向代理/多后端场景
+- 看板能力全部迁入 Vue 后，`/Dashboard/*` 的路由是保留兼容还是直接重定向
