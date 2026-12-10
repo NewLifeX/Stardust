@@ -762,3 +762,5 @@
 "Authentication": "Xác thực"
 "Private key": "Khóa riêng"
 "Use sudo": "Dùng sudo"
+"Only .nupkg files are supported.": "Only .nupkg files are supported."
+"The package {0} {1} already exists.": "The package {0} {1} already exists."

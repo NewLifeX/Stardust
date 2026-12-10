@@ -762,3 +762,5 @@
 "Authentication": "Godkendelse"
 "Private key": "Privat nøgle"
 "Use sudo": "Brug sudo"
+"Only .nupkg files are supported.": "Only .nupkg files are supported."
+"The package {0} {1} already exists.": "The package {0} {1} already exists."

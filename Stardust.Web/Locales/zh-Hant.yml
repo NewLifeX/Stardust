@@ -748,3 +748,5 @@
 "Authentication": "驗證方式"
 "Private key": "私鑰"
 "Use sudo": "使用 sudo"
+"Only .nupkg files are supported.": "僅支援上傳 nupkg 檔案。"
+"The package {0} {1} already exists.": "套件 {0} {1} 已存在。"

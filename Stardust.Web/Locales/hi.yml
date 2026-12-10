@@ -762,3 +762,5 @@
 "Authentication": "प्रमाणीकरण"
 "Private key": "निजी कुंजी"
 "Use sudo": "sudo का उपयोग करें"
+"Only .nupkg files are supported.": "Only .nupkg files are supported."
+"The package {0} {1} already exists.": "The package {0} {1} already exists."

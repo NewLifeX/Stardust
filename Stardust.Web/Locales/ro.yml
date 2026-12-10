@@ -762,3 +762,5 @@
 "Authentication": "Autentificare"
 "Private key": "Cheie privată"
 "Use sudo": "Folosește sudo"
+"Only .nupkg files are supported.": "Only .nupkg files are supported."
+"The package {0} {1} already exists.": "The package {0} {1} already exists."

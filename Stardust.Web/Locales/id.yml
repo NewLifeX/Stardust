@@ -762,3 +762,5 @@
 "Authentication": "Autentikasi"
 "Private key": "Kunci privat"
 "Use sudo": "Gunakan sudo"
+"Only .nupkg files are supported.": "Only .nupkg files are supported."
+"The package {0} {1} already exists.": "The package {0} {1} already exists."

@@ -762,3 +762,5 @@
 "Authentication": "Autenticazione"
 "Private key": "Chiave privata"
 "Use sudo": "Usa sudo"
+"Only .nupkg files are supported.": "Only .nupkg files are supported."
+"The package {0} {1} already exists.": "The package {0} {1} already exists."

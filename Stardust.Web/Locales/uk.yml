@@ -762,3 +762,5 @@
 "Authentication": "Автентифікація"
 "Private key": "Закритий ключ"
 "Use sudo": "Використовувати sudo"
+"Only .nupkg files are supported.": "Only .nupkg files are supported."
+"The package {0} {1} already exists.": "The package {0} {1} already exists."

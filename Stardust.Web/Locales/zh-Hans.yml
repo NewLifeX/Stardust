@@ -347,3 +347,5 @@
 "Authentication": "认证方式"
 "Private key": "私钥"
 "Use sudo": "使用sudo"
+"Only .nupkg files are supported.": "仅支持上传 nupkg 文件。"
+"The package {0} {1} already exists.": "安装包 {0} {1} 已存在。"

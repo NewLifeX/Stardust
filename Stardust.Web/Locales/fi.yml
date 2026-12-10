@@ -762,3 +762,5 @@
 "Authentication": "Todennus"
 "Private key": "Yksityinen avain"
 "Use sudo": "Käytä sudo"
+"Only .nupkg files are supported.": "Only .nupkg files are supported."
+"The package {0} {1} already exists.": "The package {0} {1} already exists."

@@ -492,3 +492,5 @@
 "文件名：": "File name:"
 "可空，按地址自动推导": "Optional; derived from the URL."
 "下载文件": "Download file"
+"Only .nupkg files are supported.": "Only .nupkg files are supported."
+"The package {0} {1} already exists.": "The package {0} {1} already exists."

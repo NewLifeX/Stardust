@@ -762,3 +762,5 @@
 "Authentication": "Verificatie"
 "Private key": "Privésleutel"
 "Use sudo": "sudo gebruiken"
+"Only .nupkg files are supported.": "Only .nupkg files are supported."
+"The package {0} {1} already exists.": "The package {0} {1} already exists."

@@ -762,3 +762,5 @@
 "Authentication": "Hitelesítés"
 "Private key": "Privát kulcs"
 "Use sudo": "sudo használata"
+"Only .nupkg files are supported.": "Only .nupkg files are supported."
+"The package {0} {1} already exists.": "The package {0} {1} already exists."

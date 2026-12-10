@@ -762,3 +762,5 @@
 "Authentication": "Kimlik doğrulama"
 "Private key": "Özel anahtar"
 "Use sudo": "sudo kullan"
+"Only .nupkg files are supported.": "Only .nupkg files are supported."
+"The package {0} {1} already exists.": "The package {0} {1} already exists."

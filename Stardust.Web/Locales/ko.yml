@@ -762,3 +762,5 @@
 "Authentication": "인증"
 "Private key": "개인 키"
 "Use sudo": "sudo 사용"
+"Only .nupkg files are supported.": "Only .nupkg files are supported."
+"The package {0} {1} already exists.": "The package {0} {1} already exists."

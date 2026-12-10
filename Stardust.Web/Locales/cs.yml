@@ -762,3 +762,5 @@
 "Authentication": "Ověřování"
 "Private key": "Soukromý klíč"
 "Use sudo": "Použít sudo"
+"Only .nupkg files are supported.": "Only .nupkg files are supported."
+"The package {0} {1} already exists.": "The package {0} {1} already exists."
