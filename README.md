@@ -245,7 +245,7 @@ dotnet run
 </details>
 
 <details>
-<summary><b>Platform Core</b> (17)</summary>
+<summary><b>Platform Core</b> (18)</summary>
 
 | Feature | Key Characteristics |
 | --- | --- |
@@ -266,6 +266,7 @@ dotnet run
 | AI chat service | Downstream applications call large language models through an OpenAI-compatible endpoint (`POST /v1/chat/completions`) using their Stardust sign-in token as the `api_key`; the platform keeps one upstream endpoint and key and supports both non-streaming and SSE streaming responses |
 | [Multi-provider DNS DDNS](Doc/NODE-16-阿里云DNS动态域名解析.md) | StarAgent supports dynamic DNS (DDNS), automatically registering the node's public IP with DNS (Alibaba Cloud/Tencent Cloud (DNSPod)/UCloud (UDNS)/AWS Route53), suitable for dynamic IP environments |
 | .NET runtime management | StarServer automatically synchronizes official .NET release information, and StarAgent can install .NET runtime versions on demand, working with upgrade commands to enable automatic upgrades and smoke-test rollback |
+| Intranet NuGet feed | Upload `.nupkg` in the console; StarServer serves it over NuGet V3 (`/nuget/v3/index.json`) for `dotnet restore` / `dotnet add package` / Visual Studio, so large internal packages stay inside the company network. It can also cache public packages matching patterns (default NewLife.*, comma or semicolon separated, case-insensitive) from nuget.org, so intranet machines get NewLife packages without slow direct downloads. See [DEPLOY-32](Doc/DEPLOY-32-内网NuGet源.md) |
 
 </details>
 
@@ -521,7 +522,7 @@ NewLife is a layered ecosystem of independently versioned open-source projects. 
 | Document | Description |
 |------|------|
 | [Requirements (需求文档)](Doc/需求文档.md) | **Entry point.** Vision, nine subsystems, feature map, scope decisions |
-| [Feature List (功能清单)](Doc/功能清单.md) | Implementation / test / comment status for all 209 features |
+| [Feature List (功能清单)](Doc/功能清单.md) | Implementation / test / comment status for all 210 features |
 | [Architecture (架构设计)](Doc/架构设计.md) | Architecture index and cross-cutting design decisions |
 
 **Subsystem architecture**
@@ -532,7 +533,7 @@ NewLife is a layered ecosystem of independently versioned open-source projects. 
 | `NODE` | [StarAgent](Doc/NODE-StarAgent架构.md) |
 | `APP` / `CONFIG` | [StarServer core](Doc/SVR-StarServer架构.md) |
 | `MONITOR` | [Monitoring overview](Doc/MONITOR-监控中心总览.md) · [details](Doc/MONITOR-监控系统架构.md) |
-| `DEPLOY` | [Remote release](Doc/DEPLOY-远程发布架构.md) |
+| `DEPLOY` | [Remote release](Doc/DEPLOY-远程发布架构.md) · [intranet NuGet feed](Doc/DEPLOY-32-内网NuGet源.md) |
 | `GATEWAY` | [Gateway](Doc/GATEWAY-网关架构.md) |
 | `AI` | [MCP](Doc/AI-MCP架构.md) · [chat endpoint](Doc/AI-对话接口.md) |
 | `WEB` | [Admin console](Doc/WEB-管理端架构.md) · [dashboards](Doc/Dashboard/README.md) |
