@@ -168,6 +168,38 @@
         <Index Columns="DeployId,Version" />
       </Indexes>
     </Table>
+    <Table Name="NuGetPackage" Description="NuGet包。内网NuGet源的包索引，管理员在后台上传nupkg后自动解析包名、版本与依赖，StarServer据此提供V3协议服务">
+      <Columns>
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="ProjectId" DataType="Int32" Map="Stardust.Data.Platform.GalaxyProject@Id@Name" Description="项目。资源归属的团队" />
+        <Column Name="PackageId" DataType="String" Master="True" Length="100" Nullable="False" Description="包名。NuGet包标识，大小写不敏感，对应nuspec的id" />
+        <Column Name="Version" DataType="String" Nullable="False" Description="版本。SemVer版本号，对应nuspec的version" />
+        <Column Name="Title" DataType="String" Length="200" Description="标题。包显示名" />
+        <Column Name="Description" DataType="String" Length="1000" Description="描述。包功能说明" />
+        <Column Name="Authors" DataType="String" Length="200" Description="作者" />
+        <Column Name="Tags" DataType="String" Length="500" Description="标签。逗号分隔的关键字，用于搜索" />
+        <Column Name="Dependencies" DataType="String" Length="-1" Description="依赖。JSON数组，记录目标框架及依赖包" />
+        <Column Name="TargetFrameworks" DataType="String" Length="200" Description="目标框架。逗号分隔，取自依赖分组与lib目录" />
+        <Column Name="Size" DataType="Int64" ItemType="GMK" Description="大小。nupkg文件字节数" />
+        <Column Name="Hash" DataType="String" Description="哈希。MD5散列，避免下载的文件有缺失" />
+        <Column Name="Source" DataType="String" ItemType="file-nupkg" Length="200" Description="文件地址。nupkg下载地址，如/cube/file?id=123.nupkg" />
+        <Column Name="Downloads" DataType="Int32" Description="下载次数" />
+        <Column Name="LastDownload" DataType="DateTime" Description="最后下载。最后一次下载的时间" />
+        <Column Name="Enable" DataType="Boolean" Description="启用。停用后不再出现在版本列表与搜索中" />
+        <Column Name="TraceId" DataType="String" Description="追踪。链路追踪，用于APM性能追踪定位，还原该事件的调用链" Category="扩展" />
+        <Column Name="CreateUserId" DataType="Int32" Description="创建者" Category="扩展" />
+        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" Category="扩展" />
+        <Column Name="CreateIP" DataType="String" Description="创建地址" Category="扩展" />
+        <Column Name="UpdateUserId" DataType="Int32" Description="更新者" Category="扩展" />
+        <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" Category="扩展" />
+        <Column Name="UpdateIP" DataType="String" Description="更新地址" Category="扩展" />
+        <Column Name="Remark" DataType="String" Length="500" Description="备注" Category="扩展" />
+      </Columns>
+      <Indexes>
+        <Index Columns="PackageId,Version" Unique="True" />
+        <Index Columns="UpdateTime" />
+      </Indexes>
+    </Table>
     <Table Name="AppDeployHistory" Description="部署历史。记录应用集部署历史" ConnName="StardustData">
       <Columns>
         <Column Name="Id" DataType="Int64" PrimaryKey="True" DataScale="time" Description="编号" />
