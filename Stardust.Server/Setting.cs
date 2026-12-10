@@ -337,6 +337,14 @@ public class StarServerSetting : Config<StarServerSetting>, ITokenSetting
     /// <summary>中转节点。可访问外网的节点编码列表，逗号分隔，按顺序选择在线节点；留空即关闭资源中转</summary>
     [Description("Relay nodes. Comma-separated node codes that can access the Internet. Nodes are selected in order and take turns when online; empty disables relay")]
     public String RelayNodes { get; set; } = "";
+
+    /// <summary>上游NuGet源。本平台与缓存都未收录的包按关键字回源上游并缓存，默认 nuget.org</summary>
+    [Description("Upstream NuGet feed. Packages missing locally and in the cache are proxied from this feed; default nuget.org")]
+    public String NuGetUpstream { get; set; } = "https://api.nuget.org/v3/index.json";
+
+    /// <summary>上游缓存通配符。逗号或分号分隔多个，支持*与?，大小写不敏感，默认 NewLife.* 对应 NewLife 系列包；留空表示不缓存任何包</summary>
+    [Description("Upstream package patterns to cache. Separated by comma or semicolon, supports * and ?, case-insensitive. Default NewLife.* covers NewLife packages; empty caches nothing.")]
+    public String NuGetUpstreamPackages { get; set; } = "NewLife.*";
     #endregion
 
     #region 方法

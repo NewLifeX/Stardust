@@ -317,3 +317,8 @@
 "Failed to fetch {0} directly or through a relay.": "直連與中轉均無法取得 {0}。"
 "Direct fetch failed ({0}); trying relay for {1}": "直連失敗（{0}）；嘗試經中轉取得 {1}"
 "Failed to copy relay file to cache [{0}]: {1}": "複製中轉檔案到快取失敗 [{0}]：{1}"
+"Invalid nuspec metadata.": "nuspec 中繼資料無效。"
+"The nuspec id cannot be empty.": "nuspec 中的套件名稱不能為空。"
+"The nuspec version cannot be empty.": "nuspec 中的版本不能為空。"
+"The nupkg does not contain a nuspec file.": "套件內缺少 nuspec 檔案。"
+"Package file not found.": "找不到套件檔案。"

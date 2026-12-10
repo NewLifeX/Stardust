@@ -66,3 +66,8 @@
 # AI分类与默认分组
 "AI对话": "AI chat"
 "The telemetry payload is too large.": "The telemetry payload is too large."
+"Package file not found.": "Package file not found."
+"Invalid nuspec metadata.": "Invalid nuspec metadata."
+"The nuspec id cannot be empty.": "The nuspec id cannot be empty."
+"The nuspec version cannot be empty.": "The nuspec version cannot be empty."
+"The nupkg does not contain a nuspec file.": "The nupkg does not contain a nuspec file."

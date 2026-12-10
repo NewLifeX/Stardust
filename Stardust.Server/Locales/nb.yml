@@ -319,3 +319,8 @@
 "Failed to fetch {0} directly or through a relay.": "Failed to fetch {0} directly or through a relay."
 "Direct fetch failed ({0}); trying relay for {1}": "Direct fetch failed ({0}); trying relay for {1}"
 "Failed to copy relay file to cache [{0}]: {1}": "Failed to copy relay file to cache [{0}]: {1}"
+"Invalid nuspec metadata.": "Invalid nuspec metadata."
+"The nuspec id cannot be empty.": "The nuspec id cannot be empty."
+"The nuspec version cannot be empty.": "The nuspec version cannot be empty."
+"The nupkg does not contain a nuspec file.": "The nupkg does not contain a nuspec file."
+"Package file not found.": "Package file not found."

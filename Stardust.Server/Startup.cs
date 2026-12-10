@@ -112,6 +112,8 @@ public class Startup
         services.AddSingleton<UplinkService>();
         services.AddSingleton<DeployService>();
         services.AddSingleton<PackageService>();
+        services.AddSingleton<NuGetService>();
+        services.AddSingleton<NuGetUpstreamService>();
         services.AddSingleton<MonitorService>();
         services.AddSingleton<AgentDeployService>();
         services.AddSingleton<GatewayService>();
