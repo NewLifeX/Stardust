@@ -19,6 +19,8 @@
     <!-- 与仓库主工程一致，用统一的 newlife.snk 强名称签名 -->
     <SignAssembly>True</SignAssembly>
     <AssemblyOriginatorKeyFile>..\Doc\newlife.snk</AssemblyOriginatorKeyFile>
+    <!-- 关闭 NuGet 审计：restore 查询漏洞库在网络慢时会导致长时间超时 -->
+    <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
 
   <ItemGroup>

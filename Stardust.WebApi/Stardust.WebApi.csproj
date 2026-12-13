@@ -22,6 +22,8 @@
     <!-- 与 Stardust/StarAgent 等主工程一致，用仓库统一的 newlife.snk 强名称签名 -->
     <SignAssembly>True</SignAssembly>
     <AssemblyOriginatorKeyFile>..\Doc\newlife.snk</AssemblyOriginatorKeyFile>
+    <!-- 关闭 NuGet 审计：restore 查询漏洞库在网络慢时会导致长时间超时 -->
+    <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
 
   <!-- 项目数据范围中间件与控制器基类与 Web 共用同一份源码：Compile Include 引用，不复制文件 -->

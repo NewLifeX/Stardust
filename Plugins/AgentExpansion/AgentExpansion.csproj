@@ -17,6 +17,8 @@
     <LangVersion>latest</LangVersion>
     <IsPackable>False</IsPackable>
     <Nullable>enable</Nullable>
+    <!-- 关闭 NuGet 审计：restore 查询漏洞库在网络慢时会导致长时间超时 -->
+    <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
 
   <ItemGroup>
