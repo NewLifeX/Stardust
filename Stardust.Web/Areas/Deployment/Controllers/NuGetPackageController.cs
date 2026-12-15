@@ -127,7 +127,7 @@ public class NuGetPackageController : ProjectScopedEntityController<NuGetPackage
     {
         var attId = NuGetPackage.GetAttachmentId(entity.Source);
         var rs = base.OnDelete(entity);
-        if (attId > 0) Attachment.FindById(attId)?.Delete();
+        if (attId > 0) Stardust.Data.Platform.ProjectScopeRules.FilterVisible(Attachment.FindById(attId))?.Delete();
 
         return rs;
     }

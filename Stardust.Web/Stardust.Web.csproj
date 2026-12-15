@@ -55,7 +55,7 @@
 
   <ItemGroup Condition="'$(UseLocalNewLifeSource)' != 'true'">
     <!-- Cube 已内置 AddConfigSync 配置同步扩展；调试上游改动时可加 -p:UseLocalNewLifeSource=true 改用项目引用 -->
-    <PackageReference Include="NewLife.Cube.Core" Version="6.17.2026.1208-beta0212" />
+    <PackageReference Include="NewLife.Cube.Core" Version="6.17.2026.1211-beta0516" />
   </ItemGroup>
 
   <!-- 本地联调：NewLife 源码仓库与本仓库同处一个根目录（默认 C:\X）时，
@@ -73,7 +73,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="NewLife.IP" Version="2.6.2026.1209-beta0611" />
+    <PackageReference Include="NewLife.IP" Version="2.6.2026.1215-beta0850" />
     <PackageReference Include="NewLife.MySql" Version="1.7.2026.1209-beta0250" />
     <PackageReference Include="NewLife.Redis" Version="7.0.2026.1209-beta0615" />
     <PackageReference Include="NewLife.Remoting.Extensions" Version="4.1.2026.1209-beta0239" />
