@@ -19,7 +19,7 @@
 
 **Stardust** is an all-in-one distributed service and operations platform. Application services are like dust in the universe, and the computer nodes that host them are the stars; stars and dust together form the vast starry sky, which is Stardust.
 
-It packs "how a distributed application runs, is configured, traced, released, monitored and reached" into one platform. An application adds two lines of code, a machine installs one agent, and Stardust does the rest.
+It packs "how a distributed application runs, is configured, traced, released, monitored and reached" into one platform. With the .NET SDK, an application adds two lines of code, a machine installs one agent, and Stardust does the rest.
 
 ![Stardust](https://github.com/NewLifeX/Stardust/blob/master/Doc/星尘分布式.png)
 
@@ -29,16 +29,16 @@ Demo system: [http://star.newlifex.com](http://star.newlifex.com)
 
 **Nine subsystems**
 
-| # | | Subsystem | What it does |
+| # | Code | Subsystem | What it does |
 |:--:|---|---|---|
-| 1 | `SDK` | Stardust SDK | Two lines for config, registry, tracing, metrics and logs. .NET / Java / JS / Go / Python / PHP. |
+| 1 | `SDK` | Stardust SDK | The .NET SDK offers two-line access to config, registry, tracing, metrics and logs. Coverage varies across Java, JavaScript, Go, Python and PHP; see the [SDK capability matrix](https://github.com/NewLifeX/Stardust/blob/master/SDK/README.md). |
 | 2 | `NODE` | Node Center | Centrally manage the StarAgent on every machine: heartbeat, metrics, process guard, remote commands, web panel. |
 | 3 | `APP` | App Center | App lifecycle: keys and tokens, online instances, service registration and discovery, consumer relations, app logs. |
 | 4 | `CONFIG` | Config Center | Multi-environment configuration push and hot reload, with IP / datacenter scoped rules. |
 | 5 | `MONITOR` | Monitor Center | Two tracks: **tracing** answers "where is this request slow", **metrics** answer "how many calls, how many errors". Plus alerting and middleware monitoring. |
 | 6 | `DEPLOY` | Deploy Center | Pipelines, package upload, per-node rollout, process guard, rollback, SSL certificates, file distribution. |
 | 7 | `GATEWAY` | Gateway Center | Exactly three jobs: HTTP forwarding, SSL termination, and on-demand start/stop driven by StarAgent. |
-| 8 | `AI` | AI Center | Exposes the whole platform over **MCP** to any LLM; also serves platform-internal AI use. |
+| 8 | `AI` | AI Center | Exposes supported platform operations over **MCP** through built-in tools for LLMs; also serves platform-internal AI use. |
 | 9 | `WEB` | StarWeb | The UI layer: Cube MVC (legacy) plus a Vue front/back-separated console, dashboard-first. |
 
 Cross-cutting: `PLT` platform management · `SVR` server foundation · `I18N` 31-language localization.
@@ -47,13 +47,13 @@ Cross-cutting: `PLT` platform management · `SVR` server foundation · `I18N` 31
 
 **Why Stardust**
 
-| | |
+| Advantage | What it gives you |
 |---|---|
 | One database | Core paths need only a database; Redis / MQ are optional add-ons. |
 | Client-side sampling | Sampling plus server-side aggregation cuts transport and storage by 90%+ versus full tracing. |
 | Native operations | Agent-based process guard, release pipelines, metrics and log collection out of the box. |
 | A gateway that sleeps | Idle web apps are stopped by the agent and woken on the next request — many apps on a small box. |
-| Same capability, two audiences | Everything the console can do is also exposed over MCP, so an AI assistant needs no custom adapter. |
+| Shared operations, two audiences | Console operations with a built-in MCP tool are also available to an AI assistant, without a custom adapter. |
 | A UI that answers questions | Dashboard-first: system → project → app → node, drilled down, not dozens of list pages. |
 
 **Deliberately out of scope**: full-text log search (use ELK), full-capture APM (use SkyWalking/Pinpoint), SaaS multi-tenancy, every Nginx feature, AI session hosting. Reasoning in [requirements §5](https://github.com/NewLifeX/Stardust/blob/master/Doc/需求文档.md).
