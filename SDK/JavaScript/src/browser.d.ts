@@ -5,6 +5,7 @@
 
 export type {
     BrowserTracerOptions,
+    BrowserBootstrapOptions,
     SpanOptions,
     TraceparentContext,
     TokenProvider,
@@ -13,12 +14,11 @@ export type {
     SpanJson,
 } from './index';
 
-export {
-    Span,
-    StardustBrowserTracer,
-} from './index';
+export type { Span } from './index';
+export { StardustBrowserTracer } from './index';
 
 import {
+    BrowserBootstrapOptions,
     BrowserTracerOptions,
     TraceparentContext,
     StardustBrowserTracer,
@@ -31,6 +31,12 @@ export declare function createTracer(server: string, appId: string, secret?: str
 /** 创建并启动浏览器追踪器（一行接入）。 */
 export declare function init(options: BrowserTracerOptions): StardustBrowserTracer;
 export declare function init(server: string, appId: string, secret?: string): StardustBrowserTracer;
+
+/**
+ * 异步引导：拉取配置端点、按配置端点解析相对令牌地址、注入令牌提供者，
+ * 把 sampleRate/ignoreUrls/disabled/Web Vitals 等透传给追踪器并启动。
+ */
+export declare function bootstrap(options: BrowserBootstrapOptions): Promise<StardustBrowserTracer>;
 
 /** 手动上报异常。 */
 export declare function captureException(err: Error | string, options?: { tag?: string }): import('./index').Span | null;

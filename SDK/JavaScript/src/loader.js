@@ -29,7 +29,24 @@
     var META_TRACEPARENT = 'stardust-traceparent';
 
     /**
-     * 读取当前 script 标签。defer/async 下 currentScript 可能为空，回退到最后一个 script。
+     * 判断 script 是否带 loader 配置标记。
+     * @param {Object} script script 元素
+     * @returns {Boolean} 是否带配置
+     */
+    function hasLoaderConfig(script) {
+        if (!script || typeof script.getAttribute !== 'function') return false;
+        var names = ['data-stardust-app', 'data-stardust-config', 'data-app-id', 'data-config-url'];
+        for (var i = 0; i < names.length; i++) {
+            var value = script.getAttribute(names[i]);
+            if (value !== null && value !== undefined && value !== '') return true;
+        }
+        return false;
+    }
+
+    /**
+     * 读取 loader 所在的 script 标签。defer/async 下 currentScript 可能为空，
+     * 此时从后向前查找带 data-stardust-app/data-stardust-config 的脚本，
+     * 避免页面后面的其它 script 导致取错配置。
      * @param {Object} doc document
      * @returns {Object|null} script 元素
      */
@@ -38,7 +55,19 @@
         if (doc.currentScript) return doc.currentScript;
 
         var scripts = doc.getElementsByTagName ? doc.getElementsByTagName('script') : null;
-        return scripts && scripts.length > 0 ? scripts[scripts.length - 1] : null;
+        if (!scripts || scripts.length === 0) return null;
+
+        for (var i = scripts.length - 1; i >= 0; i--) {
+            if (hasLoaderConfig(scripts[i])) return scripts[i];
+        }
+
+        // 没有配置标记时，优先找 src 指向 loader.js 的脚本
+        for (var j = scripts.length - 1; j >= 0; j--) {
+            var src = scripts[j] && scripts[j].src ? String(scripts[j].src) : '';
+            if (/loader\.js(\?.*)?$/i.test(src)) return scripts[j];
+        }
+
+        return scripts[scripts.length - 1];
     }
 
     /**
@@ -123,7 +152,18 @@
         }
         if (remote && typeof remote === 'object') {
             for (key in remote) {
-                if (Object.prototype.hasOwnProperty.call(remote, key)) merged[key] = remote[key];
+                if (!Object.prototype.hasOwnProperty.call(remote, key)) continue;
+
+                // 端点返回的空值（null、空串、空数组）表示未配置，不能覆盖页面上的显式配置
+                var value = remote[key];
+                if (value === null || value === undefined || value === '') continue;
+                if (Object.prototype.toString.call(value) === '[object Array]' && value.length === 0) continue;
+                merged[key] = value;
+            }
+            // 配置端点用 release 表达版本；远端 release 应覆盖页面上的 version/release
+            if ((remote.version === null || remote.version === undefined || remote.version === '') &&
+                typeof remote.release === 'string' && remote.release) {
+                merged.version = remote.release;
             }
         }
         return merged;
@@ -198,7 +238,7 @@
             appId: config.appId,
             appName: config.appName || undefined,
             server: config.server || undefined,
-            version: config.version || undefined,
+            version: config.version || config.release || undefined,
             debug: config.debug === true,
             autoInstrument: config.autoInstrument !== false,
             tracePropagationTargets: targets,

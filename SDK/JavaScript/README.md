@@ -5,7 +5,7 @@
 - **Node.js**：应用性能心跳、埋点聚合、GZip 上报、令牌自动续期、进程退出自动刷新；默认自动埋点 HTTP 出入站、`pg`/`mysql2`、`redis`/`ioredis`。
 - **浏览器**：单文件 UMD 或 `loader.js` + `data-stardust-*` 一行接入、稳定 ClientId、页面加载/路由/AJAX/JS 错误自动埋点、`sendBeacon` 离页上报；fetch/XHR 自动注入 `traceparent`，支持后端注入 `initialTraceparent` 关联 `page.load`。
 
-所有接口均为 HTTP POST，成功返回 `{ code: 0, data: {...} }`，失败返回 `{ code, message }`（HTTP 200）。令牌通过 `?Token=...` 查询参数传递。
+Node.js 上报通过 `?Token=...` 查询参数携带令牌；浏览器直报的普通请求通过 `Authorization: Bearer <token>` 请求头携带令牌，`sendBeacon` 离页冲刷无法设置请求头，仍用 `?Token=`。响应兼容 `{ code: 0, data: {...} }` 与直接返回数据对象两种形态，业务失败返回 `{ code, message }`。
 
 ---
 
@@ -15,8 +15,8 @@
 # 发布到 npm 后
 npm install @newlifex/stardust
 
-# 或直接复制源码
-cp -r SDK/JavaScript/src /your-project/node_modules/@newlifex/stardust
+# 或直接复制整个 SDK 目录（需保留 package.json 与 src）
+cp -r SDK/JavaScript /your-project/node_modules/@newlifex/stardust
 ```
 
 浏览器无需构建步骤，直接引入 `src/browser.js`：
@@ -25,6 +25,8 @@ cp -r SDK/JavaScript/src /your-project/node_modules/@newlifex/stardust
 <script src="node_modules/@newlifex/stardust/src/browser.js"></script>
 <!-- 或 CDN：https://cdn.jsdelivr.net/npm/@newlifex/stardust/src/browser.js -->
 ```
+
+ESM 包入口（`src/*.mjs`）包装 CommonJS 实现，Node ESM 与 Vite/webpack 等打包器可直接 `import`；原生 `<script type="module">` 直接引用 CDN 文件时仍请使用 `src/browser.js`（UMD）或 `loader.js`。
 
 ---
 
@@ -39,7 +41,7 @@ cp -r SDK/JavaScript/src /your-project/node_modules/@newlifex/stardust
         defer></script>
 ```
 
-`loader.js` 会动态加载同目录的 `browser.js`，从 `/stardust/browser-config` 读取 `server`、`tokenUrl`、`version`、`sampleRate` 等配置，再向 `tokenUrl`（星尘的 `/stardust/browser-token`）申请 10 分钟短期令牌，然后自动启动页面/路由/fetch/XHR/JS 错误埋点。埋点直接上报星尘，**不经过应用后端**。后端可在 HTML 中注入 `<meta name="traceparent" content="...">`（或 `stardust-traceparent`），把 `page.load` 关联到服务端链路。
+`loader.js` 会动态加载同目录的 `browser.js`，从 `/stardust/browser-config` 读取 `server`、`tokenUrl`、`release`（作为 `version`）、`sampleRate`、`ignoreUrls`、`disabled`、`mode`、`reportUrl`、`tracePropagationTargets` 等配置，再向 `tokenUrl`（星尘的 `/stardust/browser-token`）POST `{ appId }` 申请 10 分钟短期令牌，然后自动启动页面/路由/fetch/XHR/JS 错误埋点。配置端点返回的非空字段覆盖 `data-stardust-*` 同名项，`null`、空串、空数组不覆盖本地配置。埋点直接上报星尘，**不经过应用后端**。后端可在 HTML 中注入 `<meta name="traceparent" content="...">`（或 `stardust-traceparent`），把 `page.load` 关联到服务端链路。
 
 静态站点也可以不用配置端点：
 
@@ -52,14 +54,15 @@ cp -r SDK/JavaScript/src /your-project/node_modules/@newlifex/stardust
         defer></script>
 ```
 
-`data-stardust-token` 指向星尘的 Token 端点（默认 `/stardust/browser-token`，同域反代或直连均可），令牌由星尘签发，应用后端不参与。`data-stardust-token-value` 适合静态页面，配合 `data-stardust-expire="300"` 指定有效期；Token 应短有效期且仅具备上报权限。跨域链路传播需显式配置 `data-stardust-trace-targets="https://api.example.com,..."`，默认仅同源注入 `traceparent`。
+`data-stardust-token` 指向星尘的 Token 端点（如 `/stardust/browser-token`，同域反代或直连均可），令牌由星尘签发，应用后端不参与。`data-stardust-token-value` 适合静态页面，配合 `data-stardust-expire="300"` 指定有效期；Token 应短有效期且仅具备上报权限。跨域链路传播需显式配置 `data-stardust-trace-targets="https://api.example.com,..."`，默认仅同源注入 `traceparent`。
 
-采样与降噪可用 `data-stardust-sample`（0~1，默认 1）、`data-stardust-ignore`（逗号分隔 URL 子串或正则）与 `data-stardust-disabled`（`page`/`route`/`error`/`resource`/`fetch`/`xhr`/`vitals`）：
+采样与降噪可用 `data-stardust-sample`（0~1，默认 1）、`data-stardust-ignore`（逗号分隔 URL 子串；JS API 的 `ignoreUrls` 另支持正则）与 `data-stardust-disabled`（`page`/`route`/`error`/`resource`/`fetch`/`xhr`/`vitals`）：
 
 ```html
 <script src="https://cdn.example.com/stardust/loader.js"
         data-stardust-app="MyWebApp"
-        data-stardust-config="/stardust/browser-config"
+        data-stardust-server="https://star.example.com:6600"
+        data-stardust-token="/stardust/browser-token"
         data-stardust-sample="0.2"
         data-stardust-ignore="/health,/metrics"
         data-stardust-disabled="resource"
@@ -68,9 +71,9 @@ cp -r SDK/JavaScript/src /your-project/node_modules/@newlifex/stardust
 
 - 未命中采样时只丢弃正常埋点，异常埋点始终上报。
 - `ignoreUrls` 命中的地址不生成 fetch/XHR/资源错误埋点。
-- 配置端点返回的 `sampleRate`/`ignoreUrls`/`disabled` 会被自动消费。
+- 配置端点返回的非空 `sampleRate`/`ignoreUrls`/`disabled` 会覆盖 `data-stardust-*` 的本地值；端点返回空值时不覆盖本地值，因此同时使用配置端点时以上采样属性以端点返回为准。
 
-Web Vitals 默认开启，离页时汇总 LCP/CLS/INP/FCP/TTFB 为 `web.vital.*`（标签含 `value` 与 `rating`）。需要关闭时用 `data-stardust-vitals="false"`、`disabled: ['vitals']` 或 `enableWebVitals: false`。
+Web Vitals 默认开启，离页时汇总 LCP/CLS/INP/FCP/TTFB 为 `web.vital.*`（标签含 `value` 与 `rating`）。需要关闭时用 `data-stardust-vitals="false"`，或在 JS 配置传 `disabled: ['vitals']` / `enableWebVitals: false`。
 
 ### 中转模式（经应用后端）
 
@@ -89,32 +92,38 @@ Web Vitals 默认开启，离页时汇总 LCP/CLS/INP/FCP/TTFB 为 `web.vital.*`
 - 应用后端把浏览器原始报文转发到星尘 `POST /Trace/ReportRelay`；服务端强制把数据归属到令牌对应的应用，报文里的 `AppId` 会被忽略。
 - 直报仍是推荐方式：应用后端故障时，前端异常恰恰最需要被回收。
 
-npm 用户可以使用一行 `init`：
+npm 用户（ESM）使用异步 `bootstrap` 拉取配置并申请令牌：
 
 ```js
-import { init } from '@newlifex/stardust/browser';
+import { bootstrap, captureException, flush } from '@newlifex/stardust/browser';
 
-const tracer = init({
+const tracer = await bootstrap({
   appId: 'MyWebApp',
-  configUrl: '/stardust/browser-config',
-  tokenUrl: '/stardust/browser-token',
+  configUrl: '/stardust/browser-config', // 可选，相对地址按页面地址解析
+  // tokenUrl 通常由配置端点返回；也可直接指定：
+  // tokenUrl: '/stardust/browser-token',
   autoInstrument: true,
 });
 
 // 可选快捷 API
-Stardust.captureException(new Error('checkout failed'), { tag: 'order=123' });
-await Stardust.flush();
+captureException(new Error('checkout failed'), { tag: 'order=123' });
+await flush();
 ```
 
-公开 API：
+`bootstrap(options)` 是异步的：先拉取配置端点，再把相对 `tokenUrl` 按配置端点地址解析（无配置端点时按 `server` 解析），注入 POST `{ appId }` 的令牌提供者，并把 `sampleRate`/`ignoreUrls`/`disabled`/`enableWebVitals` 等参数透传给追踪器。`init(options)` 保持同步语义，不拉取配置端点、不解析 `tokenUrl`；需要配置端点或令牌端点时请用 `bootstrap`。CommonJS 用 `const { bootstrap } = require('@newlifex/stardust/browser')`。
+
+公开 API（`@newlifex/stardust/browser` 具名导出；`<script>` 引入 UMD 后同时挂在 `window.Stardust` 上）：
 
 | API | 说明 |
 |-----|------|
-| `Stardust.init(options)` | 创建并启动追踪器（loader 自动调用） |
-| `Stardust.captureException(err, { tag })` | 手动上报异常，生成 `js.error` Span |
-| `Stardust.flush()` | 立即上报当前聚合数据 |
-| `Stardust.createTracer(options)` / `tracer.start()` | 兼容旧接入，手动控制启动 |
-| `Stardust.tracer` | 初始化后的追踪器实例（高级用法） |
+| `bootstrap(options)` | 异步：拉取配置端点、合并配置、解析并注入 `tokenUrl` 令牌提供者，创建并启动追踪器，返回 `Promise<tracer>` |
+| `init(options)` | 同步创建并启动追踪器（不拉取配置端点）；需要手动控制时使用 |
+| `captureException(err, { tag })` | 手动上报异常，生成 `js.error` Span |
+| `flush()` | 立即上报当前聚合数据 |
+| `createTracer(options)` / `tracer.start()` | 只创建 / 手动启动，适合自定义 `tokenProvider` 等高级接入 |
+| `version` | SDK 版本号 |
+
+`bootstrap` 的引导专用选项：`configUrl`、`tokenUrl`、`token`/`expire`（直接配置短期令牌）、`release`（`version` 别名）；其余选项同下方配置表（如 `sampleRate`、`ignoreUrls`、`disabled`、`enableWebVitals`、`mode`、`reportUrl`）。
 
 需要手动控制时，仍可直接引入 `browser.js`：
 
@@ -131,10 +140,13 @@ await Stardust.flush();
             // 由星尘签发的 10 分钟短期令牌，不经过应用后端
             const resp = await fetch('/stardust/browser-token', {
                 method: 'POST',
+                credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ appId: 'MyWebApp' }),
             });
-            const data = await resp.json();
+            if (!resp.ok) throw new Error('token HTTP ' + resp.status);
+            const body = await resp.json();
+            const data = body && body.data ? body.data : body; // 兼容 { code, data } 包装
             return { token: data.token, expire: data.expire };
         },
         period: 60,
@@ -158,7 +170,7 @@ await Stardust.flush();
 </script>
 ```
 
-页面卸载或进入后台时，SDK 会调用：
+页面卸载或进入后台时，直报模式会调用 `sendBeacon`（中转模式改用 `reportUrl`，且不携带星尘令牌）；`sendBeacon` 无法加请求头，所以令牌放在查询参数，普通上报仍走 `Authorization` 请求头：
 
 ```js
 navigator.sendBeacon(`${server}/Trace/Report?Token=...`, new Blob([json], { type: 'application/json' }));
@@ -183,22 +195,25 @@ navigator.sendBeacon(`${server}/Trace/Report?Token=...`, new Blob([json], { type
 const tracer = Stardust.createTracer({
     server: 'http://star.example.com:6600',
     appId: 'MyWebApp',
-    tokenProvider: async () => {
-        // 服务端契约：POST /stardust/browser-token，JSON 携带 appId
-        const resp = await fetch('/stardust/browser-token', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ appId: 'MyWebApp' }),
-        });
-        const data = await resp.json();
-        return { token: data.token, expire: data.expire }; // expire 支持相对秒/绝对秒/绝对毫秒
-    },
+        tokenProvider: async () => {
+            // 服务端契约：POST /stardust/browser-token，JSON 携带 appId
+            const resp = await fetch('/stardust/browser-token', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ appId: 'MyWebApp' }),
+            });
+            if (!resp.ok) throw new Error('token HTTP ' + resp.status);
+            const body = await resp.json();
+            const data = body && body.data ? body.data : body; // 兼容 { code, data } 包装
+            return { token: data.token, expire: data.expire }; // expire 支持相对秒/绝对秒/绝对毫秒
+        },
 });
 ```
 
 - 返回字符串或 `{ token, expire }` 均可，支持 `async`。
 - 令牌将在 5 分钟内过期时主动刷新；响应 `code: 401` 或 HTTP 401 时刷新并重试一次。
-- **不要让应用后端转发埋点**：后端故障时前端异常恰好收不回来。需要同域时由网关反代 `/stardust/*` 到星尘独立 upstream。
+- 默认直报星尘，不建议把中转作为默认方案：后端故障时前端异常恰好收不回来。需要同域时优先由网关反代 `/stardust/*` 到星尘独立 upstream；受 CSP、广告拦截或企业出网限制时再用上文的中转模式。
 - `secret` 模式仅建议用于内网、Electron 或受控环境。
 
 ---
@@ -422,6 +437,13 @@ installAutoInstrumentation(tracer);
 | `httpTimeout` | `10000` | ✓ | — | Node HTTP 请求超时（毫秒） |
 | `enableMeter` | `true` | ✓ | ✓ | 上报时附带 `Info` 性能信息 |
 | `autoInstrument` | `true` | ✓ | ✓ | 自动埋点：Node 为 HTTP/数据库/Redis，浏览器为 fetch/XHR/页面/路由/错误 |
+| `mode` | `'direct'` | — | ✓ | 接入模式：`direct` 浏览器直报星尘；`relay` 上报到 `reportUrl`，不申请星尘令牌、不发送心跳 |
+| `reportUrl` | 直报 `${server}/Trace/Report`；中转 `/Trace/Report` | — | ✓ | 上报地址；中转模式通常设为 `/stardust/collect` |
+| `credentials` | `'same-origin'` | — | ✓ | 上报请求的 fetch `credentials` 策略 |
+| `sampleRate` | `1` | — | ✓ | 页面采样率 0~1；未命中只丢弃正常埋点，异常仍上报 |
+| `ignoreUrls` | `[]` | — | ✓ | 忽略的 URL 规则（子串或正则），命中不采集 fetch/XHR/资源错误 |
+| `disabled` | `[]` | — | ✓ | 关闭的自动埋点类别：`page`/`route`/`error`/`resource`/`fetch`/`xhr`/`vitals` |
+| `enableWebVitals` | `true` | — | ✓ | 是否采集 Web Vitals（LCP/CLS/INP/FCP/TTFB） |
 | `tracePropagationTargets` | `null` | — | ✓ | traceparent 传播目标，默认仅同源；支持 `'*'`、origin/主机名或正则 |
 | `initialTraceparent` | — | — | ✓ | 后端注入的 traceparent，把页面 Span 关联到服务端链路 |
 | `autoFlushOnExit` | `true` | ✓ | — | 进程退出时自动刷新 |
@@ -501,8 +523,10 @@ const result = await tracer.withSpan('operation-name', async (span) => {
 
 ### 上报协议
 
-- 普通上报：`POST /Trace/Report?Token=...`，JSON 正文。
-- 大报文（Node，正文 > 1024 字节）：`POST /Trace/ReportRaw?Token=...`，`Content-Type: application/x-gzip`，GZip 压缩正文。
+- Node.js 普通上报：`POST /Trace/Report?Token=...`，JSON 正文。
+- Node.js 大报文（正文 > 1024 字节）：`POST /Trace/ReportRaw?Token=...`，`Content-Type: application/x-gzip`，GZip 压缩正文。
+- 浏览器直报：`POST /Trace/Report`，JSON 正文，令牌放 `Authorization: Bearer <token>` 请求头；离页 `sendBeacon` 无法加头，改用 `?Token=` 查询参数。
+- 浏览器中转：`POST <reportUrl>`（通常为 `/stardust/collect`），不带星尘令牌；应用后端鉴权后转发到星尘 `POST /Trace/ReportRelay?Token=<应用JWT>`。
 - 上报正文：
 
 ```json
@@ -559,12 +583,16 @@ node test/test.js
 node test/integration.test.js
 node test/browser.test.js
 node test/instrument.test.js
+node test/loader.test.js
+node test/esm.test.mjs
 ```
 
 - `test/test.js`：Span、SpanBuilder、Tracer 配置与导出。
 - `test/integration.test.js`：本地 HTTP Mock 验证登录/心跳/上报字段、GZip、动态 Period、401 重登录、stop/flush。
-- `test/browser.test.js`：伪造浏览器全局，验证 ClientId、登录版本、心跳 Info、上报、Beacon、fetch/XHR、路由与 JS 错误埋点。
+- `test/browser.test.js`：伪造浏览器全局，验证 ClientId、登录版本、心跳 Info、上报、Beacon、fetch/XHR、路由与 JS 错误埋点，以及 `bootstrap` 拉配置/令牌、中转与本地回退。
 - `test/instrument.test.js`：本地 HTTP 服务器与伪造 `pg`/`mysql2`/`redis`/`ioredis` 模块，验证 traceparent 解析/注入、出入站链路、中间件复用、排除规则、`autoInstrument:false` 以及数据库/Redis 埋点名称与错误。
+- `test/loader.test.js`：loader 的 `data-*` 解析、`currentScript` 为空时的多脚本回退、配置端点合并与令牌地址解析。
+- `test/esm.test.mjs`：把包复制到临时消费者 `node_modules/@newlifex/stardust`，验证 ESM `import`（Node/浏览器/loader/中间件子路径与 `browser` 条件）与 CommonJS `require`。
 
 语法检查：
 
@@ -572,6 +600,27 @@ node test/instrument.test.js
 node --check src/browser.js
 node --check src/tracer.js
 ```
+
+---
+
+## 发布（维护者）
+
+`.github/workflows/publish-npm.yml` 使用 Node 24（npm ≥ 11.5.1），零依赖不需要 `npm install`：
+
+| 触发 | dist-tag | 版本处理 |
+|------|----------|----------|
+| push `master`（SDK/脚本变更） | `beta` | `scripts/npm-set-beta-version.mjs` 追加 `-beta.YYYYMMDDHHMMSS`（UTC），并同步源码 `VERSION` 常量 |
+| push `v*` 标签 | `latest` | 版本不高于 npm latest 时跳过，避免降级 |
+| 手动 `workflow_dispatch` | 默认 `latest`，可选 `beta` / `auto` | `auto`：master→beta，其余→latest |
+
+流程：`npm test` → `node scripts/npm-pack-check.mjs` → 计算 dist-tag → 稳定版守卫（`scripts/npm-release-guard.mjs`）→ 写 beta 版本 → 版本已存在则跳过 → OIDC `npm publish --provenance`（失败回退 `NPM_TOKEN`）→ GitHub Packages 附加发布（失败不阻断）。所有脚本都在本仓库 `scripts/npm-*.mjs`。
+
+一次性前置条件：
+
+1. 在 npm 包 Settings → **Trusted Publisher** 填仓库 `NewLifeX/Stardust`、workflow `publish-npm.yml`，授予 `npm publish`；保存后需在截止时间前成功走一次 OIDC 发布完成 Pending validation。
+2. 可选在仓库 Secrets 配置 `NPM_TOKEN`（具备该包发布权限的 granular token）作为 OIDC 验证完成前的兜底；GitHub Packages 使用内置 `github.token`，无需额外配置。
+3. 首次发布新包可能进入 npm **staged publishing**（暂存审批）：安装 npm ≥ 11.21 后执行 `npm stage list @newlifex/stardust`、`npm stage approve <stage-id>`，审批后再用 `npm view @newlifex/stardust dist-tags` 确认 `latest` 指向真实版本。
+4. 稳定版发版前把 `SDK/JavaScript/package.json` 的 `version` 与 `src/browser.js` 的 `VERSION`、`src/tracer.js` 的 `DEFAULT_VERSION`、`src/app-info.js` 默认版本一起升级（`node test/test.js` 会校验一致）；beta 发布由 CI 脚本自动同步。
 
 ---
 

@@ -17,6 +17,7 @@ const {
     installBrowserInterceptors,
     installFetchInterceptor,
     installXHRInterceptor,
+    bootstrap,
 } = require('./browser');
 
 /**
@@ -53,6 +54,7 @@ module.exports = {
     installBrowserInterceptors,
     installFetchInterceptor,
     installXHRInterceptor,
+    bootstrap,
     installAutoInstrumentation,
     parseTraceparent: traceContext.parseTraceparent,
     formatTraceparent: traceContext.formatTraceparent,

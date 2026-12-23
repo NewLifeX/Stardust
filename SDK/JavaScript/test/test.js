@@ -165,7 +165,7 @@ test('StardustTracer 旧版位置参数', () => {
     assert(tracer.clientId.includes('@'), 'ClientId 应该包含 @');
     assertEqual(tracer.period, 60, '默认上报周期应该为 60 秒');
     assertEqual(tracer.heartbeatPeriod, 30, '默认心跳周期应该为 30 秒');
-    assertEqual(tracer.version, '1.1.0', '默认版本应该为 1.1.0');
+    assertEqual(tracer.version, require('../package.json').version, '默认版本应与 package.json 一致');
 });
 
 test('StardustTracer 配置对象', () => {
@@ -295,6 +295,16 @@ test('浏览器导出与中间件兼容', () => {
     assert(typeof StardustBrowserTracer === 'function', '应导出浏览器追踪器');
     assert(typeof installBrowserInterceptors === 'function', '应导出 installBrowserInterceptors');
     assertEqual(require('../src/browser-tracer'), StardustBrowserTracer, 'browser-tracer 应保持兼容导出');
+});
+
+test('package.json 版本与 VERSION 常量一致', () => {
+    const pkg = require('../package.json');
+    const browser = require('../src/browser');
+    assertEqual(browser.version, pkg.version, '浏览器 VERSION 应与 package.json 一致');
+    const tracer = new StardustTracer('http://localhost:6600', 'version-app');
+    assertEqual(tracer.version, pkg.version, 'Node 默认版本应与 package.json 一致');
+    const { AppInfoCollector } = require('../src/app-info');
+    assertEqual(new AppInfoCollector().version, pkg.version, 'AppInfo 默认版本应与 package.json 一致');
 });
 
 console.log('\n' + '='.repeat(50));

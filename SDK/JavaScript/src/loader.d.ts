@@ -17,6 +17,8 @@ export interface LoaderConfig {
     tokenUrl?: string;
     expire?: string;
     version?: string;
+    /** 配置端点的版本字段，start 会作为 version 使用 */
+    release?: string;
     environment?: string;
     sampleRate?: string | number;
     ignore?: string;

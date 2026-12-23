@@ -120,6 +120,31 @@ export interface BrowserTracerOptions {
     excludes?: string[];
 }
 
+/**
+ * 浏览器异步引导配置。bootstrap 会先拉取 configUrl（可选），
+ * 合并端点返回值后创建并启动浏览器追踪器。
+ */
+export interface BrowserBootstrapOptions extends Omit<BrowserTracerOptions, 'appId'> {
+    /** 应用ID；未传时可由配置端点返回 */
+    appId?: string;
+    /** 配置端点地址；支持相对地址，按页面地址解析 */
+    configUrl?: string;
+    /** 令牌端点地址；支持相对地址，有配置端点时按配置端点地址解析，否则按 server 解析 */
+    tokenUrl?: string;
+    /** 直接配置的短期令牌值（静态页面场景） */
+    token?: string;
+    /** 直接配置令牌的有效期（相对秒/绝对秒/绝对毫秒） */
+    expire?: number | string;
+    /** 配置端点 release 字段的别名，作为 version 使用 */
+    release?: string;
+    /** 忽略 URL 规则别名（对应 data-stardust-ignore） */
+    ignore?: string | string[] | RegExp | Array<string | RegExp>;
+    /** traceparent 别名（对应 data-stardust-traceparent） */
+    traceparent?: string;
+    /** Web Vitals 开关别名（对应 data-stardust-vitals） */
+    vitals?: boolean;
+}
+
 /** 创建 Span 的上下文选项。 */
 export interface SpanOptions {
     /** 父 Span ID */
@@ -275,6 +300,12 @@ export function installFetchInterceptor(tracer: StardustBrowserTracer): void;
 
 /** 仅安装 XMLHttpRequest 埋点。 */
 export function installXHRInterceptor(tracer: StardustBrowserTracer): void;
+
+/**
+ * 浏览器异步引导（Node 侧也可导入）：拉取配置端点、解析相对令牌地址并启动浏览器追踪器。
+ * 浏览器项目建议从 `@newlifex/stardust/browser` 导入。
+ */
+export function bootstrap(options: BrowserBootstrapOptions): Promise<StardustBrowserTracer>;
 
 /** 手动安装 Node.js 自动埋点（HTTP/数据库/Redis）。autoInstrument 为 true 时无需调用。 */
 export function installAutoInstrumentation(tracer: StardustTracer): StardustTracer;

@@ -366,7 +366,7 @@ async function main() {
     try {
         await test('全局导出与 clientId 持久化', async () => {
             assert.strictEqual(fakeWindow.StardustBrowserTracer, BrowserTracer, '应暴露 StardustBrowserTracer');
-            assert.strictEqual(fakeWindow.Stardust.version, '1.1.0', '应暴露 version');
+            assert.strictEqual(fakeWindow.Stardust.version, require('../package.json').version, '应暴露 version');
             assert.strictEqual(typeof fakeWindow.Stardust.createTracer, 'function', '应暴露 createTracer');
             assert.strictEqual(typeof middlewareBrowser.installBrowserInterceptors, 'function', '中间件应重新导出');
 
@@ -867,6 +867,183 @@ async function main() {
             } finally {
                 fakeWindow.localStorage = originalWindowStorage;
                 global.localStorage = originalGlobalStorage;
+            }
+        });
+
+        await test('bootstrap 拉取配置、解析相对令牌地址并透传采样/关闭项', async () => {
+            const originalWindowFetch = fakeWindow.fetch;
+            const originalGlobalFetch = global.fetch;
+            const calls = [];
+            fakeWindow.fetch = function (url, init) {
+                const text = String(url);
+                calls.push({ url: text, init: init || {} });
+                if (text === 'https://star.example.com:6600/stardust/browser-config') {
+                    return Promise.resolve(jsonResponse({
+                        code: 0,
+                        data: {
+                            appId: null,
+                            server: 'https://star.example.com:6600',
+                            release: '2.4.0',
+                            tokenUrl: '/stardust/browser-token',
+                            sampleRate: 0.5,
+                            ignoreUrls: ['/health'],
+                            disabled: ['route'],
+                            tracePropagationTargets: [],
+                        },
+                    }));
+                }
+                if (text === 'https://star.example.com:6600/stardust/browser-token') {
+                    return Promise.resolve(jsonResponse({ appId: 'BootApp', token: 'boot-token', expire: 600 }));
+                }
+                return Promise.resolve(jsonResponse({ code: 0, data: {} }));
+            };
+            global.fetch = fakeWindow.fetch;
+
+            let booted = null;
+            try {
+                booted = await BrowserTracer.bootstrap({
+                    appId: 'BootApp',
+                    configUrl: 'https://star.example.com:6600/stardust/browser-config',
+                    server: 'http://local-override',
+                    version: '9.9.9',
+                    sampleRate: 0.2,
+                    disabled: 'fetch',
+                    ignoreUrls: '/local-health',
+                    autoInstrument: false,
+                    period: 120,
+                });
+
+                assert.ok(booted, '应返回追踪器');
+                assert.strictEqual(booted.appId, 'BootApp', '端点 appId 为空时保留本地 appId');
+                assert.strictEqual(booted.server, 'https://star.example.com:6600');
+                assert.strictEqual(booted.version, '2.4.0', 'release 应作为 version');
+                assert.strictEqual(booted.sampleRate, 0.5);
+                assert.deepStrictEqual(booted.ignoreUrls, ['/health']);
+                assert.deepStrictEqual(booted.disabled, ['route']);
+                assert.strictEqual(booted._token, 'boot-token', 'bootstrap 应申请并缓存令牌');
+                assert.strictEqual(calls[0].url, 'https://star.example.com:6600/stardust/browser-config');
+
+                const tokenCall = calls.filter(function (call) {
+                    return call.url === 'https://star.example.com:6600/stardust/browser-token';
+                })[0];
+                assert.ok(tokenCall, '相对 tokenUrl 应按配置端点地址解析');
+                assert.strictEqual(tokenCall.init.method, 'POST');
+                assert.deepStrictEqual(JSON.parse(tokenCall.init.body), { appId: 'BootApp' });
+
+                const span = BrowserTracer.captureException(new Error('boot fail'), { tag: 'stage=boot' });
+                assert.ok(span, 'bootstrap 后 captureException 可用');
+                assert.strictEqual(fakeWindow.Stardust.tracer, booted);
+                assert.strictEqual(fakeWindow.Stardust.bootstrap, BrowserTracer.bootstrap);
+            } finally {
+                if (booted) await booted.stop();
+                fakeWindow.fetch = originalWindowFetch;
+                global.fetch = originalGlobalFetch;
+            }
+        });
+
+        await test('bootstrap 支持配置端点切换中转且不申请令牌', async () => {
+            const originalWindowFetch = fakeWindow.fetch;
+            const originalGlobalFetch = global.fetch;
+            const calls = [];
+            fakeWindow.fetch = function (url, init) {
+                const text = String(url);
+                calls.push({ url: text, init: init || {} });
+                if (text === 'https://example.com/stardust/browser-config') {
+                    return Promise.resolve(jsonResponse({
+                        appId: 'RelayBoot',
+                        mode: 'relay',
+                        reportUrl: '/stardust/collect',
+                        tokenUrl: '/stardust/browser-token',
+                    }));
+                }
+                return Promise.resolve(jsonResponse({ code: 0, data: {} }));
+            };
+            global.fetch = fakeWindow.fetch;
+
+            let booted = null;
+            try {
+                booted = await BrowserTracer.bootstrap({
+                    appId: 'RelayBoot',
+                    configUrl: '/stardust/browser-config',
+                    autoInstrument: false,
+                    period: 120,
+                });
+
+                assert.strictEqual(booted.relay, true);
+                assert.strictEqual(booted.mode, 'relay');
+                assert.strictEqual(booted.reportUrl, '/stardust/collect');
+                assert.strictEqual(booted._tokenProvider, null);
+                assert.ok(!calls.some(function (call) {
+                    return call.url.indexOf('browser-token') !== -1;
+                }), '中转模式不应申请星尘令牌');
+                assert.strictEqual(calls[0].url, 'https://example.com/stardust/browser-config', '相对配置地址应按页面地址解析');
+            } finally {
+                if (booted) await booted.stop();
+                fakeWindow.fetch = originalWindowFetch;
+                global.fetch = originalGlobalFetch;
+            }
+        });
+
+        await test('bootstrap 配置端点失败时回退本地配置并用 server 解析令牌地址', async () => {
+            const originalWindowFetch = fakeWindow.fetch;
+            const originalGlobalFetch = global.fetch;
+            const calls = [];
+            fakeWindow.fetch = function (url, init) {
+                const text = String(url);
+                calls.push({ url: text, init: init || {} });
+                if (text === 'https://example.com/stardust/browser-config') {
+                    return Promise.resolve(jsonResponse({ code: 500, message: 'down' }, 500));
+                }
+                if (text === 'https://star.example.com:6600/stardust/browser-token') {
+                    return Promise.resolve(jsonResponse({ code: 0, data: { token: 'fallback-token', expire: 300 } }));
+                }
+                return Promise.resolve(jsonResponse({ code: 0, data: {} }));
+            };
+            global.fetch = fakeWindow.fetch;
+
+            let booted = null;
+            try {
+                booted = await BrowserTracer.bootstrap({
+                    appId: 'FallbackBoot',
+                    configUrl: '/stardust/browser-config',
+                    server: 'https://star.example.com:6600',
+                    tokenUrl: '/stardust/browser-token',
+                    sampleRate: 0.25,
+                    disabled: ['page'],
+                    autoInstrument: false,
+                    period: 120,
+                });
+
+                assert.ok(booted, '配置端点失败仍应启动');
+                assert.strictEqual(booted.server, 'https://star.example.com:6600');
+                assert.strictEqual(booted.sampleRate, 0.25);
+                assert.deepStrictEqual(booted.disabled, ['page']);
+                assert.strictEqual(booted._token, 'fallback-token', '应兼容 { code, data } 包装的令牌响应');
+                assert.strictEqual(calls[0].url, 'https://example.com/stardust/browser-config');
+                assert.ok(calls.some(function (call) {
+                    return call.url === 'https://star.example.com:6600/stardust/browser-token';
+                }), '无配置端点时应按 server 解析相对令牌地址');
+            } finally {
+                if (booted) await booted.stop();
+                fakeWindow.fetch = originalWindowFetch;
+                global.fetch = originalGlobalFetch;
+            }
+        });
+
+        await test('init 保持同步返回追踪器', async () => {
+            const syncTracer = BrowserTracer.init({
+                server: SERVER,
+                appId: 'SyncInitApp',
+                secret: 'browser-secret',
+                autoInstrument: false,
+                period: 120,
+                heartbeatPeriod: 120,
+            });
+            try {
+                assert.ok(syncTracer instanceof BrowserTracer);
+                assert.strictEqual(typeof syncTracer.then, 'undefined', 'init 不应返回 Promise');
+            } finally {
+                await syncTracer.stop();
             }
         });
     } finally {

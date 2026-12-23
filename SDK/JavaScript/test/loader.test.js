@@ -403,6 +403,110 @@ async function main() {
         assert.strictEqual(captured.enableWebVitals, false);
     });
 
+    await test('currentScript 为空时查找带配置标记的 script，不取最后一个', async () => {
+        let captured = null;
+        const fakeTracer = { start() {} };
+        const doc = {
+            currentScript: null,
+            getElementsByTagName(name) {
+                if (name !== 'script') return [];
+                return [
+                    fakeScript({ 'data-stardust-app': 'HeaderApp' }),
+                    fakeScript({
+                        'data-stardust-app': 'DeferredApp',
+                        'data-stardust-server': 'http://star.example.com:6600',
+                        'data-stardust-token-value': 'short-token'
+                    }),
+                    fakeScript({ 'data-src': '/app.js' }),
+                    fakeScript({})
+                ];
+            },
+            querySelector() { return null; }
+        };
+        const root = {
+            Stardust: {
+                createTracer(options) {
+                    captured = options;
+                    return fakeTracer;
+                }
+            }
+        };
+
+        const tracer = await loader.bootstrap(root, doc);
+        assert.strictEqual(tracer, fakeTracer);
+        assert.strictEqual(captured.appId, 'DeferredApp', '应取带配置标记的 script');
+        assert.strictEqual(captured.server, 'http://star.example.com:6600');
+    });
+
+    await test('currentScript 为空时兼容 data-app-id / data-config-url 标记', async () => {
+        let captured = null;
+        const fakeTracer = { start() {} };
+        const root = {
+            fetch(url) {
+                assert.strictEqual(url, '/stardust/browser-config');
+                return Promise.resolve({
+                    ok: true,
+                    json() {
+                        return Promise.resolve({
+                            code: 0,
+                            data: { appId: 'LegacyDeferred', server: 'http://star.example.com:6600', token: 'tk' }
+                        });
+                    }
+                });
+            },
+            Stardust: {
+                createTracer(options) {
+                    captured = options;
+                    return fakeTracer;
+                }
+            }
+        };
+        const doc = {
+            currentScript: null,
+            getElementsByTagName(name) {
+                return name === 'script'
+                    ? [fakeScript({ 'data-app-id': 'LegacyDeferred' }), fakeScript({ 'data-config-url': '/stardust/browser-config' }), fakeScript({})]
+                    : [];
+            },
+            querySelector() { return null; }
+        };
+
+        const tracer = await loader.bootstrap(root, doc);
+        assert.strictEqual(tracer, fakeTracer);
+        assert.strictEqual(captured.appId, 'LegacyDeferred');
+        assert.strictEqual(captured.server, 'http://star.example.com:6600');
+    });
+
+    await test('mergeConfig 端点空值不覆盖本地显式配置', () => {
+        const merged = loader.mergeConfig(
+            { appId: 'A', server: 'http://local', sampleRate: '0.2', disabled: 'fetch', version: '1.0.0' },
+            { appId: null, server: '', sampleRate: 0.5, ignoreUrls: [], disabled: [], release: '2.0.0' }
+        );
+
+        assert.strictEqual(merged.appId, 'A');
+        assert.strictEqual(merged.server, 'http://local');
+        assert.strictEqual(merged.sampleRate, 0.5, '非空远端值仍应覆盖');
+        assert.strictEqual(merged.disabled, 'fetch');
+        assert.strictEqual(merged.ignoreUrls, undefined);
+        assert.strictEqual(merged.release, '2.0.0');
+        assert.strictEqual(merged.version, '2.0.0', '远端 release 应覆盖本地 version');
+    });
+
+    await test('start 支持配置端点的 release 字段作为版本', () => {
+        let captured = null;
+        const root = {
+            Stardust: {
+                createTracer(options) {
+                    captured = options;
+                    return { start() {} };
+                }
+            }
+        };
+
+        loader.start(root, { appId: 'A', release: '2.0.0', token: 'tk' });
+        assert.strictEqual(captured.version, '2.0.0');
+    });
+
     console.log('\n==================================================');
     console.log(`Loader 测试完成: ${passed} 通过, ${failed} 失败`);
     console.log('==================================================');

@@ -1,0 +1,182 @@
+name: publish-npm
+
+on:
+  push:
+    tags: [ 'v*' ]            # 稳定版：v* 标签（与 .NET publish.yml 共享标签）
+    branches: [ master ]      # 预发布：master 上 SDK 变更触发
+    paths:
+      - 'SDK/JavaScript/**'
+      - 'scripts/npm-*'
+      - '.github/workflows/publish-npm.yml'
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: '发布通道：latest（默认，手动发稳定版）/ beta（时间戳预发布）/ auto（master=beta，其余=latest）'
+        required: true
+        default: latest
+        type: choice
+        options:
+          - latest
+          - beta
+          - auto
+
+concurrency:
+  group: publish-npm-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write       # npm Trusted Publishing（OIDC）签发短时发布令牌
+      packages: write       # GitHub Packages 附加分发
+
+    env:
+      # 只判断 secret 是否存在，不把令牌本身放到步骤级环境变量里
+      HAS_NPM_TOKEN: ${{ secrets.NPM_TOKEN != '' }}
+
+    steps:
+    - uses: actions/checkout@v7
+
+    # 不配 registry-url：否则 setup-node 会写 //registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}，
+    # 未设该变量时 npm 会报 Failed to replace env in config；OIDC 发布不需要任何 token。
+    # Node 24 自带 npm 11.6+（Trusted Publishing 需要 npm ≥ 11.5.1）。
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+
+    # 版本不足或没有 id-token 权限时在这里明确失败，而不是拖到 publish 报晦涩的 ENEEDAUTH。
+    - name: Verify toolchain
+      run: |
+        node --version
+        NPMV=$(npm --version)
+        echo "npm $NPMV"
+        if [ "$(printf '%s\n%s\n' "$NPMV" 11.5.1 | sort -V | head -n1)" != "11.5.1" ]; then
+          echo "::error::npm $NPMV 低于 11.5.1，无法使用 Trusted Publishing"
+          exit 1
+        fi
+        if [ -z "$ACTIONS_ID_TOKEN_REQUEST_URL" ]; then
+          echo "::error::缺少 ACTIONS_ID_TOKEN_REQUEST_URL，检查作业 permissions 是否包含 id-token: write"
+          exit 1
+        fi
+
+    # SDK 零运行时依赖，不需要 npm install / lockfile
+    - name: Test
+      working-directory: SDK/JavaScript
+      run: npm test
+
+    - name: Pack check
+      run: node scripts/npm-pack-check.mjs
+
+    - name: Compute dist-tag
+      id: npm-tag
+      run: |
+        CHANNEL="${{ inputs.channel }}"
+        if [ -z "$CHANNEL" ]; then
+          CHANNEL=auto
+        fi
+        if [ "$CHANNEL" = "beta" ]; then
+          TAG=beta
+        elif [ "$CHANNEL" = "latest" ]; then
+          TAG=latest
+        elif [ "$GITHUB_REF" = "refs/heads/master" ]; then
+          TAG=beta
+        else
+          TAG=latest
+        fi
+        echo "dist-tag=$TAG" >> "$GITHUB_OUTPUT"
+        echo "发布通道：$TAG"
+
+    # 稳定版：本地版本必须高于 npm latest，避免在旧提交打标签把 latest 降级
+    - name: Check release guard
+      id: guard
+      if: steps.npm-tag.outputs.dist-tag == 'latest'
+      run: |
+        NAME=$(node -p "require('./SDK/JavaScript/package.json').name")
+        LATEST=$(npm view "$NAME" version --registry=https://registry.npmjs.org 2>/dev/null || true)
+        OUT=$(node scripts/npm-release-guard.mjs "$LATEST")
+        echo "$OUT"
+        SKIP=$(printf '%s\n' "$OUT" | sed -n 's/^skip=//p')
+        echo "skip=${SKIP:-false}" >> "$GITHUB_OUTPUT"
+
+    # master 预发布：1.1.0 -> 1.1.0-beta.YYYYMMDDHHMMSS（UTC），并同步源码 VERSION 常量
+    - name: Set beta version
+      if: steps.npm-tag.outputs.dist-tag == 'beta'
+      run: node scripts/npm-set-beta-version.mjs
+
+    # 同一版本重复发布会被 npm 拒绝（E403/E409），发布前先查一次，已存在就跳过
+    - name: Check published version
+      id: version
+      working-directory: SDK/JavaScript
+      run: |
+        NAME=$(node -p "require('./package.json').name")
+        VER=$(node -p "require('./package.json').version")
+        echo "::notice::准备发布 $NAME@$VER"
+        if npm view "$NAME@$VER" version --registry=https://registry.npmjs.org >/dev/null 2>&1; then
+          echo "exists=true" >> "$GITHUB_OUTPUT"
+          echo "::notice::$NAME@$VER 已存在于 npmjs，跳过发布"
+        else
+          echo "exists=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    # 发 npmjs.org：Trusted Publishing（OIDC），npm 校验仓库 + workflow 后签发短时令牌，无需 NPM_TOKEN
+    # 前置：npm 包 Settings → Trusted Publisher 指向 NewLifeX/Stardust 的 publish-npm.yml，并授予 npm publish
+    # 首次绑定后需在截止时间前成功发布一次以完成 Pending validation
+    - name: Publish to npmjs.org (OIDC)
+      id: publish-oidc
+      if: steps.guard.outputs.skip != 'true' && steps.version.outputs.exists == 'false'
+      continue-on-error: true
+      working-directory: SDK/JavaScript
+      run: npm publish --provenance --access public --tag ${{ steps.npm-tag.outputs.dist-tag }} --registry https://registry.npmjs.org
+
+    # 兜底：Trusted Publisher 尚未完成验证时，退回仓库 Secrets 里的 NPM_TOKEN
+    - name: Publish to npmjs.org (NPM_TOKEN fallback)
+      id: publish-token
+      if: >-
+        steps.guard.outputs.skip != 'true' && steps.version.outputs.exists == 'false' &&
+        steps.publish-oidc.outcome == 'failure' && env.HAS_NPM_TOKEN == 'true'
+      continue-on-error: true
+      working-directory: SDK/JavaScript
+      env:
+        NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      run: |
+        echo "::notice::OIDC 发布失败，改用 NPM_TOKEN 兜底"
+        echo "//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}" > "$RUNNER_TEMP/.npmrc.token"
+        NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/.npmrc.token" npm publish --access public --tag ${{ steps.npm-tag.outputs.dist-tag }} --registry https://registry.npmjs.org
+
+    - name: Report publish failure
+      if: >-
+        steps.guard.outputs.skip != 'true' && steps.version.outputs.exists == 'false' &&
+        steps.publish-oidc.outcome == 'failure' &&
+        (env.HAS_NPM_TOKEN != 'true' || steps.publish-token.outcome == 'failure')
+      run: |
+        echo "::error::npm 发布失败：OIDC 与 NPM_TOKEN 均不可用。请到 npm 包 Settings 确认 Trusted Publisher 已指向 NewLifeX/Stardust 的 publish-npm.yml，或在仓库 Secrets 配置可用的 NPM_TOKEN"
+        exit 1
+
+    # 发 GitHub Packages：scope @newlifex 匹配组织 NewLifeX，用 github.token。
+    # 这是附加分发渠道，失败不影响主流程（npmjs 已可安装），故 continue-on-error。
+    # package.json 的 publishConfig.registry 指向 npmjs，先在 CI 工作区临时改写再发布。
+    - name: Publish to GitHub Packages
+      if: steps.guard.outputs.skip != 'true' && steps.version.outputs.exists == 'false'
+      continue-on-error: true
+      working-directory: SDK/JavaScript
+      env:
+        NODE_AUTH_TOKEN: ${{ github.token }}
+      run: |
+        echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" > "$RUNNER_TEMP/.npmrc.github"
+        echo "@newlifex:registry=https://npm.pkg.github.com" >> "$RUNNER_TEMP/.npmrc.github"
+        node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.publishConfig=p.publishConfig||{};p.publishConfig.registry='https://npm.pkg.github.com';fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');"
+        NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/.npmrc.github" npm publish --access public --tag ${{ steps.npm-tag.outputs.dist-tag }} --registry https://npm.pkg.github.com
+
+    - name: Publish summary
+      if: always()
+      run: |
+        {
+          echo "### npm 发布结果"
+          echo "- 触发：\`${{ github.event_name }}\` / \`${{ github.ref }}\`，dist-tag：\`${{ steps.npm-tag.outputs.dist-tag }}\`"
+          echo "- 发布跳过：guard=\`${{ steps.guard.outputs.skip || 'false' }}\`，已存在=\`${{ steps.version.outputs.exists || 'false' }}\`"
+          echo "- npmjs OIDC 结果：\`${{ steps.publish-oidc.outcome || 'skipped' }}\`；NPM_TOKEN 兜底：\`${{ steps.publish-token.outcome || 'skipped' }}\`"
+          echo "- 若为首次发布，npm 可能进入 staged publishing（暂存审批）：用 npm ≥ 11.21 执行 \`npm stage list @newlifex/stardust\`、\`npm stage approve <stage-id>\`，审批后确认 \`npm view @newlifex/stardust dist-tags\`。"
+          echo "- 查看来源证明：\`npm view @newlifex/stardust@<version> dist.attestations\`。"
+        } >> "$GITHUB_STEP_SUMMARY"

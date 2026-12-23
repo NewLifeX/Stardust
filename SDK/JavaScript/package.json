@@ -3,31 +3,48 @@
   "version": "1.1.0",
   "description": "零依赖 JavaScript/Node.js SDK for Stardust APM (Application Performance Monitoring)",
   "main": "src/index.js",
+  "module": "src/index.mjs",
   "browser": "src/browser.js",
   "types": "src/index.d.ts",
   "exports": {
     ".": {
       "types": "./src/index.d.ts",
-      "browser": "./src/browser.js",
+      "browser": {
+        "import": "./src/browser.mjs",
+        "require": "./src/browser.js",
+        "default": "./src/browser.js"
+      },
+      "import": "./src/index.mjs",
       "require": "./src/index.js",
       "default": "./src/index.js"
     },
     "./browser": {
       "types": "./src/browser.d.ts",
+      "import": "./src/browser.mjs",
       "require": "./src/browser.js",
       "default": "./src/browser.js"
     },
     "./loader": {
       "types": "./src/loader.d.ts",
+      "import": "./src/loader.mjs",
       "require": "./src/loader.js",
       "default": "./src/loader.js"
     },
-    "./middleware/express": "./src/middleware/express.js",
-    "./middleware/koa": "./src/middleware/koa.js",
-    "./middleware/browser": "./src/middleware/browser.js",
-    "./middleware/express": "./src/middleware/express.js",
-    "./middleware/koa": "./src/middleware/koa.js",
-    "./middleware/browser": "./src/middleware/browser.js",
+    "./middleware/express": {
+      "import": "./src/middleware/express.js",
+      "require": "./src/middleware/express.js",
+      "default": "./src/middleware/express.js"
+    },
+    "./middleware/koa": {
+      "import": "./src/middleware/koa.js",
+      "require": "./src/middleware/koa.js",
+      "default": "./src/middleware/koa.js"
+    },
+    "./middleware/browser": {
+      "import": "./src/middleware/browser.js",
+      "require": "./src/middleware/browser.js",
+      "default": "./src/middleware/browser.js"
+    },
     "./src/middleware/express": "./src/middleware/express.js",
     "./src/middleware/koa": "./src/middleware/koa.js",
     "./src/middleware/browser": "./src/middleware/browser.js",
@@ -62,7 +79,7 @@
     "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
-    "test": "node test/test.js && node test/integration.test.js && node test/browser.test.js && node test/instrument.test.js && node test/loader.test.js"
+    "test": "node test/test.js && node test/integration.test.js && node test/browser.test.js && node test/instrument.test.js && node test/loader.test.js && node test/esm.test.mjs"
   },
   "engines": {
     "node": ">=14.0.0"

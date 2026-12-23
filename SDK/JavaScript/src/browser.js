@@ -12,8 +12,10 @@
     if (typeof module === 'object' && module.exports) {
         module.exports = api.StardustTracer;
         module.exports.StardustTracer = api.StardustTracer;
+        module.exports.StardustBrowserTracer = api.StardustTracer;
         module.exports.createTracer = api.createTracer;
         module.exports.init = api.init;
+        module.exports.bootstrap = api.bootstrap;
         module.exports.captureException = api.captureException;
         module.exports.flush = api.flush;
         module.exports.version = api.version;
@@ -38,6 +40,7 @@
             win.Stardust.StardustTracer = api.StardustTracer;
             win.Stardust.createTracer = api.createTracer;
             win.Stardust.init = api.init;
+            win.Stardust.bootstrap = api.bootstrap;
             win.Stardust.captureException = api.captureException;
             win.Stardust.flush = api.flush;
             win.Stardust.version = api.version;
@@ -2312,6 +2315,207 @@
     }
 
     /**
+     * 把相对地址解析为绝对地址。
+     * @param {String} url 待解析地址
+     * @param {Object} win window
+     * @param {String} [base] 基准地址
+     * @returns {String} 解析后的地址；无法解析时返回原值
+     */
+    function resolveConfiguredUrl(url, win, base) {
+        if (!url) return '';
+        if (isAbsoluteUrl(url)) return String(url);
+
+        var baseUrl = base || (win && win.location && win.location.href) || '';
+        if (!baseUrl) return String(url);
+        try {
+            var URLCtor = (root && root.URL) || (typeof URL === 'function' ? URL : null);
+            if (URLCtor) return new URLCtor(String(url), String(baseUrl)).toString();
+        } catch (err) {
+            // 解析失败时保留原值，由调用方按页面地址处理
+        }
+        return String(url);
+    }
+
+    /**
+     * 合并本地配置与配置端点返回值。端点返回的空值不覆盖本地显式配置。
+     * @param {Object} local 本地配置
+     * @param {Object} remote 配置端点返回值
+     * @returns {Object} 合并后的配置
+     */
+    function mergeBootstrapConfig(local, remote) {
+        var merged = assign({}, local);
+        if (!remote || typeof remote !== 'object') return merged;
+
+        for (var key in remote) {
+            if (!hasOwn(remote, key)) continue;
+            var value = remote[key];
+            if (value === null || value === undefined || value === '') continue;
+            if (Array.isArray(value) && value.length === 0) continue;
+            merged[key] = value;
+        }
+        // 配置端点用 release 表达版本；远端 release 应覆盖本地的 version/release
+        if ((remote.version === null || remote.version === undefined || remote.version === '') &&
+            typeof remote.release === 'string' && remote.release) {
+            merged.version = remote.release;
+        }
+        return merged;
+    }
+
+    /**
+     * 拉取配置端点，兼容直接对象与 { code, data } 统一响应。
+     * @param {String} url 配置地址
+     * @param {Object} win window
+     * @returns {Promise<Object>} 配置
+     */
+    function fetchBootstrapConfig(url, win) {
+        var fetchImpl = getWindowProperty(win, 'fetch');
+        if (typeof fetchImpl !== 'function') return Promise.reject(new Error('fetch is not available'));
+
+        return fetchImpl.call(win, url, { credentials: 'same-origin' }).then(function (response) {
+            if (!response || !response.ok) throw new Error('stardust config HTTP ' + (response && response.status));
+            return response.json();
+        }).then(function (body) {
+            if (body && typeof body === 'object' && hasOwn(body, 'code')) {
+                if (Number(body.code) !== 0) throw new Error(body.message || 'stardust config error');
+                return body.data || {};
+            }
+            return body || {};
+        });
+    }
+
+    /**
+     * 创建向 tokenUrl 申请短期令牌的 tokenProvider。
+     * @param {String} tokenUrl 令牌地址
+     * @param {Object} win window
+     * @returns {Function} tokenProvider
+     */
+    function createTokenProvider(tokenUrl, win) {
+        return function (info) {
+            var fetchImpl = getWindowProperty(win, 'fetch');
+            if (typeof fetchImpl !== 'function') return Promise.reject(new Error('fetch is not available'));
+
+            var appId = (info && info.appId) || '';
+            return fetchImpl.call(win, tokenUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ appId: appId })
+            }).then(function (response) {
+                if (!response || !response.ok) throw new Error('stardust token HTTP ' + (response && response.status));
+                return response.json();
+            }).then(function (body) {
+                if (body && typeof body === 'object' && hasOwn(body, 'code')) {
+                    if (Number(body.code) !== 0) throw new Error(body.message || 'stardust token error');
+                    body = body.data || {};
+                }
+                return body && body.token ? { token: body.token, expire: body.expire } : body;
+            });
+        };
+    }
+
+    /**
+     * 异步引导：拉取配置端点、解析相对地址、注入令牌提供者并启动浏览器追踪器。
+     * 行为与 loader.js 的 data-stardust-* 接入一致；init 仍保持同步语义。
+     * @param {Object} options 浏览器追踪器配置，可带 configUrl/tokenUrl/token/expire/release
+     * @returns {Promise<StardustTracer>} 已启动的追踪器
+     */
+    async function bootstrap(options) {
+        if (!options || typeof options !== 'object') throw new Error('stardust bootstrap options are required');
+
+        var local = assign({}, options);
+        if (!local.appId && !local.configUrl) throw new Error('stardust appId is required');
+
+        var win = getRootWindow();
+        var pageHref = (win && win.location && win.location.href) || '';
+        var merged = local;
+        var configBase = '';
+
+        if (local.configUrl) {
+            var resolvedConfigUrl = resolveConfiguredUrl(local.configUrl, win, pageHref);
+            try {
+                var remote = await fetchBootstrapConfig(resolvedConfigUrl, win);
+                merged = mergeBootstrapConfig(local, remote);
+                merged.configUrl = local.configUrl;
+                configBase = resolvedConfigUrl;
+            } catch (err) {
+                if (local.debug && typeof console !== 'undefined' && console.warn) {
+                    console.warn('[Stardust] config fetch failed: ' + formatError(err));
+                }
+            }
+        }
+
+        if (!merged.appId) throw new Error('stardust appId is required');
+
+        // 令牌地址：有配置端点时按配置端点地址解析，否则按星尘地址解析
+        if (merged.tokenUrl) {
+            if (configBase) merged.tokenUrl = resolveConfiguredUrl(merged.tokenUrl, win, configBase);
+            else if (merged.server) merged.tokenUrl = resolveConfiguredUrl(merged.tokenUrl, win, String(merged.server).replace(/\/+$/, '') + '/');
+        }
+
+        var targets = merged.tracePropagationTargets;
+        if (typeof targets === 'string') {
+            targets = targets.split(',').map(function (item) {
+                return String(item).trim();
+            }).filter(function (item) {
+                return !!item;
+            });
+        }
+
+        var tracerOptions = {
+            appId: merged.appId,
+            appName: merged.appName || undefined,
+            server: merged.server || undefined,
+            version: merged.version || merged.release || undefined,
+            debug: merged.debug === true,
+            autoInstrument: merged.autoInstrument !== false,
+            tracePropagationTargets: targets,
+            initialTraceparent: merged.initialTraceparent || merged.traceparent || undefined
+        };
+
+        if (merged.mode) tracerOptions.mode = String(merged.mode);
+        var reportUrl = merged.reportUrl || merged.report;
+        if (reportUrl) tracerOptions.reportUrl = String(reportUrl);
+        if (merged.credentials) tracerOptions.credentials = String(merged.credentials);
+        if (merged.sampleRate !== undefined && merged.sampleRate !== null && merged.sampleRate !== '') tracerOptions.sampleRate = merged.sampleRate;
+        if (merged.ignoreUrls || merged.ignore) tracerOptions.ignoreUrls = merged.ignoreUrls || merged.ignore;
+        if (merged.disabled) tracerOptions.disabled = merged.disabled;
+        if (merged.enableWebVitals !== undefined && merged.enableWebVitals !== null) tracerOptions.enableWebVitals = merged.enableWebVitals !== false;
+        else if (merged.vitals !== undefined && merged.vitals !== null) tracerOptions.enableWebVitals = merged.vitals !== false;
+
+        var optionalKeys = ['secret', 'clientId', 'period', 'heartbeatPeriod', 'maxSamples', 'maxErrors', 'maxTagLength', 'requestTagLength', 'timeout', 'enableMeter', 'excludes'];
+        for (var i = 0; i < optionalKeys.length; i++) {
+            var key = optionalKeys[i];
+            if (merged[key] !== undefined && merged[key] !== null) tracerOptions[key] = merged[key];
+        }
+
+        var relay = String(merged.mode || '').toLowerCase() === 'relay';
+        if (!relay) {
+            if (typeof merged.tokenProvider === 'function') {
+                tracerOptions.tokenProvider = merged.tokenProvider;
+            } else if (merged.tokenUrl) {
+                tracerOptions.tokenProvider = createTokenProvider(String(merged.tokenUrl), win);
+            } else if (merged.token) {
+                tracerOptions.tokenProvider = (function (token, expire) {
+                    return function () {
+                        return { token: token, expire: expire };
+                    };
+                })(merged.token, merged.expire);
+            }
+        }
+
+        var tracer = createTracer(tracerOptions);
+        defaultTracer = tracer;
+        try {
+            if (win && win.Stardust) win.Stardust.tracer = tracer;
+        } catch (err) {
+            // 忽略只读全局对象
+        }
+
+        await tracer.start();
+        return tracer;
+    }
+
+    /**
      * 手动上报一个异常。
      * @param {Error|String} err 异常
      * @param {Object} [options] { tag }
@@ -2341,6 +2545,7 @@
         StardustTracer: StardustTracer,
         createTracer: createTracer,
         init: init,
+        bootstrap: bootstrap,
         captureException: captureException,
         flush: flush,
         version: VERSION,
