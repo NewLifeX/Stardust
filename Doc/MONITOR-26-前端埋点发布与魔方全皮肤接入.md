@@ -10,7 +10,7 @@
 前端埋点的采集与两条上报链路已经实现，缺的是“能装到 npm 上”和“所有魔方皮肤默认可用”。
 
 - **采集与上报已可用**：浏览器 SDK 支持页面加载、SPA 路由、JS/资源错误、fetch/XHR、Web Vitals、`sendBeacon` 离页冲刷和 W3C `traceparent` 透传；默认直报星尘，也可切换 `mode: 'relay'` 经应用后端转发。
-- **npm 包本次达到可发布状态**：`@newlifex/stardust` 补齐 ESM/CJS/类型入口、异步 `bootstrap` 引导和发布流水线；实际 `npm publish` 仍需维护者的 npm 发布权限或 Trusted Publisher 配置。
+- **npm 包已发布并可安装**：`@newlifex/stardust` 补齐 ESM/CJS/类型入口、异步 `bootstrap` 引导和发布流水线；2026-12-23 已发布 `1.1.0`（`latest`）与 `1.1.0-beta.20261223014027`（`beta`），`npm install @newlifex/stardust@1.1.0` 及 ESM/CJS 导入验证通过。
 - **魔方皮肤采用宿主统一注入**：第三代 API 魔方的 11 套皮肤都由 NewLife.Cube 核心输出同一份 SPA 入口页，因此只在宿主做一次 loader 注入和 relay 端点，全部皮肤自动获得能力，不在 11 个前端里复制埋点代码。
 
 ## 1. 原状盘点
@@ -74,11 +74,11 @@
 | S4 魔方宿主注入与 relay | CubeSetting 配置、SPA 回退注入、traceparent、中转端点与测试 | NewLife.Cube 构建通过；`StardustBrowserTests` 17 例、相关 Cube 测试合计 30 通过；中转经本地 OAuth/ReportRelay 桩验证 |
 | S5 全皮肤验证与文档 | 检查 11 套入口模板均具备注入位置且无重复 loader；更新功能清单与方案文档 | 11 套已构建入口均被真实 `CubeStardustBrowser.Inject` 成功注入到 `</head>` 前；功能清单、架构决策、MONITOR-18 与 Cube 接入文档已更新 |
 
-## 5. 仍需发布权限的步骤
+## 5. 实际发布与运维
 
-本地执行 `npm publish --access public --tag latest` 返回 npm `E404`（当前 npm 登录态 `npm whoami` 为 401，`@newlifex/stardust` 尚未在 npm 注册）。发布前需要维护者完成以下任一条件：
+2026-12-23 的发布记录：
 
-1. 使用有 `@newlifex` scope 发布权限且可绕过 2FA 的 npm granular token（或重新 `npm login`），在 `SDK/JavaScript` 目录执行 `npm publish --access public --tag latest`；
-2. 在 npm 包 Settings 配置 Trusted Publisher：仓库 `NewLifeX/Stardust`、工作流 `publish-npm.yml`、权限 `npm publish`（新包首次可用 `npm stage publish` 暂存后由维护者 `npm stage approve`），随后由 GitHub Actions 完成 OIDC 发布。
-
-流水线和文档已就绪；npm 首次发布与魔方新测试版 NuGet 发布属于需要仓库/registry 凭据的外部步骤。
+- `master` 推送触发 `publish-npm`（run 51220517814）：OIDC 发布因 `ENEEDAUTH` 失败，仓库 Secret `NPM_TOKEN` 兜底成功，发布 `@newlifex/stardust@1.1.0-beta.20261223014027` 到 npmjs（`beta` 标签）；GitHub Packages 同步发布成功。
+- 手动触发 `workflow_dispatch`、`channel=latest`（run 51221448616）：兜底发布 `1.1.0`（`latest` 标签），GitHub Packages 同步成功。
+- npm registry 查询确认 `dist-tags`：`latest=1.1.0`、`beta=1.1.0-beta.20261223014027`；全新消费者目录执行 `npm install @newlifex/stardust@1.1.0` 后，`@newlifex/stardust/browser` 的 ESM `bootstrap`/`init` 与 CommonJS 导入均返回函数，版本为 `1.1.0`。
+- 本地 `npm publish` 仍因本机 npm 登录态失效返回 `E404`，不要用本机 token 直接发布；统一通过 GitHub Actions 的 `NPM_TOKEN` 兜底。OIDC Trusted Publisher 尚未完成验证，后续可在 npm 设置并移除 Secret 依赖。
