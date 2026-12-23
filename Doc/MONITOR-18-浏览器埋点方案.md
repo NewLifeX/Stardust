@@ -371,8 +371,9 @@ Content-Type: application/json        # 或 application/x-gzip
 
 已完成：
 
-- npm 包名统一为 `@newlifex/stardust`（浏览器子路径 `@newlifex/stardust/browser`）。
+- npm 包名统一为 `@newlifex/stardust`（浏览器子路径 `@newlifex/stardust/browser`），2026-12-23 已发布 `1.1.0`（latest）与 `1.1.0-beta.20261223014027`（beta）；提供 ESM/CJS/类型入口及异步 `bootstrap`，`init` 保持同步。
 - 新增 `src/loader.js`：支持 `data-stardust-app/config/server/token/token-value/expire/trace-targets/release/env/sample/debug`，兼容旧的 `data-app-id` 等属性。
+- 修复 `loader.js` 在 `defer`/`async` 下 `document.currentScript` 为空时取错 script 标签的问题；配置端点返回的空值不再覆盖页面显式配置。
 - 新增 `Stardust.init()`、`Stardust.captureException()`、`Stardust.flush()`。
 - 支持 `initialTraceparent`：`page.load` 可复用后端注入的 TraceId/ParentId。
 - 页面级链路连续性：`page.load`、`page.view`、fetch/XHR、手动 Span 共用同一页面 TraceId；有初始 `traceparent` 时整体挂到后端链路。
@@ -382,18 +383,22 @@ Content-Type: application/json        # 或 application/x-gzip
 - 新增 `POST /Trace/ReportRelay` 与 `Stardust.Monitors.BrowserRelayClient`；浏览器 SDK 支持 `mode=relay` + `reportUrl`，loader 支持 `data-stardust-mode` / `data-stardust-report`。
 - 配置端点的 `sampleRate`/`ignoreUrls`/`disabled` 已被 SDK 消费：页面级采样保留异常，按 URL 与类别关闭自动埋点。
 - 新增 Web Vitals 采集：LCP/CLS/INP/FCP/TTFB 在离页时汇总为 `web.vital.*`，默认开启，可用 `enableWebVitals:false` 或 `disabled:['vitals']` 关闭。
+- 星尘服务端新增匿名 `GET/HEAD /stardust/sdk/loader.js` 与 `/stardust/sdk/browser.js`，从程序集内嵌资源自托管，不依赖外部 CDN；11 个端点用例通过。
+- 魔方宿主统一接入：NewLife.Cube 核心为官方 Vue 与 10 套独立皮肤注入 loader（直报/中转）、`traceparent` meta 并提供 `/stardust/collect` 中转端点；NewLife.Cube `6.17.2026.1223-beta0142` 已发布，10 套独立皮肤均已升级依赖并通过 NuGet 还原构建。详见 [MONITOR-26](MONITOR-26-前端埋点发布与魔方全皮肤接入.md)。
 - 测试：`BrowserEndpointsTests`（配置下发、来源校验、令牌签发与上报、Authorization/查询串两种上报、来源不一致拒绝、冒名拒绝、令牌不得用于其它接口）+ `BrowserTokenServiceTests`（无状态签名、过期、篡改、来源绑定、旧令牌兼容、签发与上报限流）+ `TraceRelayTests` 5 例（强制归属、客户端IP、浏览器令牌与匿名拒绝、GZip、条数上限）+ 跨域预检 `CorsTests`；`BrowserRelayClientTests` 3 例；`npm test`（浏览器 relay 模式与 loader 用例）。
+- 本轮新增测试：`BrowserSdkEndpointsTests` 11 例、`StardustBrowserTests` 17 例；SDK `npm test` 92 通过，`npm-pack-check` 27 个文件通过；按包名真实 ESM/CJS 导入与 npm 安装验证通过。
 
 已知边界：
 
 - 跨域直连要求星尘配置 `CorsOrigins` 白名单、CORS 显式允许 `POST` 与 `Authorization` 头（已实现），且页面 CSP `connect-src` 放行星尘域名。
 - `bw_` 令牌可被访客复制，在有效期内伪造该应用埋点。这是公开可写凭据的固有边界，见 §3.3 残余风险。
-- 中转模式前端不带星尘令牌，安全性取决于应用自身的会话鉴权与防刷；应用后端应自行限流并校验报文大小。
+- 中转模式前端不带星尘令牌，安全性取决于应用自身的会话鉴权与防刷；应用后端应自行限流并校验报文大小。魔方宿主的内置中转端点已做来源、大小与单进程内存限流，但多实例不共享计数、信任可信代理头，详细边界见 NewLife.Cube 接入文档。
+- 星尘 `GET /stardust/browser-config` 当前仍返回固定默认值，尚未按应用落库差异化采样/忽略/关闭项；可在 SDK 本地配置或魔方宿主设置中覆盖。
 
 待后续：
 
-- Web Vitals、Session Replay、OTLP 导出、框架专用包（React/Vue）。
-- CDN 正式域名与版本化产物（`stardust.min.js` / `stardust-loader.min.js`）。
+- Session Replay、OTLP 导出、框架专用包（React/Vue）。
+- 压缩混淆产物（`stardust.min.js` / `stardust-loader.min.js`）与独立 CDN 域名；当前 npm 与星尘服务端直接提供源码版本，可按部署需要自行压缩/托管。
 
 ---
 
@@ -402,7 +407,7 @@ Content-Type: application/json        # 或 application/x-gzip
 | 阶段 | 内容 |
 |------|------|
 | P1（MVP） | loader + `data-stardust-*`、`Stardust.init`、配置端点回退、页面/路由/错误/fetch/XHR、`traceparent`、开关与采样、令牌契约对齐与跨域预检 |
-| P2 | Web Vitals（已完成）、懒加载 loader、Source Map |
+| P2 | Web Vitals（已完成）、懒加载 loader（已完成）、Source Map（待办） |
 | P3 | Session Replay、OTLP/OpenTelemetry 桥接、跨域链路、React/Vue 封装 |
 
 > 原则：一行接入、默认自动、前端无 secret、W3C `traceparent` 唯一跨端契约。
