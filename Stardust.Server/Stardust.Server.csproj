@@ -66,6 +66,9 @@
     <EmbeddedResource Include="Resources\install-linux.tpl" LogicalName="install-linux.tpl" />
     <EmbeddedResource Include="Resources\install-windows.tpl" LogicalName="install-windows.tpl" />
     <EmbeddedResource Include="Resources\leaf.png" LogicalName="leaf.png" />
+    <!-- 浏览器 SDK 静态资源。构建时从 SDK 源文件内嵌，运行时不再依赖仓库目录 -->
+    <EmbeddedResource Include="..\SDK\JavaScript\src\loader.js" LogicalName="sdk.loader.js" />
+    <EmbeddedResource Include="..\SDK\JavaScript\src\browser.js" LogicalName="sdk.browser.js" />
   </ItemGroup>
 
 </Project>
