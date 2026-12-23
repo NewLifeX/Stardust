@@ -12,7 +12,9 @@
 - ✅ 心跳保活，携带应用性能信息（Node：RSS/堆/CPU/GC；浏览器：JS 堆/硬件线程数等）
 - ✅ APM 埋点：手动 Span、同名聚合、GZip 上报、动态采样
 - ✅ Node.js：`http`/`https`/`fetch` 出入站、`http.createServer`、Express/Koa 中间件、进程退出自动冲刷；自动埋点 `pg`/`mysql2`、`redis`/`ioredis`
-- ✅ 浏览器：UMD 单文件、页面加载/SPA 路由/JS 错误/资源错误/fetch/XHR 自动埋点、`sendBeacon` 离页上报
+- ✅ 浏览器：UMD 单文件、页面加载/SPA 路由/JS 错误/资源错误/fetch/XHR/Web Vitals 自动埋点、`sendBeacon` 离页上报
+- ✅ 两种上报链路：默认浏览器直报星尘（短期签名令牌，不经应用后端），或切换 `mode: 'relay'` 经应用后端 `Trace/ReportRelay` 转发
+- ✅ 页面级采样（`sampleRate`，未命中时异常仍上报）、`ignoreUrls`、`disabled` 降噪；npm 提供 ESM/CJS 入口与类型声明
 - ✅ 跨服务链路：Web 入口解析 W3C `traceparent`，出站 HTTP 自动注入
 
 ## 安装
@@ -39,7 +41,17 @@ npm install @newlifex/stardust
         defer></script>
 ```
 
-`loader.js` 会动态加载同目录 `browser.js`，读取后端配置并自动启动埋点；后端可注入 `<meta name="traceparent" content="...">` 把整个页面链路（`page.load`/路由/fetch/XHR/手动 Span）关联到服务端链路。静态页面可用 `data-stardust-token-value` 直接配置短期 `bw_` Token；推荐 `data-stardust-token` 指向星尘的 `/stardust/browser-token`（或同域反代路径），令牌由星尘签发，应用后端不参与。npm 用户可使用 `import { init } from '@newlifex/stardust/browser'` 一行初始化。
+`loader.js` 会动态加载同目录 `browser.js`，读取后端配置并自动启动埋点；后端可注入 `<meta name="traceparent" content="...">` 把整个页面链路（`page.load`/路由/fetch/XHR/手动 Span）关联到服务端链路。静态页面可用 `data-stardust-token-value` 直接配置短期 `bw_` Token；推荐 `data-stardust-token` 指向星尘的 `/stardust/browser-token`（或同域反代路径），令牌由星尘签发，应用后端不参与。npm 用户可使用 `bootstrap` 从配置端点引导（`init` 保持同步，接收 `tokenProvider` 等直接配置）：
+
+```js
+import { bootstrap } from '@newlifex/stardust/browser';
+
+await bootstrap({
+  appId: 'MyWebApp',
+  configUrl: '/stardust/browser-config',
+  tokenUrl: '/stardust/browser-token',
+});
+```
 
 需要手动控制时：
 
@@ -145,6 +157,7 @@ const tracer = new StardustTracer({
 | `new StardustTracer(options)` / `(server, appId, secret)` | 创建 Node 追踪器 |
 | `Stardust.createTracer(options)` | 创建浏览器追踪器 |
 | `Stardust.init(options)` | 创建并启动浏览器追踪器（loader/npm 一行接入） |
+| `Stardust.bootstrap(options)` | 拉取配置端点并按契约申请/使用短期令牌后启动，返回 Promise |
 | `Stardust.captureException(err, { tag })` | 手动上报异常 |
 | `Stardust.flush()` | 立即上报当前聚合数据 |
 | `start()` / `stop()` | 启动（登录 + 调度）/ 停止（冲刷 + 清理） |
@@ -153,7 +166,7 @@ const tracer = new StardustTracer({
 | `Span.setTag(tag)` / `setError(err)` / `finish()` | 设置标签、错误、结束 |
 | `installBrowserInterceptors(tracer)` | 手动安装浏览器自动埋点 |
 
-常用配置：`period`、`heartbeatPeriod`、`maxSamples`、`maxErrors`、`maxTagLength`、`enableMeter`、`excludes`、`debug`、`autoFlushOnExit`。
+常用配置：`server`、`appId`、`version`、`tokenProvider`、`mode`、`reportUrl`、`sampleRate`、`ignoreUrls`、`disabled`、`enableWebVitals`、`tracePropagationTargets`、`initialTraceparent`、`period`、`heartbeatPeriod`、`maxSamples`、`maxErrors`、`maxTagLength`、`enableMeter`、`excludes`、`debug`、`autoFlushOnExit`。完整说明以 [SDK/JavaScript/README.md](../../SDK/JavaScript/README.md) 为准。
 
 ## 心跳性能字段
 

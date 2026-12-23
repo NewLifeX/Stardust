@@ -1,9 +1,9 @@
 # APM-18 浏览器埋点方案
 
 > 所属子系统：**MONITOR 监控中心**（原 APM）
-> 版本：v1.1 | 日期：2026-11-23
+> 版本：v1.2 | 日期：2026-12-23
 > 对应需求：浏览器 RUM 一行接入、跨服务链路关联、支持"直报星尘"与"应用后端中转"两条链路（[Issue #17](https://github.com/NewLifeX/Stardust/issues/17)）
-> 相关文档：[APM-17 监控接入 API](MONITOR-17-监控接入API.md) | [SDK/JavaScript](../SDK/JavaScript/README.md)
+> 相关文档：[APM-17 监控接入 API](MONITOR-17-监控接入API.md) | [MONITOR-26 前端埋点发布与魔方全皮肤接入](MONITOR-26-前端埋点发布与魔方全皮肤接入.md) | [SDK/JavaScript](../SDK/JavaScript/README.md)
 
 ---
 
@@ -133,14 +133,16 @@
 也可以用 `data-stardust-token="/stardust/browser-token"` 指向 Token 端点；直接配置 Token 时可用 `data-stardust-expire="300"` 指定秒数。`configUrl`/`tokenUrl` 为相对路径时走同域反代；显式指定 `data-stardust-server` 时走跨域直连，两种拓扑见 §3.8。`loader.js` 自动加载同目录 `browser.js`，读取配置并启动追踪器。npm 用户使用：
 
 ```js
-import { init } from '@newlifex/stardust/browser';
+import { bootstrap } from '@newlifex/stardust/browser';
 
-init({
+await bootstrap({
   appId: 'MyWebApp',
   configUrl: '/stardust/browser-config',
   tokenUrl: '/stardust/browser-token',
 });
 ```
+
+`bootstrap` 会拉取配置端点、合并本地配置、按配置端点解析相对 `tokenUrl` 并注入短期令牌提供者，然后启动追踪器；`init` 仍是同步入口，不消费 `configUrl`/`tokenUrl`。直接传 `tokenProvider` 时可用 `init`。`loader.js` 在 `defer`/`async` 下 `document.currentScript` 为空时，会按 `data-stardust-app`/`data-stardust-config`（兼容旧 `data-app-id`/`data-config-url`）定位自身脚本标签，不再假定最后一个 `<script>`。
 
 ### 3.2 配置端点（可选）
 
@@ -165,7 +167,8 @@ init({
 - 建议在 `sessionStorage` 缓存 5 分钟。
 - 星尘服务端已实现该端点（`GET /stardust/browser-config`，`BrowserController`）：有 `appId` 时校验应用存在且启用，未知应用返回错误码；响应带 `Cache-Control: public, max-age=300`，不含任何密钥，`server` 取当前请求的协议与主机，便于同源代理场景直接回连。
 - `tokenUrl` 允许相对地址；SDK 按**配置端点地址**解析，因此直连跨域时指向星尘、同域反代时指向页面同源，两种拓扑无需改配置。
-- 当前 SDK 消费 `appId`/`server`/`mode`/`reportUrl`/`tokenUrl`/`version`/`environment`/`debug`/`sampleRate`/`ignoreUrls`/`disabled`。
+- 当前 SDK 消费 `appId`/`server`/`mode`/`reportUrl`/`tokenUrl`/`version`/`release`/`debug`/`sampleRate`/`ignoreUrls`/`disabled`/`enableWebVitals`；配置端点返回的空值不会覆盖页面上的显式配置。
+- 服务端配置端点目前返回固定默认值（`sampleRate=1.0`、空 `ignoreUrls`/`disabled` 等），尚未按应用落库差异化配置；需要差异化时先在 SDK 本地配置或应用宿主注入项中设置。
 
 ### 3.3 短期签名令牌（证书令牌）
 
@@ -268,11 +271,13 @@ Web Vitals 的 INP 取 `event` 条目最大处理耗时近似，LCP/CLS 依赖�
 
 ```js
 Stardust.init(options?)          // 创建并启动；loader 自动调用
+Stardust.bootstrap(options)       // 异步拉取配置/令牌后启动，npm ESM 推荐
 Stardust.captureException(err)    // 手动上报异常
-Stardust.startSpan(name)          // 手动 Span
 Stardust.flush()                  // 立即上报
 Stardust.version
-Stardust.tracer                   // 高级用法
+Stardust.tracer                   // 初始化后的追踪器实例
+tracer.newSpan(name[, parentId])  // 手动 Span，返回 Span
+tracer.withSpan(name, fn)         // 自动结束并维护当前 Span 上下文（同步/Promise）
 ```
 
 保留现有 `Stardust.createTracer(options)` + `tracer.start()` 兼容旧接入。
@@ -281,10 +286,10 @@ Stardust.tracer                   // 高级用法
 
 - 默认不采集 Cookie、Authorization、请求/响应体、表单值和 DOM 文本。
 - Web Vitals 只采集性能数值，不含 DOM 文本、用户输入或资源内容。
-- URL 默认去掉查询串与 fragment；提供 `ignoreUrls`/`beforeSend`。
+- URL 默认去掉查询串与 fragment；提供 `ignoreUrls`、`excludes` 与 `disabled` 做降噪。
 - 页面采样与链路采样分离；`sampleRate` 默认 1，小于 1 时按页面决定是否采集正常埋点，异常始终保留；未采样链路发送 `traceparent` 的 `00` 标志。
-- 默认不采集用户身份；`setUser` 需显式调用。
-- 支持 `optIn`/`optOut` 与 Do Not Track（按项目合规要求）。
+- 默认不采集用户身份。
+- 当前版本**尚未实现** `beforeSend`、`setUser`、`optIn`/`optOut` 与 Do Not Track；需要这些能力时按项目合规要求扩展，不要在接入文档中提前承诺。
 
 ### 3.8 三种部署拓扑
 
