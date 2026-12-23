@@ -63,7 +63,8 @@ public class BrowserEndpointsTests : StarTestBase
             Assert.Contains("\"tokenUrl\"", body);
             Assert.Contains("/stardust/browser-token", body);
             Assert.Contains(app.Name, body);
-            Assert.Contains("\"sampleRate\"", body);
+            // 未配置应用级采样策略时不下发 sampleRate，避免固定默认值覆盖页面显式配置（如魔方 StardustBrowserSampleRate）
+            Assert.DoesNotContain("\"sampleRate\"", body);
             Assert.Contains("\"mode\":\"direct\"", body);
             Assert.Contains("\"reportUrl\":\"/Trace/Report\"", body);
             Assert.Contains("\"tokenExpire\"", body);

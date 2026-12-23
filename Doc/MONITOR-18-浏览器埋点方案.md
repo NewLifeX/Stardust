@@ -155,7 +155,6 @@ await bootstrap({
   "release": "1.2.3",
   "environment": "production",
   "tokenUrl": "/stardust/browser-token",
-  "sampleRate": 1.0,
   "tracePropagationTargets": ["https://api.example.com"],
   "ignoreUrls": ["/health", "/metrics"],
   "disabled": []
@@ -164,11 +163,11 @@ await bootstrap({
 
 - 配置端点失败时回退到 `data-stardust-*` 与默认值，不阻塞页面加载。
 - `disabled` 是关闭开关列表（`page`/`route`/`error`/`resource`/`fetch`/`xhr`），不是必填的集成列表。
-- 建议在 `sessionStorage` 缓存 5 分钟。
+- 服务端响应带 `Cache-Control: public, max-age=300`；SDK 自身不把配置写入 `sessionStorage`/`localStorage`，依赖浏览器 HTTP 缓存最多复用约 5 分钟，页面刷新后按缓存策略重新请求。
 - 星尘服务端已实现该端点（`GET /stardust/browser-config`，`BrowserController`）：有 `appId` 时校验应用存在且启用，未知应用返回错误码；响应带 `Cache-Control: public, max-age=300`，不含任何密钥，`server` 取当前请求的协议与主机，便于同源代理场景直接回连。
 - `tokenUrl` 允许相对地址；SDK 按**配置端点地址**解析，因此直连跨域时指向星尘、同域反代时指向页面同源，两种拓扑无需改配置。
 - 当前 SDK 消费 `appId`/`server`/`mode`/`reportUrl`/`tokenUrl`/`version`/`release`/`debug`/`sampleRate`/`ignoreUrls`/`disabled`/`enableWebVitals`；配置端点返回的空值不会覆盖页面上的显式配置。
-- 服务端配置端点目前返回固定默认值（`sampleRate=1.0`、空 `ignoreUrls`/`disabled` 等），尚未按应用落库差异化配置；需要差异化时先在 SDK 本地配置或应用宿主注入项中设置。
+- 服务端配置端点当前没有应用级采样/忽略/关闭配置：不下发 `sampleRate`（避免固定 `1.0` 覆盖页面 `data-stardust-sample`，例如魔方 `StardustBrowserSampleRate`），`ignoreUrls`/`disabled`/`tracePropagationTargets` 返回空数组；需要差异化时在 SDK 本地配置或应用宿主注入项中设置。将来增加应用级配置后，非空远端值仍优先覆盖本地。
 
 ### 3.3 短期签名令牌（证书令牌）
 
@@ -381,7 +380,7 @@ Content-Type: application/json        # 或 application/x-gzip
 - 服务端 `GET /stardust/browser-config` 与 `POST /stardust/browser-token` 已实现（`BrowserController`）。`loader.js` 的令牌申请已与端点契约对齐（`POST` + JSON `{appId}`）。
 - 直报令牌升级为无状态 HMAC 签名令牌（应用 + 来源 + 过期）；上报优先走 `Authorization` 头；新增来源校验、上报限流与单次条数上限；旧随机令牌继续兼容。
 - 新增 `POST /Trace/ReportRelay` 与 `Stardust.Monitors.BrowserRelayClient`；浏览器 SDK 支持 `mode=relay` + `reportUrl`，loader 支持 `data-stardust-mode` / `data-stardust-report`。
-- 配置端点的 `sampleRate`/`ignoreUrls`/`disabled` 已被 SDK 消费：页面级采样保留异常，按 URL 与类别关闭自动埋点。
+- SDK 消费配置端点的 `sampleRate`/`ignoreUrls`/`disabled`（非空远端值覆盖本地）：当前服务端不下发应用级采样策略，页面/魔方设置的 `sampleRate` 生效；页面级采样保留异常，按 URL 与类别关闭自动埋点。
 - 新增 Web Vitals 采集：LCP/CLS/INP/FCP/TTFB 在离页时汇总为 `web.vital.*`，默认开启，可用 `enableWebVitals:false` 或 `disabled:['vitals']` 关闭。
 - 星尘服务端新增匿名 `GET/HEAD /stardust/sdk/loader.js` 与 `/stardust/sdk/browser.js`，从程序集内嵌资源自托管，不依赖外部 CDN；11 个端点用例通过。
 - 魔方宿主统一接入：NewLife.Cube 核心为官方 Vue 与 10 套独立皮肤注入 loader（直报/中转）、`traceparent` meta 并提供 `/stardust/collect` 中转端点；NewLife.Cube `6.17.2026.1223-beta0142` 已发布，10 套独立皮肤均已升级依赖并通过 NuGet 还原构建。详见 [MONITOR-26](MONITOR-26-前端埋点发布与魔方全皮肤接入.md)。

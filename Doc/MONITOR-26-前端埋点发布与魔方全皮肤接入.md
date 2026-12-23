@@ -83,3 +83,4 @@
 - npm registry 查询确认 `dist-tags`：`latest=1.1.0`、`beta=1.1.0-beta.20261223014027`；全新消费者目录执行 `npm install @newlifex/stardust@1.1.0` 后，`@newlifex/stardust/browser` 的 ESM `bootstrap`/`init` 与 CommonJS 导入均返回函数，版本为 `1.1.0`。
 - 本地 `npm publish` 仍因本机 npm 登录态失效返回 `E404`，不要用本机 token 直接发布；统一通过 GitHub Actions 的 `NPM_TOKEN` 兜底。OIDC Trusted Publisher 尚未完成验证，后续可在 npm 设置并移除 Secret 依赖。
 - 魔方宿主随 NewLife.Cube `master` 推送触发 `publish-beta`（run 51220820658），成功发布 `NewLife.Cube 6.17.2026.1223-beta0142`（nuget.org 与 GitHub Packages，含 Core/Swagger/Vue）；nuget.org 索引可见后，10 套独立皮肤的 csproj 已升级到该版本并逐仓通过 NuGet 还原构建，提交已推送到各皮肤仓库 `master`。
+- 后续核对修正：`BrowserController.GetConfig` 不再下发固定默认 `sampleRate=1.0`。此前该非空默认值会在 loader 合并配置时覆盖页面注入的 `data-stardust-sample`，导致魔方 `StardustBrowserSampleRate` 在直报模式下不生效；修正后服务端未配置应用级采样策略时省略该字段，本地采样率生效。Cube 侧无需改代码或重新发包。

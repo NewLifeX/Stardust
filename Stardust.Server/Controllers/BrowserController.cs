@@ -23,7 +23,7 @@ public class BrowserController(BrowserTokenService browserToken, StarServerSetti
 {
     /// <summary>获取浏览器埋点配置</summary>
     /// <param name="appId">应用名。为空时返回通用配置，不校验应用</param>
-    /// <returns>前端 SDK 所需配置，含服务地址、令牌地址与采样率</returns>
+    /// <returns>前端 SDK 所需配置，含服务地址与令牌地址</returns>
     [HttpGet("browser-config")]
     public Object GetConfig(String appId)
     {
@@ -48,7 +48,7 @@ public class BrowserController(BrowserTokenService browserToken, StarServerSetti
             release = "",
             environment = "",
             tokenUrl = "/stardust/browser-token",
-            sampleRate = 1.0,
+            // 不下发固定默认采样率：当前没有应用级采样配置，固定 sampleRate=1.0 会覆盖页面 data-stardust-sample（如魔方 StardustBrowserSampleRate）
             tracePropagationTargets = new String[0],
             ignoreUrls = new String[0],
             disabled = new String[0],
