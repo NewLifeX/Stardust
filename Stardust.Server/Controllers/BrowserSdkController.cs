@@ -6,29 +6,28 @@ namespace Stardust.Server.Controllers;
 /// <summary>浏览器 SDK 静态资源。由服务端直接托管 loader.js 与 browser.js，不依赖外部 CDN</summary>
 /// <remarks>
 /// 仅开放两个固定文件，内容来自程序集内嵌资源，不读取磁盘，也不接受文件名参数。
-/// 匿名访问，允许浏览器与 CDN 缓存 5 分钟；SDK 升级时随服务端程序集重新发布。
+/// 匿名访问，脚本位于根路径 /loader.js 与 /browser.js；两者统一缓存 4 小时，SDK 升级时随服务端程序集发布。
 /// </remarks>
 [AllowAnonymous]
 [ApiController]
-[Route("stardust/sdk")]
 public class BrowserSdkController : ControllerBase
 {
     private const String ContentType = "application/javascript; charset=utf-8";
-    private const String CacheControl = "public, max-age=300";
+    private const String CacheControl = "public, max-age=14400";
 
     private static readonly Lazy<Byte[]> _loader = new(() => ReadResource("sdk.loader.js"));
     private static readonly Lazy<Byte[]> _browser = new(() => ReadResource("sdk.browser.js"));
 
     /// <summary>获取浏览器 SDK 引导脚本 loader.js</summary>
     /// <returns>JavaScript 文件；HEAD 请求返回同样的响应头，无响应体</returns>
-    [HttpGet("loader.js")]
-    [HttpHead("loader.js")]
+    [HttpGet("/loader.js")]
+    [HttpHead("/loader.js")]
     public IActionResult GetLoader() => GetScript(_loader);
 
     /// <summary>获取浏览器 SDK 主脚本 browser.js</summary>
     /// <returns>JavaScript 文件；HEAD 请求返回同样的响应头，无响应体</returns>
-    [HttpGet("browser.js")]
-    [HttpHead("browser.js")]
+    [HttpGet("/browser.js")]
+    [HttpHead("/browser.js")]
     public IActionResult GetBrowser() => GetScript(_browser);
 
     /// <summary>返回脚本内容与缓存头。HEAD 只写响应头，避免输出响应体</summary>

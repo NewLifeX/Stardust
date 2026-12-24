@@ -11,7 +11,7 @@ namespace ServerTest.Controllers;
 [Collection(StarTestServerCollection.Name)]
 public class BrowserSdkEndpointsTests : StarTestBase
 {
-    private const String ExpectedCacheControl = "public, max-age=300";
+    private const String ExpectedCacheControl = "public, max-age=14400";
 
     public BrowserSdkEndpointsTests(StarTestServer fixture) : base(fixture) { }
 
@@ -21,7 +21,7 @@ public class BrowserSdkEndpointsTests : StarTestBase
         var expected = ReadSource("loader.js");
 
         var client = _server.CreateClient();
-        var resp = await client.GetAsync("/stardust/sdk/loader.js");
+        var resp = await client.GetAsync("/loader.js");
 
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
         AssertAssetHeaders(resp, expected);
@@ -37,7 +37,7 @@ public class BrowserSdkEndpointsTests : StarTestBase
         var expected = ReadSource("browser.js");
 
         var client = _server.CreateClient();
-        var resp = await client.GetAsync("/stardust/sdk/browser.js");
+        var resp = await client.GetAsync("/browser.js");
 
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
         AssertAssetHeaders(resp, expected);
@@ -53,7 +53,7 @@ public class BrowserSdkEndpointsTests : StarTestBase
         var expected = ReadSource("loader.js");
 
         var client = _server.CreateClient();
-        var resp = await client.SendAsync(new HttpRequestMessage(HttpMethod.Head, "/stardust/sdk/loader.js"));
+        var resp = await client.SendAsync(new HttpRequestMessage(HttpMethod.Head, "/loader.js"));
 
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
         AssertAssetHeaders(resp, expected);
@@ -66,7 +66,7 @@ public class BrowserSdkEndpointsTests : StarTestBase
         var expected = ReadSource("browser.js");
 
         var client = _server.CreateClient();
-        var resp = await client.SendAsync(new HttpRequestMessage(HttpMethod.Head, "/stardust/sdk/browser.js"));
+        var resp = await client.SendAsync(new HttpRequestMessage(HttpMethod.Head, "/browser.js"));
 
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
         AssertAssetHeaders(resp, expected);
@@ -74,11 +74,15 @@ public class BrowserSdkEndpointsTests : StarTestBase
     }
 
     [Theory(DisplayName = "SDK 路径白名单之外的文件一律 404")]
+    [InlineData("/stardust/sdk/loader.js")]
+    [InlineData("/stardust/sdk/browser.js")]
     [InlineData("/stardust/sdk/")]
     [InlineData("/stardust/sdk/other.js")]
     [InlineData("/stardust/sdk/browser.js.map")]
     [InlineData("/stardust/sdk/loader.js/extra")]
     [InlineData("/stardust/sdk/npm/package.json")]
+    [InlineData("/loader.js/extra")]
+    [InlineData("/npm/loader.js")]
     public async Task UnknownPath_ReturnsNotFound(String path)
     {
         var client = _server.CreateClient();
@@ -93,7 +97,7 @@ public class BrowserSdkEndpointsTests : StarTestBase
         var expected = ReadSource("loader.js");
 
         var client = _server.CreateClient();
-        var resp = await client.GetAsync("/stardust/sdk/loader.js?v=20261223");
+        var resp = await client.GetAsync("/loader.js?v=20261223");
 
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
         AssertAssetHeaders(resp, expected);
@@ -105,7 +109,7 @@ public class BrowserSdkEndpointsTests : StarTestBase
     public async Task Post_NotAllowed()
     {
         var client = _server.CreateClient();
-        var resp = await client.PostAsync("/stardust/sdk/loader.js", new StringContent(""));
+        var resp = await client.PostAsync("/loader.js", new StringContent(""));
 
         Assert.Equal(HttpStatusCode.MethodNotAllowed, resp.StatusCode);
     }
@@ -120,7 +124,7 @@ public class BrowserSdkEndpointsTests : StarTestBase
         var cache = resp.Headers.CacheControl;
         Assert.NotNull(cache);
         Assert.True(cache.Public);
-        Assert.Equal(TimeSpan.FromSeconds(300), cache.MaxAge);
+        Assert.Equal(TimeSpan.FromSeconds(14400), cache.MaxAge);
         Assert.Equal(ExpectedCacheControl, String.Join(",", resp.Headers.GetValues("Cache-Control")));
     }
 }
