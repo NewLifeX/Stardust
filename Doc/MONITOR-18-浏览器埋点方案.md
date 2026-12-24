@@ -1,7 +1,7 @@
 # APM-18 浏览器埋点方案
 
 > 所属子系统：**MONITOR 监控中心**（原 APM）
-> 版本：v1.2 | 日期：2026-12-23
+> 版本：v1.3 | 日期：2026-12-24
 > 对应需求：浏览器 RUM 一行接入、跨服务链路关联、支持"直报星尘"与"应用后端中转"两条链路（[Issue #17](https://github.com/NewLifeX/Stardust/issues/17)）
 > 相关文档：[APM-17 监控接入 API](MONITOR-17-监控接入API.md) | [MONITOR-26 前端埋点发布与魔方全皮肤接入](MONITOR-26-前端埋点发布与魔方全皮肤接入.md) | [SDK/JavaScript](../SDK/JavaScript/README.md)
 
@@ -26,10 +26,11 @@
 
 ```
 浏览器页面
-  │ ① POST /stardust/collect                       投递到你自己的后端（可用 Cookie 会话鉴权）
+  │ ① GET  /stardust/browser-config?appId=MyWeb    读取平台采集策略（不含密钥）
+  │ ② POST /stardust/collect                       投递到你自己的后端（可用 Cookie 会话鉴权）
   ▼
 应用后端（持有 AppId + Secret）
-  │ ② POST /Trace/ReportRelay?Token=<应用令牌>     原样转发，可带 clientIp
+  │ ③ POST /Trace/ReportRelay?Token=<应用令牌>     原样转发，可带 clientIp，并回传采集策略
   ▼
 星尘服务端（强制归属到应用令牌对应的应用）
 ```
@@ -37,7 +38,7 @@
 - **直报的数据发给谁**：星尘。埋点不经应用后端转发——后端故障时恰恰是最需要异常数据的时候。
 - **中转的数据发给谁**：先到应用后端，再由它转发。适合 CSP 限制、星尘域名被广告拦截、或企业要求出站流量统一走自家后端的场景。
 - **前端有什么凭据**：直报只有 10 分钟有效的 `bw_` 令牌，只能投递，不能读数据、不能调用其它接口；App Secret 永不出现在浏览器。中转模式前端不带星尘令牌，可用应用自身会话。
-- **应用后端要不要改代码**：直报不要；中转需要加一个转发端点（.NET 用 `BrowserRelayClient` 约 5 行）。
+- **应用后端要不要改代码**：直报不要；中转需要加一个转发端点（.NET 用 `BrowserRelayClient` 约 5 行，并建议把星尘响应原样回给浏览器以刷新策略）。
 
 安全边界一句话：前端埋点是**公开可写通道**，数据能当"信号"，不能当"审计证据"（详见 §3.3）。
 
@@ -48,16 +49,16 @@
 浏览器埋点不需要照搬 Sentry/Datadog 的完整 RUM 能力。星尘已经具备页面加载、SPA 路由、JS/资源错误、fetch/XHR 自动埋点、`sendBeacon` 离页冲刷和 W3C `traceparent` 注入，缺的是：
 
 1. **一行接入**：一个 `<script>` 标签自动初始化，不写 `createTracer().start()`。
-2. **服务端可控配置**：可选的 `/stardust/browser-config`，集中控制开关、采样与排除项。
+2. **服务端可控配置**：固定配置端点与令牌响应携带平台应用跟踪器里的采集策略；正常/异常按固定条数在采集端裁剪，不传 0~1 采样率。
 3. **公开写入凭据**：短期签名 Token，前端永远不出现 App Secret。
 4. **页面级链路**：后端渲染 HTML 时注入 `traceparent`，让 `page.load` 与后端请求处于同一条链路。
 5. **两条接入链路**：默认浏览器直报星尘；受 CSP、广告拦截或企业出网策略限制时，可切换为应用后端中转，二者共用同一套埋点与安全模型。
 
-推荐的最小方案：**一个 loader 脚本 + `data-stardust-*` 属性 + 可选配置端点 + 短期签名 Token + 中转模式 + W3C `traceparent`**，其余能力（Web Vitals、Session Replay、OTLP）后置。
+推荐的最小方案：**一个 loader 脚本 + 应用标识与星尘地址 + 固定配置/令牌端点 + 短期签名 Token + 中转模式 + W3C `traceparent`**，其余能力（Web Vitals、Session Replay、OTLP）后置。
 
 ### 1.1 直报与中转如何取舍
 
-两种链路都支持，默认直报。"浏览器 → 自己的后端 → 星尘"能隐藏星尘地址、复用登录态，也能绕开浏览器侧限制，代价是把监控绑到了业务后端的可用性上：
+两种链路都支持，默认直报。"浏览器 → 自己的后端 → 星尘"能复用登录态、统一出站，也能绕开浏览器对上报域的拦截，代价是把监控绑到了业务后端的可用性上。简化后的中转仍从星尘固定端点加载脚本与读取公开采集策略，不再由宿主提供脚本或路径配置；若必须隐藏星尘域名，应由网关或反向代理统一遮蔽。
 
 | 维度 | 直报星尘（默认） | 经应用后端转发（中转） |
 |------|-----------------|------------------------|
@@ -65,7 +66,7 @@
 | 密钥 | 前端无 secret，由星尘签发短期令牌 | 前端不带星尘令牌；后端持有应用 secret |
 | 排障 | 少一跳，链路断点清晰 | 多一跳，需同时看后端转发日志 |
 | 成本 | 无额外代码 | 每个业务后端加一个转发端点 |
-| 适用 | 绝大多数公网/内网站点 | CSP 限制、星尘域名被广告拦截、企业出网统一代理 |
+| 适用 | 绝大多数公网/内网站点 | 上报域被广告拦截、企业要求 WEB 埋点经应用后端统一转发 |
 | 同行 | Sentry/Datadog/New Relic/Elastic/Faro 默认直报 | Sentry `tunnel` 等作为可选透传，用于绕开拦截 |
 
 **同域反代不等于"经应用后端"**：nginx 把 `/stardust/*` 转发给星尘的独立 upstream，不含业务代码；应用后端进程挂了，反代照常工作。它解决的是 CSP `connect-src` 与广告拦截，不会把监控绑到业务可用性上。反代必须指向星尘独立 upstream，不能落在应用后端的路由上。
@@ -113,16 +114,16 @@
 静态站点或后端模板直接输出：
 
 ```html
-<script src="https://cdn.example.com/stardust/loader.js"
+<script src="https://star.example.com:6600/loader.js"
         data-stardust-app="MyWebApp"
-        data-stardust-config="/stardust/browser-config"
+        data-stardust-server="https://star.example.com:6600"
         defer></script>
 ```
 
-不需要配置端点时：
+只需要应用与星尘地址：loader 同目录加载 `browser.js`，配置与令牌端点固定推导为 `{server}/stardust/browser-config?appId={appId}`、`{server}/stardust/browser-token`。静态页面也可直接提供短期令牌：
 
 ```html
-<script src="https://cdn.example.com/stardust/loader.js"
+<script src="https://star.example.com:6600/loader.js"
         data-stardust-app="MyWebApp"
         data-stardust-server="https://star.example.com:6600"
         data-stardust-token-value="bw_xxxxxxxxxxxxxxxxxxxxxxxx"
@@ -130,23 +131,22 @@
         defer></script>
 ```
 
-也可以用 `data-stardust-token="/stardust/browser-token"` 指向 Token 端点；直接配置 Token 时可用 `data-stardust-expire="300"` 指定秒数。`configUrl`/`tokenUrl` 为相对路径时走同域反代；显式指定 `data-stardust-server` 时走跨域直连，两种拓扑见 §3.8。`loader.js` 自动加载同目录 `browser.js`，读取配置并启动追踪器。npm 用户使用：
+直接配置 Token 时可用 `data-stardust-expire="300"` 指定秒数，且优先于配置端点返回的令牌地址。SDK 仍保留 `configUrl`/`tokenUrl` 供非标准部署覆盖；标准接入与魔方宿主都不需要配置路径。`loader.js` 自动加载同目录 `browser.js`，读取配置并启动追踪器。npm 用户使用：
 
 ```js
 import { bootstrap } from '@newlifex/stardust/browser';
 
 await bootstrap({
   appId: 'MyWebApp',
-  configUrl: '/stardust/browser-config',
-  tokenUrl: '/stardust/browser-token',
+  server: 'https://star.example.com:6600',
 });
 ```
 
-`bootstrap` 会拉取配置端点、合并本地配置、按配置端点解析相对 `tokenUrl` 并注入短期令牌提供者，然后启动追踪器；`init` 仍是同步入口，不消费 `configUrl`/`tokenUrl`。直接传 `tokenProvider` 时可用 `init`。`loader.js` 在 `defer`/`async` 下 `document.currentScript` 为空时，会按 `data-stardust-app`/`data-stardust-config`（兼容旧 `data-app-id`/`data-config-url`）定位自身脚本标签，不再假定最后一个 `<script>`。
+`bootstrap` 会拉取配置端点、合并本地配置、按配置端点解析相对 `tokenUrl` 并注入短期令牌提供者，然后启动追踪器；只传 `appId` 与 `server` 时自动使用固定地址。`init` 仍是同步入口，不消费 `configUrl`/`tokenUrl`。直接传 `tokenProvider` 时可用 `init`。`loader.js` 在 `defer`/`async` 下 `document.currentScript` 为空时，会按 `data-stardust-app`/`data-stardust-config`（兼容旧 `data-app-id`/`data-config-url`）定位自身脚本标签，不再假定最后一个 `<script>`。
 
 ### 3.2 配置端点（可选）
 
-`GET /stardust/browser-config` 返回同源、可缓存、无 secret 的配置：
+`GET /stardust/browser-config?appId={appId}` 返回同源、可缓存、无 secret 的连接配置与采集策略：
 
 ```json
 {
@@ -155,8 +155,17 @@ await bootstrap({
   "release": "1.2.3",
   "environment": "production",
   "tokenUrl": "/stardust/browser-token",
+  "period": 60,
+  "maxSamples": 1,
+  "maxErrors": 10,
+  "timeout": 5000,
+  "maxTagLength": 1024,
+  "requestTagLength": 1024,
+  "maxBodySize": 1048576,
+  "enableMeter": false,
+  "excludes": ["/health", "web.vital.*"],
   "tracePropagationTargets": ["https://api.example.com"],
-  "ignoreUrls": ["/health", "/metrics"],
+  "ignoreUrls": [],
   "disabled": []
 }
 ```
@@ -166,8 +175,8 @@ await bootstrap({
 - 服务端响应带 `Cache-Control: public, max-age=300`；SDK 自身不把配置写入 `sessionStorage`/`localStorage`，依赖浏览器 HTTP 缓存最多复用约 5 分钟，页面刷新后按缓存策略重新请求。
 - 星尘服务端已实现该端点（`GET /stardust/browser-config`，`BrowserController`）：有 `appId` 时校验应用存在且启用，未知应用返回错误码；响应带 `Cache-Control: public, max-age=300`，不含任何密钥，`server` 取当前请求的协议与主机，便于同源代理场景直接回连。
 - `tokenUrl` 允许相对地址；SDK 按**配置端点地址**解析，因此直连跨域时指向星尘、同域反代时指向页面同源，两种拓扑无需改配置。
-- 当前 SDK 消费 `appId`/`server`/`mode`/`reportUrl`/`tokenUrl`/`version`/`release`/`debug`/`sampleRate`/`ignoreUrls`/`disabled`/`enableWebVitals`；配置端点返回的空值不会覆盖页面上的显式配置。
-- 服务端配置端点当前没有应用级采样/忽略/关闭配置：不下发 `sampleRate`（避免固定 `1.0` 覆盖页面 `data-stardust-sample`，例如魔方 `StardustBrowserSampleRate`），`ignoreUrls`/`disabled`/`tracePropagationTargets` 返回空数组；需要差异化时在 SDK 本地配置或应用宿主注入项中设置。将来增加应用级配置后，非空远端值仍优先覆盖本地。
+- 采集策略来自星尘平台的 `AppTracer`：`MaxSamples`（正常数，默认 1）、`MaxErrors`（异常数，默认 10）、`MaxTagLength`、`RequestTagLength`、`Excludes`（排除项）、`EnableMeter`、`Timeout`、`Period`；`maxBodySize` 来自服务端 `RelayMaxBodySize`（默认 1 MB）。所有值都在浏览器采集端生效，不是服务端收完再丢。
+- SDK 消费 `appId`/`server`/`mode`/`reportUrl`/`tokenUrl`/`version`/`release`/`debug`/`ignoreUrls`/`disabled`/`enableWebVitals` 以及上述策略字段；配置端点返回的空值不会覆盖页面上的显式配置。`Excludes` 命中的埋点不进入样本，也不占用固定条数。
 
 ### 3.3 短期签名令牌（证书令牌）
 
@@ -182,7 +191,18 @@ Content-Type: application/json
 ```
 
 ```json
-{ "appId": "MyWeb", "token": "bw_xxxxxxxxxxxxxxxxxxxxxxxx", "expire": 600, "server": "https://star.example.com:6600" }
+{
+  "appId": "MyWeb",
+  "token": "bw_xxxxxxxxxxxxxxxxxxxxxxxx",
+  "expire": 600,
+  "server": "https://star.example.com:6600",
+  "maxSamples": 1,
+  "maxErrors": 10,
+  "maxTagLength": 1024,
+  "requestTagLength": 1024,
+  "maxBodySize": 1048576,
+  "excludes": ["/health"]
+}
 ```
 
 令牌是**服务端签名的自包含凭据**（“证书令牌”），格式：
@@ -192,6 +212,7 @@ bw_{Base64Url(appId)}.{Base64Url(origin)}.{过期Unix秒}.{HMAC-SHA256 签名}
 ```
 
 - 只被 `Trace/Report` 接受，不能当作应用令牌调用配置、部署等接口。
+- 令牌响应同时携带该应用的采集策略，SDK 在首批采集前应用；令牌续期与上报响应都会刷新策略，平台调小条数时立即裁掉已暂存的超限样本。
 - 默认 10 分钟过期；前端缓存于 `sessionStorage`，关标签页即失效。
 - 绑定签发时的页面来源；上报来源不一致时令牌视为无效。
 - 校验不依赖共享缓存，多实例无需 Redis；`BrowserTokenSecret` 需各实例一致。
@@ -262,7 +283,8 @@ bw_{Base64Url(appId)}.{Base64Url(origin)}.{过期Unix秒}.{HMAC-SHA256 签名}
 
 - `disabled` 按类别关闭自动埋点：`page`/`route`/`error`/`resource`/`fetch`/`xhr`/`vitals`。
 - `ignoreUrls` 按 URL 子串或正则跳过 fetch/XHR 与资源错误，适合健康检查、指标等噪声地址。
-- `sampleRate` 按页面采样：未命中采样时只丢弃正常埋点，异常埋点始终上报。
+- 正常与异常样本都按平台下发的固定条数裁剪：每个上报周期内，每个埋点名称最多保留 `MaxSamples` 条正常样本与 `MaxErrors` 条异常样本（默认 1 / 10）。超出条数的调用只累计次数、错误数和耗时；这不是 0~1 比率，也不是全站只留固定条数。
+- `Excludes` 在采集端过滤整类埋点；`maxBodySize` 超限时优先裁样本明细、保留统计；两者都随配置与令牌响应下发。
 
 Web Vitals 的 INP 取 `event` 条目最大处理耗时近似，LCP/CLS 依赖浏览器支持；不支持的环境只上报 TTFB/FCP。评级阈值：LCP 2500/4000ms、CLS 0.1/0.25、INP 200/500ms、FCP 1800/3000ms、TTFB 800/1800ms。
 
@@ -286,7 +308,7 @@ tracer.withSpan(name, fn)         // 自动结束并维护当前 Span 上下文�
 - 默认不采集 Cookie、Authorization、请求/响应体、表单值和 DOM 文本。
 - Web Vitals 只采集性能数值，不含 DOM 文本、用户输入或资源内容。
 - URL 默认去掉查询串与 fragment；提供 `ignoreUrls`、`excludes` 与 `disabled` 做降噪。
-- 页面采样与链路采样分离；`sampleRate` 默认 1，小于 1 时按页面决定是否采集正常埋点，异常始终保留；未采样链路发送 `traceparent` 的 `00` 标志。
+- 不在采集端使用 0~1 采样率；正常/异常按每个上报周期、每个埋点名称的固定条数裁剪，调用次数、错误数、总耗时与最大/最小耗时完整保留，避免吞吐与错误率失真。
 - 默认不采集用户身份。
 - 当前版本**尚未实现** `beforeSend`、`setUser`、`optIn`/`optOut` 与 Do Not Track；需要这些能力时按项目合规要求扩展，不要在接入文档中提前承诺。
 
@@ -294,9 +316,9 @@ tracer.withSpan(name, fn)         // 自动结束并维护当前 Span 上下文�
 
 | 拓扑 | 页面配置 | 需要什么 | 适用 |
 |------|---------|---------|------|
-| **同域反代**（直报，生产推荐） | `data-stardust-config="/stardust/browser-config"` | 网关把 `/stardust/*` 与 `/Trace/Report` 指向星尘独立 upstream | 规避 CORS、CSP `connect-src` 与广告拦截 |
+| **同域反代**（直报，生产推荐） | `data-stardust-app` + `data-stardust-server`（填页面同源地址或显式配置 `configUrl`/`tokenUrl`） | 网关把 `/stardust/*` 与 `/Trace/Report` 指向星尘独立 upstream | 规避 CORS、CSP `connect-src` 与广告拦截 |
 | **直连跨域**（直报） | `data-stardust-server="https://star.example.com:6600"` | 星尘配置 `CorsOrigins` 白名单；页面 CSP `connect-src` 放行星尘域名 | 静态站点、无自有网关 |
-| **应用后端中转** | `data-stardust-mode="relay" data-stardust-report="/stardust/collect"` | 应用后端加一个转发端点（见 §3.9） | 星尘域名不可达、企业要求出站统一走自家后端 |
+| **应用后端中转** | `data-stardust-app` + `data-stardust-server` + `data-stardust-mode="relay"` | 应用后端加一个固定的 `/stardust/collect` 转发端点（见 §3.9）；浏览器仍需能加载星尘脚本与读取公开配置 | 上报域被拦截、企业要求浏览器埋点经应用后端统一转发 |
 
 前两种拓扑由星尘签发令牌并接收数据，应用后端不参与。反代只做透传，不解析、不缓存、不缓冲埋点报文。
 
@@ -320,15 +342,16 @@ location = /Trace/Report {
 页面只改两个属性：
 
 ```html
-<script src="/stardust/loader.js"
+<script src="https://star.example.com:6600/loader.js"
         data-stardust-app="MyWebApp"
+        data-stardust-server="https://star.example.com:6600"
         data-stardust-mode="relay"
-        data-stardust-report="/stardust/collect"
         defer></script>
 ```
 
 浏览器行为：
 
+- 从星尘固定配置端点读取采集策略；上报地址固定为同源 `/stardust/collect`，不再由宿主注入上报路径。
 - 不调用 `/App/Login`、不申请 `bw_` 令牌、不发送心跳。
 - 上报请求默认 `credentials: 'same-origin'`，可直接复用应用自身 Cookie 会话鉴权。
 - 报文结构与直报一致（`TraceModel`），`AppId` 会被服务端忽略并强制归属到应用令牌主体。
@@ -342,8 +365,8 @@ var relay = new BrowserRelayClient(); // 读取 StarSetting.Current 的 Server/A
 app.MapPost("/stardust/collect", async (HttpContext ctx) =>
 {
     var ip = ctx.Request.Headers["X-Forwarded-For"].ToString().Split(',')[0].Trim();
-    await relay.ForwardAsync(ctx.Request.Body, ip, ctx.RequestAborted);
-    return Results.Ok(new { code = 0 });
+    var response = await relay.ForwardAsync(ctx.Request.Body, ip, ctx.RequestAborted);
+    return Results.Ok(new { code = 0, data = response });
 });
 ```
 
@@ -371,18 +394,18 @@ Content-Type: application/json        # 或 application/x-gzip
 已完成：
 
 - npm 包名统一为 `@newlifex/stardust`（浏览器子路径 `@newlifex/stardust/browser`），2026-12-23 已发布 `1.1.0`（latest）与 `1.1.0-beta.20261223014027`（beta）；提供 ESM/CJS/类型入口及异步 `bootstrap`，`init` 保持同步。
-- 新增 `src/loader.js`：支持 `data-stardust-app/config/server/token/token-value/expire/trace-targets/release/env/sample/debug`，兼容旧的 `data-app-id` 等属性。
+- 新增 `src/loader.js`：支持 `data-stardust-app/server/token/token-value/expire/trace-targets/release/env/max-samples/max-errors/max-tag-length/request-tag-length/max-body-size/excludes/debug`，兼容旧的 `data-app-id` 等属性；只给 `appId` 与 `server` 时自动推导固定配置、令牌和中转地址，不再提供采样比率。
 - 修复 `loader.js` 在 `defer`/`async` 下 `document.currentScript` 为空时取错 script 标签的问题；配置端点返回的空值不再覆盖页面显式配置。
 - 新增 `Stardust.init()`、`Stardust.captureException()`、`Stardust.flush()`。
 - 支持 `initialTraceparent`：`page.load` 可复用后端注入的 TraceId/ParentId。
 - 页面级链路连续性：`page.load`、`page.view`、fetch/XHR、手动 Span 共用同一页面 TraceId；有初始 `traceparent` 时整体挂到后端链路。
 - 保留页面/路由/JS 错误/资源错误/fetch/XHR/离页冲刷。
-- 服务端 `GET /stardust/browser-config` 与 `POST /stardust/browser-token` 已实现（`BrowserController`）。`loader.js` 的令牌申请已与端点契约对齐（`POST` + JSON `{appId}`）。
+- 服务端 `GET /stardust/browser-config` 与 `POST /stardust/browser-token` 已实现（`BrowserController`），两者都返回该应用 `AppTracer` 的采集策略；`loader.js` 的令牌申请已与端点契约对齐（`POST` + JSON `{appId}`）。
 - 直报令牌升级为无状态 HMAC 签名令牌（应用 + 来源 + 过期）；上报优先走 `Authorization` 头；新增来源校验、上报限流与单次条数上限；旧随机令牌继续兼容。
 - 新增 `POST /Trace/ReportRelay` 与 `Stardust.Monitors.BrowserRelayClient`；浏览器 SDK 支持 `mode=relay` + `reportUrl`，loader 支持 `data-stardust-mode` / `data-stardust-report`。
-- SDK 消费配置端点的 `sampleRate`/`ignoreUrls`/`disabled`（非空远端值覆盖本地）：当前服务端不下发应用级采样策略，页面/魔方设置的 `sampleRate` 生效；页面级采样保留异常，按 URL 与类别关闭自动埋点。
+- 浏览器 SDK 移除 0~1 页面采样率：正常/异常样本按服务端下发的 `maxSamples`/`maxErrors` 固定条数裁剪（默认每周期每项 1 / 10 条），超出只累计统计；`maxBodySize` 超限时优先裁样本、保留统计，`excludes` 支持子串与通配符。直报在首批采集前等待令牌返回策略，中转从固定配置端点先取策略，上报响应再刷新。
 - 新增 Web Vitals 采集：LCP/CLS/INP/FCP/TTFB 在离页时汇总为 `web.vital.*`，默认开启，可用 `enableWebVitals:false` 或 `disabled:['vitals']` 关闭。
-- 星尘服务端新增匿名 `GET/HEAD /stardust/sdk/loader.js` 与 `/stardust/sdk/browser.js`，从程序集内嵌资源自托管，不依赖外部 CDN；11 个端点用例通过。
+- 星尘服务端新增匿名 `GET/HEAD /loader.js` 与 `/browser.js`，从程序集内嵌资源自托管，不依赖外部 CDN；两者统一缓存 4 小时，11 个端点用例通过。
 - 魔方宿主统一接入：NewLife.Cube 核心为官方 Vue 与 10 套独立皮肤注入 loader（直报/中转）、`traceparent` meta 并提供 `/stardust/collect` 中转端点；NewLife.Cube `6.17.2026.1223-beta0142` 已发布，10 套独立皮肤均已升级依赖并通过 NuGet 还原构建。详见 [MONITOR-26](MONITOR-26-前端埋点发布与魔方全皮肤接入.md)。
 - 测试：`BrowserEndpointsTests`（配置下发、来源校验、令牌签发与上报、Authorization/查询串两种上报、来源不一致拒绝、冒名拒绝、令牌不得用于其它接口）+ `BrowserTokenServiceTests`（无状态签名、过期、篡改、来源绑定、旧令牌兼容、签发与上报限流）+ `TraceRelayTests` 5 例（强制归属、客户端IP、浏览器令牌与匿名拒绝、GZip、条数上限）+ 跨域预检 `CorsTests`；`BrowserRelayClientTests` 3 例；`npm test`（浏览器 relay 模式与 loader 用例）。
 - 本轮新增测试：`BrowserSdkEndpointsTests` 11 例、`StardustBrowserTests` 17 例；SDK `npm test` 92 通过，`npm-pack-check` 27 个文件通过；按包名真实 ESM/CJS 导入与 npm 安装验证通过。
@@ -392,7 +415,7 @@ Content-Type: application/json        # 或 application/x-gzip
 - 跨域直连要求星尘配置 `CorsOrigins` 白名单、CORS 显式允许 `POST` 与 `Authorization` 头（已实现），且页面 CSP `connect-src` 放行星尘域名。
 - `bw_` 令牌可被访客复制，在有效期内伪造该应用埋点。这是公开可写凭据的固有边界，见 §3.3 残余风险。
 - 中转模式前端不带星尘令牌，安全性取决于应用自身的会话鉴权与防刷；应用后端应自行限流并校验报文大小。魔方宿主的内置中转端点已做来源、大小与单进程内存限流，但多实例不共享计数、信任可信代理头，详细边界见 NewLife.Cube 接入文档。
-- 星尘 `GET /stardust/browser-config` 当前仍返回固定默认值，尚未按应用落库差异化采样/忽略/关闭项；可在 SDK 本地配置或魔方宿主设置中覆盖。
+- 星尘平台用现有 `AppTracer` 的周期、正常数、异常数、排除项、标签长度等字段统一管理浏览器策略；`RelayMaxBodySize` 下发为 `maxBodySize`。魔方直接引用星尘平台的 `{server}/loader.js`，Loader 与 browser.js 均由星尘平台同版本托管，避免宿主内置副本与平台协议错配；若部署必须隐藏星尘域名，需要在网关或反向代理层遮蔽。
 
 待后续：
 
@@ -405,7 +428,7 @@ Content-Type: application/json        # 或 application/x-gzip
 
 | 阶段 | 内容 |
 |------|------|
-| P1（MVP） | loader + `data-stardust-*`、`Stardust.init`、配置端点回退、页面/路由/错误/fetch/XHR、`traceparent`、开关与采样、令牌契约对齐与跨域预检 |
+| P1（MVP） | loader + `data-stardust-*`、`Stardust.init`、配置端点回退、页面/路由/错误/fetch/XHR、`traceparent`、开关与固定条数裁剪、令牌契约对齐与跨域预检 |
 | P2 | Web Vitals（已完成）、懒加载 loader（已完成）、Source Map（待办） |
 | P3 | Session Replay、OTLP/OpenTelemetry 桥接、跨域链路、React/Vue 封装 |
 

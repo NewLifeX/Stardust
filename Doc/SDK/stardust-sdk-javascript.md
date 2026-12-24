@@ -14,7 +14,7 @@
 - ✅ Node.js：`http`/`https`/`fetch` 出入站、`http.createServer`、Express/Koa 中间件、进程退出自动冲刷；自动埋点 `pg`/`mysql2`、`redis`/`ioredis`
 - ✅ 浏览器：UMD 单文件、页面加载/SPA 路由/JS 错误/资源错误/fetch/XHR/Web Vitals 自动埋点、`sendBeacon` 离页上报
 - ✅ 两种上报链路：默认浏览器直报星尘（短期签名令牌，不经应用后端），或切换 `mode: 'relay'` 经应用后端 `Trace/ReportRelay` 转发
-- ✅ 页面级采样（`sampleRate`，未命中时异常仍上报）、`ignoreUrls`、`disabled` 降噪；npm 提供 ESM/CJS 入口与类型声明
+- ✅ 采集端按服务端下发的固定条数裁剪正常/异常样本（默认每周期每项 1 / 10 条），支持 `maxBodySize` 报文体上限与 `excludes` 忽略项；npm 提供 ESM/CJS 入口与类型声明
 - ✅ 跨服务链路：Web 入口解析 W3C `traceparent`，出站 HTTP 自动注入
 
 ## 安装
@@ -166,7 +166,7 @@ const tracer = new StardustTracer({
 | `Span.setTag(tag)` / `setError(err)` / `finish()` | 设置标签、错误、结束 |
 | `installBrowserInterceptors(tracer)` | 手动安装浏览器自动埋点 |
 
-常用配置：`server`、`appId`、`version`、`tokenProvider`、`mode`、`reportUrl`、`sampleRate`、`ignoreUrls`、`disabled`、`enableWebVitals`、`tracePropagationTargets`、`initialTraceparent`、`period`、`heartbeatPeriod`、`maxSamples`、`maxErrors`、`maxTagLength`、`enableMeter`、`excludes`、`debug`、`autoFlushOnExit`。完整说明以 [SDK/JavaScript/README.md](../../SDK/JavaScript/README.md) 为准。
+常用配置：`server`、`appId`、`version`、`tokenProvider`、`mode`、`reportUrl`、`ignoreUrls`、`disabled`、`enableWebVitals`、`tracePropagationTargets`、`initialTraceparent`、`period`、`heartbeatPeriod`、`maxSamples`、`maxErrors`、`maxTagLength`、`requestTagLength`、`maxBodySize`、`enableMeter`、`excludes`、`debug`、`autoFlushOnExit`。完整说明以 [SDK/JavaScript/README.md](../../SDK/JavaScript/README.md) 为准。
 
 ## 心跳性能字段
 
@@ -180,7 +180,7 @@ const tracer = new StardustTracer({
 - 登录响应 `Token` + `Expire`（秒）；到期前 5 分钟主动刷新。
 - 心跳响应可返回新 `Token`，SDK 自动替换。
 - 响应 `code=401` 时重新登录并重试一次。
-- 上报响应中的 `Period`、`MaxSamples`、`MaxErrors`、`Timeout`、`MaxTagLength`、`EnableMeter`、`Excludes` 动态生效。
+- 上报响应中的 `Period`、`MaxSamples`、`MaxErrors`、`Timeout`、`MaxTagLength`、`RequestTagLength`、`MaxBodySize`、`EnableMeter`、`Excludes` 动态生效；浏览器的配置与令牌响应也携带同名字段（兼容 camelCase），在首批采集前即应用。
 - `Version` 必须随登录/上报发送，服务端才会返回动态参数。
 
 ## 运行测试

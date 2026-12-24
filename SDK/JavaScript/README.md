@@ -32,16 +32,16 @@ ESM 包入口（`src/*.mjs`）包装 CommonJS 实现，Node ESM 与 Vite/webpack
 
 ## 浏览器一键接入
 
-最简方式：只引一个 `loader.js`，配置全部放在 `data-*` 属性上（推荐公网应用使用配置端点，避免前端出现 secret）：
+最简方式：只引一个 `loader.js`，填写应用与星尘地址即可。脚本、配置和令牌端点都按固定规则推导：
 
 ```html
-<script src="https://cdn.example.com/stardust/loader.js"
+<script src="https://star.example.com:6600/loader.js"
         data-stardust-app="MyWebApp"
-        data-stardust-config="/stardust/browser-config"
+        data-stardust-server="https://star.example.com:6600"
         defer></script>
 ```
 
-`loader.js` 会动态加载同目录的 `browser.js`，从 `/stardust/browser-config` 读取 `server`、`tokenUrl`、`release`（作为 `version`）、`sampleRate`、`ignoreUrls`、`disabled`、`mode`、`reportUrl`、`tracePropagationTargets` 等配置，再向 `tokenUrl`（星尘的 `/stardust/browser-token`）POST `{ appId }` 申请 10 分钟短期令牌，然后自动启动页面/路由/fetch/XHR/JS 错误埋点。配置端点返回的非空字段覆盖 `data-stardust-*` 同名项，`null`、空串、空数组不覆盖本地配置。埋点直接上报星尘，**不经过应用后端**。后端可在 HTML 中注入 `<meta name="traceparent" content="...">`（或 `stardust-traceparent`），把 `page.load` 关联到服务端链路。
+`loader.js` 动态加载同目录的 `browser.js`，从 `{server}/stardust/browser-config?appId={appId}` 读取平台下发的采集策略，再向 `{server}/stardust/browser-token` POST `{ appId }` 申请 10 分钟短期令牌，然后启动页面/路由/fetch/XHR/JS 错误埋点。配置端点与令牌端点仍允许在非魔方场景显式覆盖，但标准接入无需填写路径。埋点直接上报星尘，**不经过应用后端**。后端可在 HTML 中注入 `<meta name="traceparent" content="...">`（或 `stardust-traceparent`），把 `page.load` 关联到服务端链路。
 
 静态站点也可以不用配置端点：
 
@@ -54,24 +54,25 @@ ESM 包入口（`src/*.mjs`）包装 CommonJS 实现，Node ESM 与 Vite/webpack
         defer></script>
 ```
 
-`data-stardust-token` 指向星尘的 Token 端点（如 `/stardust/browser-token`，同域反代或直连均可），令牌由星尘签发，应用后端不参与。`data-stardust-token-value` 适合静态页面，配合 `data-stardust-expire="300"` 指定有效期；Token 应短有效期且仅具备上报权限。跨域链路传播需显式配置 `data-stardust-trace-targets="https://api.example.com,..."`，默认仅同源注入 `traceparent`。
+`data-stardust-token-value` 适合静态页面，配合 `data-stardust-expire="300"` 指定有效期；页面显式提供短期令牌时优先使用它，不会再去申请新令牌。Token 应短有效期且仅具备上报权限。跨域链路传播需显式配置 `data-stardust-trace-targets="https://api.example.com,..."`，默认仅同源注入 `traceparent`。
 
-采样与降噪可用 `data-stardust-sample`（0~1，默认 1）、`data-stardust-ignore`（逗号分隔 URL 子串；JS API 的 `ignoreUrls` 另支持正则）与 `data-stardust-disabled`（`page`/`route`/`error`/`resource`/`fetch`/`xhr`/`vitals`）：
+浏览器埋点不使用 0~1 采样率。正常与异常都按**固定条数**在采集端裁剪：默认每个上报周期内，每个埋点名称最多保留 1 条正常样本、10 条异常样本；超出的调用只累计次数、错误数、总耗时与最大/最小耗时，不再携带样本明细。星尘平台的应用跟踪器可调整 `MaxSamples`、`MaxErrors`、`MaxTagLength`、`RequestTagLength`、`Excludes`，并随配置与令牌响应下发，浏览器从首批埋点开始遵守：
 
 ```html
+<!-- 平台策略由服务端下发；以下属性仅用于静态站点或本地调试时覆盖 -->
 <script src="https://cdn.example.com/stardust/loader.js"
         data-stardust-app="MyWebApp"
         data-stardust-server="https://star.example.com:6600"
-        data-stardust-token="/stardust/browser-token"
-        data-stardust-sample="0.2"
-        data-stardust-ignore="/health,/metrics"
+        data-stardust-max-samples="2"
+        data-stardust-max-errors="5"
+        data-stardust-excludes="/health*,web.vital.*"
         data-stardust-disabled="resource"
         defer></script>
 ```
 
-- 未命中采样时只丢弃正常埋点，异常埋点始终上报。
-- `ignoreUrls` 命中的地址不生成 fetch/XHR/资源错误埋点。
-- 配置端点返回的非空 `sampleRate`/`ignoreUrls`/`disabled` 会覆盖 `data-stardust-*` 的本地值；端点返回空值时不覆盖本地值，因此同时使用配置端点时以上采样属性以端点返回为准。
+- 每条上报正文还受平台下发的 `maxBodySize`（UTF-8 字节）约束；超过时优先裁掉样本明细，保留次数、错误数与耗时统计。
+- `excludes` 支持子串匹配与 `*`/`?` 通配，命中的埋点不进入样本，也不占用条数。
+- `ignoreUrls` 与 `disabled` 仅保留为 SDK 本地降噪能力；魔方宿主不再暴露这些配置，统一使用平台策略。
 
 Web Vitals 默认开启，离页时汇总 LCP/CLS/INP/FCP/TTFB 为 `web.vital.*`（标签含 `value` 与 `rating`）。需要关闭时用 `data-stardust-vitals="false"`，或在 JS 配置传 `disabled: ['vitals']` / `enableWebVitals: false`。
 
@@ -80,14 +81,15 @@ Web Vitals 默认开启，离页时汇总 LCP/CLS/INP/FCP/TTFB 为 `web.vital.*`
 当页面受 CSP 限制、星尘域名被广告拦截，或企业要求所有出站流量经过自家后端时，可以改为上报到应用后端，由其转发给星尘：
 
 ```html
-<script src="/stardust/loader.js"
+<script src="https://star.example.com:6600/loader.js"
         data-stardust-app="MyWebApp"
+        data-stardust-server="https://star.example.com:6600"
         data-stardust-mode="relay"
-        data-stardust-report="/stardust/collect"
         defer></script>
 ```
 
-- 中转模式**不申请星尘令牌、不发送心跳**，由应用后端用自己的 AppId+Secret 登录并转发。
+- 中转上报地址固定为同源 `/stardust/collect`；浏览器仍从星尘配置端点读取采集策略，便于在采集端先按固定条数和忽略项裁剪。
+- 中转模式**不申请星尘令牌、不发送心跳**，由应用后端用自己的 AppId+Secret 登录并转发；后端可把星尘返回的策略继续回传给浏览器。
 - 浏览器请求默认带 `credentials: 'same-origin'`，应用后端可直接复用自身 Cookie 会话做鉴权。
 - 应用后端把浏览器原始报文转发到星尘 `POST /Trace/ReportRelay`；服务端强制把数据归属到令牌对应的应用，报文里的 `AppId` 会被忽略。
 - 直报仍是推荐方式：应用后端故障时，前端异常恰恰最需要被回收。
@@ -110,7 +112,7 @@ captureException(new Error('checkout failed'), { tag: 'order=123' });
 await flush();
 ```
 
-`bootstrap(options)` 是异步的：先拉取配置端点，再把相对 `tokenUrl` 按配置端点地址解析（无配置端点时按 `server` 解析），注入 POST `{ appId }` 的令牌提供者，并把 `sampleRate`/`ignoreUrls`/`disabled`/`enableWebVitals` 等参数透传给追踪器。`init(options)` 保持同步语义，不拉取配置端点、不解析 `tokenUrl`；需要配置端点或令牌端点时请用 `bootstrap`。CommonJS 用 `const { bootstrap } = require('@newlifex/stardust/browser')`。
+`bootstrap(options)` 是异步的：先拉取配置端点，再把相对 `tokenUrl` 按配置端点地址解析（无配置端点时按 `server` 解析），注入 POST `{ appId }` 的令牌提供者，并把 `period`/`maxSamples`/`maxErrors`/`maxTagLength`/`requestTagLength`/`maxBodySize`/`excludes` 等服务端策略透传给追踪器。只传 `appId` 与 `server` 时会自动使用固定配置和令牌地址。`init(options)` 保持同步语义，不拉取配置端点、不解析 `tokenUrl`；需要配置端点或令牌端点时请用 `bootstrap`。CommonJS 用 `const { bootstrap } = require('@newlifex/stardust/browser')`。
 
 公开 API（`@newlifex/stardust/browser` 具名导出；`<script>` 引入 UMD 后同时挂在 `window.Stardust` 上）：
 
@@ -123,7 +125,7 @@ await flush();
 | `createTracer(options)` / `tracer.start()` | 只创建 / 手动启动，适合自定义 `tokenProvider` 等高级接入 |
 | `version` | SDK 版本号 |
 
-`bootstrap` 的引导专用选项：`configUrl`、`tokenUrl`、`token`/`expire`（直接配置短期令牌）、`release`（`version` 别名）；其余选项同下方配置表（如 `sampleRate`、`ignoreUrls`、`disabled`、`enableWebVitals`、`mode`、`reportUrl`）。
+`bootstrap` 的引导专用选项：`configUrl`、`tokenUrl`、`token`/`expire`（直接配置短期令牌）、`release`（`version` 别名）；其余选项同下方配置表（如 `ignoreUrls`、`disabled`、`enableWebVitals`、`mode`、`reportUrl`）。
 
 需要手动控制时，仍可直接引入 `browser.js`：
 
@@ -429,18 +431,18 @@ installAutoInstrumentation(tracer);
 | `tokenProvider` | — | ✓ | ✓ | 自定义令牌提供者 |
 | `period` | `60` | ✓ | ✓ | 上报周期（秒），服务端可动态调整 |
 | `heartbeatPeriod` | `30` | ✓ | ✓ | 心跳周期（秒），浏览器隐藏时暂停 |
-| `maxSamples` | `1` | ✓ | ✓ | 每个埋点名称最大正常样本数 |
-| `maxErrors` | `10` | ✓ | ✓ | 每个埋点名称最大错误样本数 |
+| `maxSamples` | `1` | ✓ | ✓ | 每个上报周期、每个埋点名称最大正常样本条数 |
+| `maxErrors` | `10` | ✓ | ✓ | 每个上报周期、每个埋点名称最大异常样本条数 |
 | `maxTagLength` | `1024` | ✓ | ✓ | 标签最大长度 |
 | `requestTagLength` | `1024` | ✓ | ✓ | 请求标签最大长度 |
+| `maxBodySize` | `0`（不限制） | — | ✓ | 单次上报正文的 UTF-8 字节上限；平台下发，超限只裁样本明细、保留统计 |
 | `timeout` | `5000` | ✓ | ✓ | 服务端判定的超时阈值（毫秒） |
 | `httpTimeout` | `10000` | ✓ | — | Node HTTP 请求超时（毫秒） |
 | `enableMeter` | `true` | ✓ | ✓ | 上报时附带 `Info` 性能信息 |
 | `autoInstrument` | `true` | ✓ | ✓ | 自动埋点：Node 为 HTTP/数据库/Redis，浏览器为 fetch/XHR/页面/路由/错误 |
 | `mode` | `'direct'` | — | ✓ | 接入模式：`direct` 浏览器直报星尘；`relay` 上报到 `reportUrl`，不申请星尘令牌、不发送心跳 |
-| `reportUrl` | 直报 `${server}/Trace/Report`；中转 `/Trace/Report` | — | ✓ | 上报地址；中转模式通常设为 `/stardust/collect` |
+| `reportUrl` | 直报 `${server}/Trace/Report`；中转 `/stardust/collect` | — | ✓ | 上报地址；标准接入无需配置 |
 | `credentials` | `'same-origin'` | — | ✓ | 上报请求的 fetch `credentials` 策略 |
-| `sampleRate` | `1` | — | ✓ | 页面采样率 0~1；未命中只丢弃正常埋点，异常仍上报 |
 | `ignoreUrls` | `[]` | — | ✓ | 忽略的 URL 规则（子串或正则），命中不采集 fetch/XHR/资源错误 |
 | `disabled` | `[]` | — | ✓ | 关闭的自动埋点类别：`page`/`route`/`error`/`resource`/`fetch`/`xhr`/`vitals` |
 | `enableWebVitals` | `true` | — | ✓ | 是否采集 Web Vitals（LCP/CLS/INP/FCP/TTFB） |
@@ -448,7 +450,7 @@ installAutoInstrumentation(tracer);
 | `initialTraceparent` | — | — | ✓ | 后端注入的 traceparent，把页面 Span 关联到服务端链路 |
 | `autoFlushOnExit` | `true` | ✓ | — | 进程退出时自动刷新 |
 | `debug` | `false` | ✓ | ✓ | 输出调试日志（默认静默） |
-| `excludes` | `[]` | ✓ | ✓ | 排除的埋点名称（子串匹配） |
+| `excludes` | `[]` | ✓ | ✓ | 排除的埋点名称（子串匹配，支持 `*` 与 `?` 通配） |
 
 ---
 
@@ -517,8 +519,11 @@ const result = await tracer.withSpan('operation-name', async (span) => {
 | `RequestTagLength` | 请求标签最大长度 |
 | `EnableMeter` | 是否在 Report 中携带 `Info` |
 | `Excludes` | 排除的埋点名称数组 |
+| `MaxBodySize` | 单次上报正文的 UTF-8 字节上限；超限时只裁样本明细并保留统计 |
 
 - 只有登录/上报请求携带 `Version` 时，服务端才会返回 `Excludes` / `EnableMeter`；SDK 始终携带 `Version`。
+- 浏览器读取 `browser-config` 与 `browser-token` 响应中的同名字段（兼容 camelCase 与 PascalCase），并在直报首批采集前、令牌刷新及每次上报响应后应用；平台调小条数时会立即裁掉已暂存的超限样本。
+- 固定条数是“每周期、每埋点名称”的上限，不是全站只留 1 条；次数、错误数与耗时统计始终完整累计，因此错误率和吞吐不受样本裁剪影响。
 - 令牌在 5 分钟内过期会主动重新登录；业务码或 HTTP 状态为 401 时重新登录并重试一次。
 
 ### 上报协议
