@@ -59,7 +59,7 @@
 
 ### 3.3 配置与安全边界
 
-- 浏览器埋点默认关闭；魔方设置只保留开关、模式下拉、AppId、Server 四项，AppId 与 Server 可由现有 `StarSetting` 的 `AppKey`/`Server` 提供。Loader/配置/令牌/中转路径全部固定，采样条数、忽略项、标签与报文体上限从星尘平台按 AppId 获取，不在魔方重复配置。
+- 浏览器埋点默认开启，但只有开关打开、有效 StarServer 地址与 AppId/AppKey 可用时才注入；未配置星尘地址时静默跳过。魔方设置只保留开关、模式下拉、AppId、Server 四项，AppId 与 Server 可由现有 `StarSetting` 的 `AppKey`/`Server` 提供。Loader/配置/令牌/中转路径全部固定，采样条数、忽略项、标签与报文体上限从星尘平台按 AppId 获取，不在魔方重复配置。
 - 直报跨域需要星尘服务端 `CorsOrigins` 允许魔方页面来源，并放行携带 `Authorization` 头的预检；生产必须启用 HTTPS。
 - 中转端点固定在 `/stardust/collect`，只接受 POST/JSON、限制报文不超过 1 MB、校验来源并按客户端 IP 每分钟最多 120 次的基础限流；前端埋点是公开可写通道，数据可作为信号，不能当审计证据。
 - 采集内容遵守最小化：默认不含 Cookie、Authorization、请求/响应体、表单值和 DOM 文本；URL 去掉查询串与 fragment。
