@@ -34,7 +34,7 @@ export declare function init(server: string, appId: string, secret?: string): St
 
 /**
  * 异步引导：拉取配置端点、按配置端点解析相对令牌地址、注入令牌提供者，
- * 把 sampleRate/ignoreUrls/disabled/Web Vitals 等透传给追踪器并启动。
+ * 把平台下发的固定条数、忽略项与报文体上限等策略透传给追踪器并启动。
  */
 export declare function bootstrap(options: BrowserBootstrapOptions): Promise<StardustBrowserTracer>;
 

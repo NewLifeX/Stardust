@@ -112,18 +112,6 @@
     }
 
     /**
-     * 归一化页面采样率。非法值按 1 处理，保证默认全量。
-     * @param {*} value 原始配置
-     * @returns {Number} 0~1
-     */
-    function normalizeSampleRate(value) {
-        var num = Number(value);
-        if (!isFinite(num) || num >= 1) return 1;
-        if (num <= 0) return 0;
-        return num;
-    }
-
-    /**
      * 判断 URL 是否命中忽略规则。
      * @param {String} url 目标地址
      * @param {*} item 字符串子串或正则
@@ -136,6 +124,44 @@
         if (!value) return false;
 
         return String(url).indexOf(value) !== -1;
+    }
+
+    /**
+     * 判断埋点名称是否命中排除项。无通配符时按子串匹配，支持 * 与 ? 通配。
+     * @param {String} name 埋点名称
+     * @param {*} item 字符串或正则
+     * @returns {Boolean} 是否命中
+     */
+    function matchesExcludeName(name, item) {
+        if (item && typeof item === 'object' && typeof item.test === 'function') return item.test(name);
+
+        var pattern = String(item || '');
+        if (!pattern) return false;
+
+        var text = String(name || '');
+        if (pattern.indexOf('*') === -1 && pattern.indexOf('?') === -1)
+            return text.toLowerCase().indexOf(pattern.toLowerCase()) !== -1;
+
+        var escaped = pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.');
+        try {
+            return new RegExp(escaped, 'i').test(text);
+        } catch (err) {
+            return false;
+        }
+    }
+
+    /**
+     * 读取服务端策略字段，兼容 camelCase 与 PascalCase。
+     * @param {Object} source 响应对象
+     * @param {String} camel camelCase 字段名
+     * @param {String} pascal PascalCase 字段名
+     * @returns {*} 字段值或 undefined
+     */
+    function policyValue(source, camel, pascal) {
+        if (!source || typeof source !== 'object') return undefined;
+        if (hasOwn(source, camel)) return source[camel];
+        if (pascal && hasOwn(source, pascal)) return source[pascal];
+        return undefined;
     }
 
     function formatError(err) {
@@ -468,6 +494,23 @@
         return text;
     }
 
+    /**
+     * 计算 UTF-8 字节数。
+     * @param {String} text 文本
+     * @returns {Number} 字节数
+     */
+    function utf8Length(text) {
+        var value = String(text || '');
+        if (typeof TextEncoder !== 'undefined') {
+            try {
+                return new TextEncoder().encode(value).length;
+            } catch (err) {
+                // 回退按字符数估算
+            }
+        }
+        return value.length;
+    }
+
     function expireToTimestamp(value, fallbackSeconds) {
         var num = Number(value);
         if (!isFinite(num) || num <= 0) return Date.now() + fallbackSeconds * 1000;
@@ -586,14 +629,13 @@
             this.maxErrors = positiveNumber(opts.maxErrors, 10);
             this.maxTagLength = positiveNumber(opts.maxTagLength, 1024);
             this.requestTagLength = positiveNumber(opts.requestTagLength, 1024);
+            this.maxBodySize = positiveNumber(opts.maxBodySize, 0);
             this.timeout = positiveNumber(opts.timeout, 5000);
             this.enableMeter = opts.enableMeter !== false;
             this.autoInstrument = opts.autoInstrument !== false;
             this.tracePropagationTargets = opts.tracePropagationTargets === undefined ? null : opts.tracePropagationTargets;
             this.debug = opts.debug === true;
             this.excludes = normalizeExcludes(opts.excludes);
-            this.sampleRate = normalizeSampleRate(opts.sampleRate);
-            this.sampled = Math.random() < this.sampleRate;
             this.ignoreUrls = normalizeUrlTargets(opts.ignoreUrls);
             this.disabled = normalizeExcludes(opts.disabled).map(function (item) {
                 return item.toLowerCase();
@@ -647,7 +689,7 @@
          * @private
          */
         _resolveReportUrl() {
-            var url = this.reportUrl || '/Trace/Report';
+            var url = this.reportUrl || (this.relay ? '/stardust/collect' : '/Trace/Report');
             if (this.relay || !this.server || isAbsoluteUrl(url)) return url;
 
             return this.server + (url.charAt(0) === '/' ? '' : '/') + url;
@@ -661,11 +703,12 @@
             if (this._running) return this;
             this._running = true;
 
+            // 直报模式先取得令牌及服务端采集策略，再安装埋点，保证首批数据即按平台条数裁剪
+            if (!this.relay) await this._ensureToken(false);
+
             this._installDomListeners();
             if (this.autoInstrument) installBrowserInterceptors(this);
 
-            // 中转模式由应用后端自行鉴权并转发，浏览器不登录、不申请星尘令牌
-            if (!this.relay) await this._ensureToken(false);
             this._scheduleTimers();
             this._log('started for ' + this.appId + ' (' + this.mode + ')');
 
@@ -851,9 +894,6 @@
             var name = String(span.name || '');
             if (this._isIgnoredName(name)) return;
 
-            // 页面级采样：未命中采样时只保留异常，正常埋点全部丢弃，异常永远上报
-            if (!this.sampled && !span.error) return;
-
             var limit = this.maxTagLength;
             if (span.tag && span.tag.length > limit) span.tag = span.tag.substring(0, limit);
 
@@ -939,10 +979,9 @@
             if (!name) return false;
             if (isIgnoredUrl(name, this)) return true;
 
-            var lower = name.toLowerCase();
             for (var i = 0; i < this.excludes.length; i++) {
                 var item = this.excludes[i];
-                if (item && lower.indexOf(item.toLowerCase()) !== -1) return true;
+                if (matchesExcludeName(name, item)) return true;
             }
             return false;
         }
@@ -1124,6 +1163,8 @@
                     } else if (result && typeof result === 'object') {
                         token = result.token || result.Token || '';
                         expire = result.expire || result.Expire || 0;
+                        // 令牌响应同时携带平台采集策略，必须在首批埋点采集前应用
+                        this._applyResponse(result);
                     }
                     if (token) {
                         this._token = String(token);
@@ -1172,6 +1213,7 @@
                 this._tokenExpire = expireToTimestamp(expire, 7200);
                 this._saveCachedToken();
             }
+            this._applyResponse(data);
         }
 
         /**
@@ -1370,7 +1412,41 @@
                 Builders: builders,
             };
             if (this.enableMeter) payload.Info = this._buildInfo();
+            this._trimReportPayload(payload);
             return payload;
+        }
+
+        /**
+         * 按平台下发的报文体上限裁剪样本。保留次数、错误数与耗时统计，只减少携带的样本明细。
+         * @param {Object} payload 上报负载
+         * @private
+         */
+        _trimReportPayload(payload) {
+            if (!(this.maxBodySize > 0) || !payload) return;
+
+            var builders = payload.Builders || [];
+            while (utf8Length(JSON.stringify(payload)) > this.maxBodySize) {
+                var removed = false;
+                // 先裁正常样本，再裁异常样本，尽量保留排障信息
+                for (var i = 0; i < builders.length; i++) {
+                    var builder = builders[i];
+                    if (builder.Samples && builder.Samples.length > 0) {
+                        builder.Samples.pop();
+                        removed = true;
+                        break;
+                    }
+                }
+                if (removed) continue;
+                for (var j = 0; j < builders.length; j++) {
+                    var errorBuilder = builders[j];
+                    if (errorBuilder.ErrorSamples && errorBuilder.ErrorSamples.length > 0) {
+                        errorBuilder.ErrorSamples.pop();
+                        removed = true;
+                        break;
+                    }
+                }
+                if (!removed) break;
+            }
         }
 
         /**
@@ -1430,27 +1506,42 @@
 
             var oldPeriod = this.period;
 
-            if (Number(result.Period) > 0) this.period = Number(result.Period);
-            if (Number(result.MaxSamples) > 0) this.maxSamples = Number(result.MaxSamples);
-            if (Number(result.MaxErrors) > 0) this.maxErrors = Number(result.MaxErrors);
-            if (Number(result.Timeout) > 0) this.timeout = Number(result.Timeout);
-            if (Number(result.MaxTagLength) > 0) this.maxTagLength = Number(result.MaxTagLength);
-            if (Number(result.RequestTagLength) > 0) this.requestTagLength = Number(result.RequestTagLength);
-            if (hasOwn(result, 'EnableMeter') && result.EnableMeter !== null) this.enableMeter = result.EnableMeter !== false;
+            var period = Number(policyValue(result, 'period', 'Period'));
+            var maxSamples = Number(policyValue(result, 'maxSamples', 'MaxSamples'));
+            var maxErrors = Number(policyValue(result, 'maxErrors', 'MaxErrors'));
+            var timeout = Number(policyValue(result, 'timeout', 'Timeout'));
+            var maxTagLength = Number(policyValue(result, 'maxTagLength', 'MaxTagLength'));
+            var requestTagLength = Number(policyValue(result, 'requestTagLength', 'RequestTagLength'));
+            var maxBodySize = Number(policyValue(result, 'maxBodySize', 'MaxBodySize'));
+            if (period > 0) this.period = period;
+            if (maxSamples > 0) this.maxSamples = maxSamples;
+            if (maxErrors > 0) this.maxErrors = maxErrors;
+            if (timeout > 0) this.timeout = timeout;
+            if (maxTagLength > 0) this.maxTagLength = maxTagLength;
+            if (requestTagLength > 0) this.requestTagLength = requestTagLength;
+            if (maxBodySize > 0) this.maxBodySize = maxBodySize;
 
-            if (Array.isArray(result.Excludes)) {
-                this.excludes = result.Excludes.map(function (item) {
+            var enableMeter = policyValue(result, 'enableMeter', 'EnableMeter');
+            if (enableMeter !== undefined && enableMeter !== null && enableMeter !== '')
+                this.enableMeter = enableMeter !== false && enableMeter !== 'false' && Number(enableMeter) !== 0;
+
+            var excludes = policyValue(result, 'excludes', 'Excludes');
+            if (Array.isArray(excludes)) {
+                this.excludes = excludes.map(function (item) {
                     return String(item);
                 });
-            } else if (typeof result.Excludes === 'string') {
-                this.excludes = normalizeExcludes(result.Excludes);
-            } else if (hasOwn(result, 'Excludes') && result.Excludes === null) {
+            } else if (typeof excludes === 'string') {
+                this.excludes = normalizeExcludes(excludes);
+            } else if (excludes === null) {
                 this.excludes = [];
             }
 
             this._builders.forEach(function (builder) {
                 builder._maxSamples = this.maxSamples;
                 builder._maxErrors = this.maxErrors;
+                // 平台把条数调小后，已经暂存的超出部分立即裁掉，不等下一次上报
+                if (builder.samples.length > this.maxSamples) builder.samples.length = this.maxSamples;
+                if (builder.errorSamples.length > this.maxErrors) builder.errorSamples.length = this.maxErrors;
             }, this);
 
             if (this._running && oldPeriod !== this.period) {
@@ -2408,7 +2499,7 @@
                     if (Number(body.code) !== 0) throw new Error(body.message || 'stardust token error');
                     body = body.data || {};
                 }
-                return body && body.token ? { token: body.token, expire: body.expire } : body;
+                return body || {};
             });
         };
     }
@@ -2427,6 +2518,15 @@
 
         var win = getRootWindow();
         var pageHref = (win && win.location && win.location.href) || '';
+        var relay = String(local.mode || '').toLowerCase() === 'relay';
+        var localServer = local.server ? String(local.server).replace(/\/+$/, '') : '';
+        var staticToken = !!local.token;
+        if (!local.configUrl && localServer && local.appId)
+            local.configUrl = localServer + '/stardust/browser-config?appId=' + encodeURIComponent(local.appId);
+        if (!relay && !local.tokenUrl && !staticToken && localServer && local.appId)
+            local.tokenUrl = localServer + '/stardust/browser-token';
+        if (relay && !local.reportUrl && !local.report) local.reportUrl = '/stardust/collect';
+
         var merged = local;
         var configBase = '';
 
@@ -2436,6 +2536,16 @@
                 var remote = await fetchBootstrapConfig(resolvedConfigUrl, win);
                 merged = mergeBootstrapConfig(local, remote);
                 merged.configUrl = local.configUrl;
+                if (relay) {
+                    merged.mode = local.mode;
+                    merged.report = local.report;
+                    merged.reportUrl = local.reportUrl;
+                }
+                if (staticToken) {
+                    merged.token = local.token;
+                    merged.expire = local.expire;
+                    if (!local.tokenUrl) merged.tokenUrl = undefined;
+                }
                 configBase = resolvedConfigUrl;
             } catch (err) {
                 if (local.debug && typeof console !== 'undefined' && console.warn) {
@@ -2476,19 +2586,18 @@
         var reportUrl = merged.reportUrl || merged.report;
         if (reportUrl) tracerOptions.reportUrl = String(reportUrl);
         if (merged.credentials) tracerOptions.credentials = String(merged.credentials);
-        if (merged.sampleRate !== undefined && merged.sampleRate !== null && merged.sampleRate !== '') tracerOptions.sampleRate = merged.sampleRate;
         if (merged.ignoreUrls || merged.ignore) tracerOptions.ignoreUrls = merged.ignoreUrls || merged.ignore;
         if (merged.disabled) tracerOptions.disabled = merged.disabled;
         if (merged.enableWebVitals !== undefined && merged.enableWebVitals !== null) tracerOptions.enableWebVitals = merged.enableWebVitals !== false;
         else if (merged.vitals !== undefined && merged.vitals !== null) tracerOptions.enableWebVitals = merged.vitals !== false;
 
-        var optionalKeys = ['secret', 'clientId', 'period', 'heartbeatPeriod', 'maxSamples', 'maxErrors', 'maxTagLength', 'requestTagLength', 'timeout', 'enableMeter', 'excludes'];
+        var optionalKeys = ['secret', 'clientId', 'period', 'heartbeatPeriod', 'maxSamples', 'maxErrors', 'maxTagLength', 'requestTagLength', 'maxBodySize', 'timeout', 'enableMeter', 'excludes'];
         for (var i = 0; i < optionalKeys.length; i++) {
             var key = optionalKeys[i];
             if (merged[key] !== undefined && merged[key] !== null) tracerOptions[key] = merged[key];
         }
 
-        var relay = String(merged.mode || '').toLowerCase() === 'relay';
+        relay = String(merged.mode || '').toLowerCase() === 'relay';
         if (!relay) {
             if (typeof merged.tokenProvider === 'function') {
                 tracerOptions.tokenProvider = merged.tokenProvider;

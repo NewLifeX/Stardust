@@ -14,6 +14,20 @@ export interface TokenResult {
     token: string;
     /** 过期时间：相对秒数、绝对秒数或绝对毫秒均可。 */
     expire?: number;
+    /** 平台下发的上报周期（秒） */
+    period?: number;
+    /** 每个上报周期内每个埋点名称保留的正常样本条数 */
+    maxSamples?: number;
+    /** 每个上报周期内每个埋点名称保留的异常样本条数 */
+    maxErrors?: number;
+    /** 标签最大长度 */
+    maxTagLength?: number;
+    /** 请求标签最大长度 */
+    requestTagLength?: number;
+    /** 单次上报正文的 UTF-8 字节上限 */
+    maxBodySize?: number;
+    /** 排除的埋点名称 */
+    excludes?: string[];
 }
 
 export type TokenProvider = (
@@ -39,14 +53,16 @@ export interface TracerOptions {
     period?: number;
     /** 心跳周期（秒），默认 30 */
     heartbeatPeriod?: number;
-    /** 每个埋点名称的最大正常样本数，默认 1 */
+    /** 每个上报周期内每个埋点名称的最大正常样本条数，默认 1 */
     maxSamples?: number;
-    /** 每个埋点名称的最大错误样本数，默认 10 */
+    /** 每个上报周期内每个埋点名称的最大异常样本条数，默认 10 */
     maxErrors?: number;
     /** 标签最大长度，默认 1024 */
     maxTagLength?: number;
     /** 请求标签最大长度，默认 1024 */
     requestTagLength?: number;
+    /** 单次上报正文的 UTF-8 字节上限；由平台下发，超限时只裁样本明细、保留统计 */
+    maxBodySize?: number;
     /** 服务端判定的超时阈值（毫秒），默认 5000 */
     timeout?: number;
     /** HTTP 请求超时（毫秒），默认 10000 */
@@ -88,14 +104,16 @@ export interface BrowserTracerOptions {
     period?: number;
     /** 心跳周期（秒），默认 30 */
     heartbeatPeriod?: number;
-    /** 每个埋点名称的最大正常样本数，默认 1 */
+    /** 每个上报周期内每个埋点名称的最大正常样本条数，默认 1 */
     maxSamples?: number;
-    /** 每个埋点名称的最大错误样本数，默认 10 */
+    /** 每个上报周期内每个埋点名称的最大异常样本条数，默认 10 */
     maxErrors?: number;
     /** 标签最大长度，默认 1024 */
     maxTagLength?: number;
     /** 请求标签最大长度，默认 1024 */
     requestTagLength?: number;
+    /** 单次上报正文的 UTF-8 字节上限；由平台下发，超限时只裁样本明细、保留统计 */
+    maxBodySize?: number;
     /** 服务端判定的超时阈值（毫秒），默认 5000 */
     timeout?: number;
     /** 是否采集并上报性能信息，默认 true */
@@ -108,15 +126,13 @@ export interface BrowserTracerOptions {
     tracePropagationTargets?: string | RegExp | Array<string | RegExp>;
     /** 输出调试日志，默认 false */
     debug?: boolean;
-    /** 页面采样率 0~1，默认 1；未命中采样时仍上报异常 */
-    sampleRate?: number | string;
     /** 忽略的 URL 规则（子串或正则），命中后不采集 fetch/XHR/资源错误 */
     ignoreUrls?: string | string[] | RegExp | Array<string | RegExp>;
     /** 关闭的自动埋点类别：page/route/error/resource/fetch/xhr/vitals */
     disabled?: string | string[];
     /** 是否采集 Web Vitals（LCP/CLS/INP/FCP/TTFB），默认 true */
     enableWebVitals?: boolean;
-    /** 排除的埋点名称（子串匹配） */
+    /** 排除的埋点名称（子串匹配，支持 * 与 ? 通配） */
     excludes?: string[];
 }
 

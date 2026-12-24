@@ -339,23 +339,36 @@ async function main() {
         assert.strictEqual(captured.tokenProvider, undefined);
     });
 
-    await test('readConfig 读取采样、忽略与关闭项', () => {
+    await test('readConfig 读取固定条数、报文体上限、忽略与关闭项', () => {
         const config = loader.readConfig(
             fakeScript({
                 'data-stardust-app': 'MyWeb',
-                'data-stardust-sample': '0.25',
+                'data-stardust-period': '90',
+                'data-stardust-max-samples': '2',
+                'data-stardust-max-errors': '5',
+                'data-stardust-max-tag-length': '512',
+                'data-stardust-request-tag-length': '256',
+                'data-stardust-max-body-size': '2048',
+                'data-stardust-excludes': '/health,/api/*',
                 'data-stardust-ignore': '/health,/metrics',
                 'data-stardust-disabled': 'page,route'
             }),
             fakeDocument(null)
         );
 
-        assert.strictEqual(config.sampleRate, '0.25');
+        assert.strictEqual(config.period, '90');
+        assert.strictEqual(config.maxSamples, '2');
+        assert.strictEqual(config.maxErrors, '5');
+        assert.strictEqual(config.maxTagLength, '512');
+        assert.strictEqual(config.requestTagLength, '256');
+        assert.strictEqual(config.maxBodySize, '2048');
+        assert.strictEqual(config.excludes, '/health,/api/*');
+        assert.strictEqual(config.sampleRate, undefined, '不再支持页面级采样比率');
         assert.strictEqual(config.ignore, '/health,/metrics');
         assert.strictEqual(config.disabled, 'page,route');
     });
 
-    await test('start 把采样、忽略与关闭项传给追踪器', () => {
+    await test('start 把平台策略、忽略与关闭项传给追踪器', () => {
         let captured = null;
         const fakeTracer = { start() {} };
         const root = {
@@ -369,14 +382,27 @@ async function main() {
 
         loader.start(root, {
             appId: 'MyWeb',
-            sampleRate: '0.5',
+            period: '90',
+            maxSamples: '2',
+            maxErrors: '5',
+            maxTagLength: '512',
+            requestTagLength: '256',
+            maxBodySize: '2048',
+            excludes: '/health,/api/*',
             ignore: '/health',
             disabled: 'fetch,page',
             server: 'http://star.example.com:6600',
             token: 'tk'
         });
 
-        assert.strictEqual(captured.sampleRate, '0.5');
+        assert.strictEqual(captured.period, '90');
+        assert.strictEqual(captured.maxSamples, '2');
+        assert.strictEqual(captured.maxErrors, '5');
+        assert.strictEqual(captured.maxTagLength, '512');
+        assert.strictEqual(captured.requestTagLength, '256');
+        assert.strictEqual(captured.maxBodySize, '2048');
+        assert.strictEqual(captured.excludes, '/health,/api/*');
+        assert.strictEqual(captured.sampleRate, undefined, '不再把采样比率传给追踪器');
         assert.strictEqual(captured.ignoreUrls, '/health');
         assert.strictEqual(captured.disabled, 'fetch,page');
     });
@@ -479,17 +505,164 @@ async function main() {
 
     await test('mergeConfig 端点空值不覆盖本地显式配置', () => {
         const merged = loader.mergeConfig(
-            { appId: 'A', server: 'http://local', sampleRate: '0.2', disabled: 'fetch', version: '1.0.0' },
-            { appId: null, server: '', sampleRate: 0.5, ignoreUrls: [], disabled: [], release: '2.0.0' }
+            { appId: 'A', server: 'http://local', maxSamples: 1, disabled: 'fetch', version: '1.0.0' },
+            { appId: null, server: '', maxSamples: 3, ignoreUrls: [], disabled: [], release: '2.0.0' }
         );
 
         assert.strictEqual(merged.appId, 'A');
         assert.strictEqual(merged.server, 'http://local');
-        assert.strictEqual(merged.sampleRate, 0.5, '非空远端值仍应覆盖');
+        assert.strictEqual(merged.maxSamples, 3, '非空远端值仍应覆盖');
         assert.strictEqual(merged.disabled, 'fetch');
         assert.strictEqual(merged.ignoreUrls, undefined);
         assert.strictEqual(merged.release, '2.0.0');
         assert.strictEqual(merged.version, '2.0.0', '远端 release 应覆盖本地 version');
+    });
+
+    await test('未配置路径时按 server 与 appId 生成固定配置和令牌地址', async () => {
+        let captured = null;
+        let tokenRequestUrl = null;
+        const calls = [];
+        const fakeTracer = { start() {} };
+        const root = {
+            location: { href: 'https://web.example.com/app/' },
+            fetch(url, options) {
+                calls.push({ url: url, options: options });
+                if (String(url).indexOf('/stardust/browser-token') !== -1) {
+                    tokenRequestUrl = url;
+                    return Promise.resolve({
+                        ok: true,
+                        json() { return Promise.resolve({ token: 'fixed-token', expire: 600 }); }
+                    });
+                }
+                return Promise.resolve({
+                    ok: true,
+                    json() {
+                        return Promise.resolve({
+                            code: 0,
+                            data: { appId: 'My Web', server: 'https://star.example.com:6600', maxSamples: 2, maxErrors: 4 }
+                        });
+                    }
+                });
+            },
+            Stardust: {
+                createTracer(options) {
+                    captured = options;
+                    return fakeTracer;
+                }
+            }
+        };
+        const doc = {
+            currentScript: fakeScript({
+                'data-stardust-app': 'My Web',
+                'data-stardust-server': 'https://star.example.com:6600/'
+            }),
+            querySelector() { return null; }
+        };
+
+        await loader.bootstrap(root, doc);
+        assert.strictEqual(calls[0].url, 'https://star.example.com:6600/stardust/browser-config?appId=My%20Web');
+        assert.strictEqual(captured.maxSamples, 2);
+        assert.strictEqual(captured.maxErrors, 4);
+        const token = await captured.tokenProvider({ appId: 'My Web' });
+        assert.strictEqual(token.token, 'fixed-token', '令牌提供者应保留完整响应');
+        assert.strictEqual(tokenRequestUrl, 'https://star.example.com:6600/stardust/browser-token');
+    });
+
+    await test('中转模式按固定配置地址取平台策略且不被配置端点改回直报', async () => {
+        let captured = null;
+        const calls = [];
+        const fakeTracer = { start() {} };
+        const root = {
+            location: { href: 'https://web.example.com/app/' },
+            fetch(url) {
+                calls.push(url);
+                return Promise.resolve({
+                    ok: true,
+                    json() {
+                        return Promise.resolve({
+                            code: 0,
+                            data: {
+                                appId: 'MyWeb',
+                                server: 'https://star.example.com:6600',
+                                mode: 'direct',
+                                reportUrl: '/Trace/Report',
+                                maxSamples: 3,
+                                maxErrors: 8,
+                                maxBodySize: 2048,
+                                excludes: ['/health']
+                            }
+                        });
+                    }
+                });
+            },
+            Stardust: {
+                createTracer(options) {
+                    captured = options;
+                    return fakeTracer;
+                }
+            }
+        };
+        const doc = {
+            currentScript: fakeScript({
+                'data-stardust-app': 'MyWeb',
+                'data-stardust-server': 'https://star.example.com:6600',
+                'data-stardust-mode': 'relay'
+            }),
+            querySelector() { return null; }
+        };
+
+        await loader.bootstrap(root, doc);
+        assert.strictEqual(calls.length, 1, '中转模式只拉取配置，不申请令牌');
+        assert.strictEqual(calls[0], 'https://star.example.com:6600/stardust/browser-config?appId=MyWeb');
+        assert.strictEqual(captured.mode, 'relay');
+        assert.strictEqual(captured.reportUrl, '/stardust/collect', '中转上报地址应固定为同源 /stardust/collect');
+        assert.strictEqual(captured.tokenProvider, undefined);
+        assert.strictEqual(captured.maxSamples, 3);
+        assert.strictEqual(captured.maxErrors, 8);
+        assert.strictEqual(captured.maxBodySize, 2048);
+        assert.deepStrictEqual(captured.excludes, ['/health']);
+    });
+
+    await test('静态令牌优先于配置端点返回的令牌地址', async () => {
+        let captured = null;
+        const calls = [];
+        const root = {
+            location: { href: 'https://web.example.com/app/' },
+            fetch(url) {
+                calls.push(url);
+                return Promise.resolve({
+                    ok: true,
+                    json() {
+                        return Promise.resolve({
+                            code: 0,
+                            data: { tokenUrl: '/stardust/browser-token', maxSamples: 3 }
+                        });
+                    }
+                });
+            },
+            Stardust: {
+                createTracer(options) {
+                    captured = options;
+                    return { start() {} };
+                }
+            }
+        };
+        const doc = {
+            currentScript: fakeScript({
+                'data-stardust-app': 'StaticApp',
+                'data-stardust-server': 'https://star.example.com:6600',
+                'data-stardust-token-value': 'static-token',
+                'data-stardust-expire': '300'
+            }),
+            querySelector() { return null; }
+        };
+
+        await loader.bootstrap(root, doc);
+        assert.strictEqual(calls.length, 1, '只应拉取配置，不申请新令牌');
+        assert.strictEqual(captured.maxSamples, 3, '配置中的平台策略仍应生效');
+        const token = await captured.tokenProvider({ appId: 'StaticApp' });
+        assert.strictEqual(token.token, 'static-token');
+        assert.strictEqual(token.expire, '300');
     });
 
     await test('start 支持配置端点的 release 字段作为版本', () => {

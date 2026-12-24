@@ -108,7 +108,13 @@
             expire: get('expire'),
             version: get('release', 'version'),
             environment: get('env'),
-            sampleRate: get('sample'),
+            period: get('period'),
+            maxSamples: get('max-samples'),
+            maxErrors: get('max-errors'),
+            maxTagLength: get('max-tag-length'),
+            requestTagLength: get('request-tag-length'),
+            maxBodySize: get('max-body-size'),
+            excludes: get('excludes'),
             ignore: get('ignore'),
             disabled: get('disabled'),
             vitals: bool('vitals', null, null),
@@ -249,11 +255,18 @@
         var reportUrl = config.report || config.reportUrl;
         if (reportUrl) options.reportUrl = String(reportUrl);
         if (config.credentials) options.credentials = String(config.credentials);
-        if (config.sampleRate !== undefined && config.sampleRate !== null && config.sampleRate !== '') options.sampleRate = config.sampleRate;
         if (config.ignoreUrls || config.ignore) options.ignoreUrls = config.ignoreUrls || config.ignore;
         if (config.disabled) options.disabled = config.disabled;
         if (config.enableWebVitals !== undefined && config.enableWebVitals !== null) options.enableWebVitals = config.enableWebVitals !== false;
         else if (config.vitals !== undefined && config.vitals !== null) options.enableWebVitals = config.vitals !== false;
+        if (config.enableMeter !== undefined && config.enableMeter !== null && config.enableMeter !== '')
+            options.enableMeter = config.enableMeter !== false && config.enableMeter !== 'false' && Number(config.enableMeter) !== 0;
+
+        var optionalKeys = ['period', 'maxSamples', 'maxErrors', 'maxTagLength', 'requestTagLength', 'maxBodySize', 'timeout', 'excludes'];
+        for (var i = 0; i < optionalKeys.length; i++) {
+            var key = optionalKeys[i];
+            if (config[key] !== undefined && config[key] !== null && config[key] !== '') options[key] = config[key];
+        }
 
         var relay = String(config.mode || '').toLowerCase() === 'relay';
         var tokenUrl = config.tokenUrl;
@@ -277,7 +290,7 @@
                             if (Number(body.code) !== 0) throw new Error(body.message || 'stardust token error');
                             body = body.data || {};
                         }
-                        return body && body.token ? { token: body.token, expire: body.expire } : body;
+                        return body || {};
                     });
                 };
             } else if (config.token) {
@@ -336,6 +349,15 @@
             return Promise.resolve(null);
         }
 
+        var relay = String(config.mode || '').toLowerCase() === 'relay';
+        var server = config.server ? String(config.server).replace(/\/+$/, '') : '';
+        var staticToken = !!config.token;
+        if (!config.configUrl && server && config.appId)
+            config.configUrl = server + '/stardust/browser-config?appId=' + encodeURIComponent(config.appId);
+        if (!relay && !config.tokenUrl && !staticToken && server && config.appId)
+            config.tokenUrl = server + '/stardust/browser-token';
+        if (relay && !config.report && !config.reportUrl) config.report = '/stardust/collect';
+
         var ready = root.Stardust && typeof root.Stardust.createTracer === 'function'
             ? Promise.resolve()
             : loadBrowser(doc, resolveSrc(config));
@@ -345,6 +367,19 @@
             if (config.configUrl) {
                 return fetchConfig(root, config.configUrl).then(function (remote) {
                     var merged = mergeConfig(config, remote);
+                    // 中转由页面显式选择时，只采用平台下发的采集策略，不被配置端点的直报连接参数改回直报
+                    if (relay) {
+                        merged.mode = config.mode;
+                        merged.report = config.report;
+                        merged.reportUrl = config.reportUrl;
+                        merged.configUrl = config.configUrl;
+                    }
+                    // 页面显式提供短期令牌时优先使用它，不被配置端点返回的令牌地址改回申请新令牌
+                    if (staticToken) {
+                        merged.token = config.token;
+                        merged.expire = config.expire;
+                        if (!config.tokenUrl) merged.tokenUrl = undefined;
+                    }
                     // 令牌端点跟随配置端点解析：直连跨域时相对路径不能落到页面所在站点
                     configBase = absoluteUrl(root, config.configUrl, root && root.location ? root.location.href : '');
                     merged.tokenUrl = absoluteUrl(root, merged.tokenUrl, configBase);

@@ -20,7 +20,13 @@ export interface LoaderConfig {
     /** 配置端点的版本字段，start 会作为 version 使用 */
     release?: string;
     environment?: string;
-    sampleRate?: string | number;
+    period?: string | number;
+    maxSamples?: string | number;
+    maxErrors?: string | number;
+    maxTagLength?: string | number;
+    requestTagLength?: string | number;
+    maxBodySize?: string | number;
+    excludes?: string | string[];
     ignore?: string;
     ignoreUrls?: string | string[];
     disabled?: string | string[];

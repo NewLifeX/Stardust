@@ -753,28 +753,114 @@ async function main() {
             assert.strictEqual(relay._reportUrl, '/stardust/collect');
         });
 
-        await test('页面采样率为0时丢弃正常埋点但保留异常', async () => {
-            const sampled = new BrowserTracer({ server: SERVER, appId: 'SampleApp', sampleRate: 0, period: 120 });
+        await test('固定条数裁剪正常与异常样本，超出部分只累计次数', async () => {
+            const capped = new BrowserTracer({ server: SERVER, appId: 'CapApp', autoInstrument: false, maxSamples: 1, maxErrors: 2, period: 120 });
             try {
-                assert.strictEqual(sampled.sampled, false, '采样率0时应判定为未采样');
+                for (let i = 0; i < 5; i++) capped.newSpan('cap.normal').finish();
+                for (let i = 0; i < 6; i++) {
+                    const error = capped.newSpan('cap.error');
+                    error.setError('boom-' + i);
+                    error.finish();
+                }
 
-                const normal = sampled.newSpan('sample.normal');
+                fetchCalls.length = 0;
+                await capped.flush();
+
+                const reports = findCalls('/Trace/Report');
+                assert.strictEqual(reports.length, 1, '应上报一次');
+                const body = parseBody(reports[0]);
+                const normal = findBuilder(body, 'cap.normal');
+                const error = findBuilder(body, 'cap.error');
+                assert.strictEqual(normal.Total, 5, '正常调用次数仍应完整累计');
+                assert.strictEqual(normal.Samples.length, 1, '正常样本只保留固定 1 条');
+                assert.strictEqual(error.Total, 6, '异常调用次数仍应完整累计');
+                assert.strictEqual(error.Errors, 6, '错误数仍应完整累计');
+                assert.strictEqual(error.ErrorSamples.length, 2, '异常样本只保留固定 2 条');
+            } finally {
+                await capped.stop();
+            }
+        });
+
+        await test('令牌响应中的平台策略在首批采集前生效', async () => {
+            const policyTracer = new BrowserTracer({
+                server: SERVER,
+                appId: 'PolicyApp',
+                autoInstrument: false,
+                period: 120,
+                tokenProvider() {
+                    return Promise.resolve({
+                        token: 'policy-token',
+                        expire: 600,
+                        maxSamples: 2,
+                        maxErrors: 1,
+                        maxTagLength: 64,
+                        excludes: ['/health*', 'web.vital.*'],
+                    });
+                },
+            });
+            try {
+                await policyTracer.start();
+                assert.strictEqual(policyTracer.maxSamples, 2, '正常条数应来自令牌响应');
+                assert.strictEqual(policyTracer.maxErrors, 1, '异常条数应来自令牌响应');
+
+                for (let i = 0; i < 4; i++) policyTracer.newSpan('policy.normal').finish();
+                for (let i = 0; i < 3; i++) {
+                    const error = policyTracer.newSpan('policy.error');
+                    error.setError('boom');
+                    error.finish();
+                }
+                const ignored = policyTracer.newSpan('GET /health/live');
+                ignored.finish();
+
+                fetchCalls.length = 0;
+                await policyTracer.flush();
+                const body = parseBody(findCalls('/Trace/Report')[0]);
+                assert.strictEqual(findBuilder(body, 'policy.normal').Samples.length, 2);
+                assert.strictEqual(findBuilder(body, 'policy.error').ErrorSamples.length, 1);
+                assert.strictEqual(findBuilder(body, 'GET /health/live'), null, '平台排除项应按通配符丢弃埋点');
+            } finally {
+                await policyTracer.stop();
+            }
+        });
+
+        await test('报文体超过平台上限时裁剪样本并保留统计', async () => {
+            const tiny = new BrowserTracer({
+                server: SERVER,
+                appId: 'TinyBody',
+                autoInstrument: false,
+                enableMeter: false,
+                maxSamples: 3,
+                maxErrors: 3,
+                maxTagLength: 1024,
+                maxBodySize: 1200,
+                period: 120,
+            });
+            try {
+                const normal = tiny.newSpan('big.normal');
+                normal.setTag('x'.repeat(900));
                 normal.finish();
-                const error = sampled.newSpan('sample.error');
+                const error = tiny.newSpan('big.error');
+                error.setTag('y'.repeat(900));
                 error.setError('boom');
                 error.finish();
 
                 fetchCalls.length = 0;
-                await sampled.flush();
-
-                const reports = findCalls('/Trace/Report');
-                assert.strictEqual(reports.length, 1, '应上报异常数据');
-                const body = parseBody(reports[0]);
-                assert.strictEqual(findBuilder(body, 'sample.normal'), null, '正常埋点应被采样丢弃');
-                assert.ok(findBuilder(body, 'sample.error'), '异常埋点应始终保留');
+                await tiny.flush();
+                const report = findCalls('/Trace/Report')[0];
+                const body = parseBody(report);
+                assert.ok(Buffer.byteLength(JSON.stringify(body), 'utf8') <= 1200, '裁剪后报文体不应超过平台上限');
+                assert.strictEqual(findBuilder(body, 'big.normal').Total, 1, '正常统计不应丢失');
+                assert.strictEqual(findBuilder(body, 'big.error').Errors, 1, '错误统计不应丢失');
             } finally {
-                await sampled.stop();
+                await tiny.stop();
             }
+        });
+
+        await test('excludes 支持子串与 * 通配符', () => {
+            const excluded = new BrowserTracer({ server: SERVER, appId: 'ExcludeApp', excludes: ['/health', 'web.vital.*'] });
+            assert.strictEqual(excluded._isIgnoredName('GET /health'), true, '子串应命中');
+            assert.strictEqual(excluded._isIgnoredName('web.vital.lcp'), true, '通配符应命中');
+            assert.strictEqual(excluded._isIgnoredName('GET /users'), false, '无关埋点不应被忽略');
         });
 
         await test('ignoreUrls 命中的地址不生成埋点', () => {
@@ -870,7 +956,7 @@ async function main() {
             }
         });
 
-        await test('bootstrap 拉取配置、解析相对令牌地址并透传采样/关闭项', async () => {
+        await test('bootstrap 拉取配置并在令牌响应中刷新平台采集策略', async () => {
             const originalWindowFetch = fakeWindow.fetch;
             const originalGlobalFetch = global.fetch;
             const calls = [];
@@ -885,15 +971,28 @@ async function main() {
                             server: 'https://star.example.com:6600',
                             release: '2.4.0',
                             tokenUrl: '/stardust/browser-token',
-                            sampleRate: 0.5,
-                            ignoreUrls: ['/health'],
-                            disabled: ['route'],
+                            period: 90,
+                            maxSamples: 1,
+                            maxErrors: 10,
+                            maxTagLength: 500,
+                            requestTagLength: 300,
+                            maxBodySize: 2048,
+                            enableMeter: false,
+                            excludes: ['/health', 'web.vital.*'],
                             tracePropagationTargets: [],
                         },
                     }));
                 }
                 if (text === 'https://star.example.com:6600/stardust/browser-token') {
-                    return Promise.resolve(jsonResponse({ appId: 'BootApp', token: 'boot-token', expire: 600 }));
+                    return Promise.resolve(jsonResponse({
+                        appId: 'BootApp',
+                        token: 'boot-token',
+                        expire: 600,
+                        maxSamples: 2,
+                        maxErrors: 5,
+                        maxBodySize: 4096,
+                        excludes: ['/health'],
+                    }));
                 }
                 return Promise.resolve(jsonResponse({ code: 0, data: {} }));
             };
@@ -906,9 +1005,6 @@ async function main() {
                     configUrl: 'https://star.example.com:6600/stardust/browser-config',
                     server: 'http://local-override',
                     version: '9.9.9',
-                    sampleRate: 0.2,
-                    disabled: 'fetch',
-                    ignoreUrls: '/local-health',
                     autoInstrument: false,
                     period: 120,
                 });
@@ -917,9 +1013,14 @@ async function main() {
                 assert.strictEqual(booted.appId, 'BootApp', '端点 appId 为空时保留本地 appId');
                 assert.strictEqual(booted.server, 'https://star.example.com:6600');
                 assert.strictEqual(booted.version, '2.4.0', 'release 应作为 version');
-                assert.strictEqual(booted.sampleRate, 0.5);
-                assert.deepStrictEqual(booted.ignoreUrls, ['/health']);
-                assert.deepStrictEqual(booted.disabled, ['route']);
+                assert.strictEqual(booted.period, 90, '配置端点周期应生效');
+                assert.strictEqual(booted.maxSamples, 2, '令牌响应的正常条数应覆盖配置值');
+                assert.strictEqual(booted.maxErrors, 5, '令牌响应的异常条数应覆盖配置值');
+                assert.strictEqual(booted.maxTagLength, 500);
+                assert.strictEqual(booted.requestTagLength, 300);
+                assert.strictEqual(booted.maxBodySize, 4096, '令牌响应的报文体上限应覆盖配置值');
+                assert.strictEqual(booted.enableMeter, false, '配置端点可关闭性能信息');
+                assert.deepStrictEqual(booted.excludes, ['/health'], '令牌响应的排除项应覆盖配置值');
                 assert.strictEqual(booted._token, 'boot-token', 'bootstrap 应申请并缓存令牌');
                 assert.strictEqual(calls[0].url, 'https://star.example.com:6600/stardust/browser-config');
 
@@ -934,6 +1035,49 @@ async function main() {
                 assert.ok(span, 'bootstrap 后 captureException 可用');
                 assert.strictEqual(fakeWindow.Stardust.tracer, booted);
                 assert.strictEqual(fakeWindow.Stardust.bootstrap, BrowserTracer.bootstrap);
+            } finally {
+                if (booted) await booted.stop();
+                fakeWindow.fetch = originalWindowFetch;
+                global.fetch = originalGlobalFetch;
+            }
+        });
+
+        await test('bootstrap 只传 appId 与 server 时使用固定配置和令牌地址', async () => {
+            const originalWindowFetch = fakeWindow.fetch;
+            const originalGlobalFetch = global.fetch;
+            const calls = [];
+            fakeWindow.fetch = function (url, init) {
+                const text = String(url);
+                calls.push({ url: text, init: init || {} });
+                if (text === 'https://star.example.com:6600/stardust/browser-config?appId=FixedApp') {
+                    return Promise.resolve(jsonResponse({ code: 0, data: { maxSamples: 2 } }));
+                }
+                if (text === 'https://star.example.com:6600/stardust/browser-token') {
+                    return Promise.resolve(jsonResponse({ code: 0, data: { token: 'fixed-token', expire: 600, maxErrors: 4, excludes: ['/health'] } }));
+                }
+                return Promise.resolve(jsonResponse({ code: 0, data: {} }));
+            };
+            global.fetch = fakeWindow.fetch;
+
+            let booted = null;
+            try {
+                booted = await BrowserTracer.bootstrap({
+                    appId: 'FixedApp',
+                    server: 'https://star.example.com:6600/',
+                    autoInstrument: false,
+                    period: 120,
+                });
+
+                assert.strictEqual(calls[0].url, 'https://star.example.com:6600/stardust/browser-config?appId=FixedApp');
+                const tokenCall = calls.filter(function (call) {
+                    return call.url === 'https://star.example.com:6600/stardust/browser-token';
+                })[0];
+                assert.ok(tokenCall, '应使用固定令牌地址');
+                assert.deepStrictEqual(JSON.parse(tokenCall.init.body), { appId: 'FixedApp' });
+                assert.strictEqual(booted._token, 'fixed-token');
+                assert.strictEqual(booted.maxSamples, 2, '配置端点的策略应生效');
+                assert.strictEqual(booted.maxErrors, 4, '令牌响应的策略应生效');
+                assert.deepStrictEqual(booted.excludes, ['/health']);
             } finally {
                 if (booted) await booted.stop();
                 fakeWindow.fetch = originalWindowFetch;
@@ -995,7 +1139,16 @@ async function main() {
                     return Promise.resolve(jsonResponse({ code: 500, message: 'down' }, 500));
                 }
                 if (text === 'https://star.example.com:6600/stardust/browser-token') {
-                    return Promise.resolve(jsonResponse({ code: 0, data: { token: 'fallback-token', expire: 300 } }));
+                    return Promise.resolve(jsonResponse({
+                        code: 0,
+                        data: {
+                            token: 'fallback-token',
+                            expire: 300,
+                            maxSamples: 4,
+                            maxErrors: 6,
+                            excludes: ['/metrics'],
+                        },
+                    }));
                 }
                 return Promise.resolve(jsonResponse({ code: 0, data: {} }));
             };
@@ -1008,7 +1161,6 @@ async function main() {
                     configUrl: '/stardust/browser-config',
                     server: 'https://star.example.com:6600',
                     tokenUrl: '/stardust/browser-token',
-                    sampleRate: 0.25,
                     disabled: ['page'],
                     autoInstrument: false,
                     period: 120,
@@ -1016,8 +1168,10 @@ async function main() {
 
                 assert.ok(booted, '配置端点失败仍应启动');
                 assert.strictEqual(booted.server, 'https://star.example.com:6600');
-                assert.strictEqual(booted.sampleRate, 0.25);
                 assert.deepStrictEqual(booted.disabled, ['page']);
+                assert.strictEqual(booted.maxSamples, 4, '配置端点失败时仍应应用令牌响应中的正常条数');
+                assert.strictEqual(booted.maxErrors, 6, '配置端点失败时仍应应用令牌响应中的异常条数');
+                assert.deepStrictEqual(booted.excludes, ['/metrics']);
                 assert.strictEqual(booted._token, 'fallback-token', '应兼容 { code, data } 包装的令牌响应');
                 assert.strictEqual(calls[0].url, 'https://example.com/stardust/browser-config');
                 assert.ok(calls.some(function (call) {
