@@ -2,6 +2,7 @@ using System;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
+using System.Text.Json;
 using System.Threading.Tasks;
 using NewLife;
 using NewLife.Security;
@@ -35,6 +36,14 @@ public class BrowserEndpointsTests : StarTestBase
         return m.Success ? m.Groups[1].Value : null;
     }
 
+    private static JsonElement GetPayload(JsonDocument doc)
+    {
+        var root = doc.RootElement;
+        return root.ValueKind == JsonValueKind.Object && root.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object
+            ? data
+            : root;
+    }
+
     /// <summary>以浏览器身份申请短期令牌。Origin 用于通过来源校验</summary>
     private async Task<(String Token, String Body)> IssueTokenAsync(String appId, String origin = "https://demo.example.com")
     {
@@ -63,11 +72,74 @@ public class BrowserEndpointsTests : StarTestBase
             Assert.Contains("\"tokenUrl\"", body);
             Assert.Contains("/stardust/browser-token", body);
             Assert.Contains(app.Name, body);
-            // 未配置应用级采样策略时不下发 sampleRate，避免固定默认值覆盖页面显式配置（如魔方 StardustBrowserSampleRate）
+            // 浏览器只按固定条数裁剪，不再存在 0~1 采样率
             Assert.DoesNotContain("\"sampleRate\"", body);
             Assert.Contains("\"mode\":\"direct\"", body);
             Assert.Contains("\"reportUrl\":\"/Trace/Report\"", body);
             Assert.Contains("\"tokenExpire\"", body);
+
+            using var doc = JsonDocument.Parse(body);
+            var root = GetPayload(doc);
+            Assert.Equal(60, root.GetProperty("period").GetInt32());
+            Assert.Equal(1, root.GetProperty("maxSamples").GetInt32());
+            Assert.Equal(10, root.GetProperty("maxErrors").GetInt32());
+            Assert.Equal(1024, root.GetProperty("maxTagLength").GetInt32());
+            Assert.Equal(1024, root.GetProperty("requestTagLength").GetInt32());
+            Assert.Equal(1024 * 1024, root.GetProperty("maxBodySize").GetInt32());
+            Assert.Equal(JsonValueKind.Array, root.GetProperty("excludes").ValueKind);
+        }
+        finally
+        {
+            tracer.Delete();
+            app.Delete();
+        }
+    }
+
+    [Fact(DisplayName = "配置与令牌响应携带应用采集策略")]
+    public async Task ConfigAndToken_ReturnApplicationPolicy()
+    {
+        var app = CreateApp(out var tracer);
+        try
+        {
+            tracer.Period = 120;
+            tracer.MaxSamples = 3;
+            tracer.MaxErrors = 7;
+            tracer.Timeout = 4000;
+            tracer.MaxTagLength = 512;
+            tracer.RequestTagLength = 256;
+            tracer.Excludes = "/health,/api/*";
+            tracer.EnableMeter = false;
+            tracer.Update();
+
+            var client = _server.CreateClient();
+            var configBody = await client.GetStringAsync("/stardust/browser-config?appId=" + app.Name);
+            using (var doc = JsonDocument.Parse(configBody))
+            {
+                var root = GetPayload(doc);
+                Assert.Equal(120, root.GetProperty("period").GetInt32());
+                Assert.Equal(3, root.GetProperty("maxSamples").GetInt32());
+                Assert.Equal(7, root.GetProperty("maxErrors").GetInt32());
+                Assert.Equal(4000, root.GetProperty("timeout").GetInt32());
+                Assert.Equal(512, root.GetProperty("maxTagLength").GetInt32());
+                Assert.Equal(256, root.GetProperty("requestTagLength").GetInt32());
+                Assert.False(root.GetProperty("enableMeter").GetBoolean());
+                Assert.Equal(2, root.GetProperty("excludes").GetArrayLength());
+                Assert.Equal("/health", root.GetProperty("excludes")[0].GetString());
+                Assert.Equal("/api/*", root.GetProperty("excludes")[1].GetString());
+            }
+
+            var (token, tokenBody) = await IssueTokenAsync(app.Name);
+            Assert.False(token.IsNullOrEmpty(), tokenBody);
+            using (var doc = JsonDocument.Parse(tokenBody))
+            {
+                var root = GetPayload(doc);
+                Assert.Equal(token, root.GetProperty("token").GetString());
+                Assert.Equal(120, root.GetProperty("period").GetInt32());
+                Assert.Equal(3, root.GetProperty("maxSamples").GetInt32());
+                Assert.Equal(7, root.GetProperty("maxErrors").GetInt32());
+                Assert.Equal(512, root.GetProperty("maxTagLength").GetInt32());
+                Assert.Equal(2, root.GetProperty("excludes").GetArrayLength());
+            }
         }
         finally
         {
@@ -120,6 +192,13 @@ public class BrowserEndpointsTests : StarTestBase
 
             Assert.DoesNotContain("\"message\"", reportBody);
             Assert.Contains("\"code\":0", reportBody);
+            using (var doc = JsonDocument.Parse(reportBody))
+            {
+                var data = GetPayload(doc);
+                Assert.Equal(1, data.GetProperty("maxSamples").GetInt32());
+                Assert.Equal(10, data.GetProperty("maxErrors").GetInt32());
+                Assert.Equal(1024 * 1024, data.GetProperty("maxBodySize").GetInt32());
+            }
         }
         finally
         {

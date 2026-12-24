@@ -1,4 +1,4 @@
-﻿using System.IO.Compression;
+using System.IO.Compression;
 using System.Net;
 using Microsoft.AspNetCore.Mvc;
 using NewLife;
@@ -113,6 +113,7 @@ public class TraceController(ITraceStatService stat, IAppDayStatService appStat,
             MaxTagLength = app.MaxTagLength,
             RequestTagLength = app.RequestTagLength,
             EnableMeter = app.EnableMeter,
+            MaxBodySize = setting.RelayMaxBodySize > 0 ? setting.RelayMaxBodySize : 1024 * 1024,
         };
 
         // Vip客户端。高频次大样本采样，10秒100次，逗号分割，支持*模糊匹配

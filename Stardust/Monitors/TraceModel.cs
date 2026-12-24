@@ -1,4 +1,4 @@
-﻿using NewLife.Log;
+using NewLife.Log;
 using Stardust.Models;
 
 namespace Stardust.Monitors;
@@ -51,4 +51,7 @@ public class TraceResponse
 
     /// <summary>要排除的操作名</summary>
     public String[]? Excludes { get; set; }
+
+    /// <summary>单次上报正文的 UTF-8 字节上限。浏览器采集端超限时只裁剪样本明细并保留统计</summary>
+    public Int32 MaxBodySize { get; set; }
 }
