@@ -2,7 +2,9 @@ using System;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Options;
 using NewLife;
+using NewLife.Caching;
 using NewLife.Log;
 using NewLife.Security;
 using Stardust.Data.Nodes;
@@ -21,7 +23,7 @@ public class MySqlMonitorServiceTests
     [Fact(DisplayName = "MySQL 监控启停不抛异常")]
     public async Task StartStop_NoThrow()
     {
-        var service = new MySqlService(null, Logger.Null) { Period = 60 };
+        var service = new MySqlService(null, Logger.Null, new CacheProvider { Cache = new MemoryCache() }, Options.Create(new StartDelayOptions<MySqlService>())) { Period = 60 };
 
         await service.StartAsync(CancellationToken.None);
         await service.StopAsync(CancellationToken.None);
@@ -30,7 +32,7 @@ public class MySqlMonitorServiceTests
     [Fact(DisplayName = "未启用节点不参与采集，状态保持不变")]
     public void TraceNode_DisabledNode_Skip()
     {
-        var service = new MySqlService(null, Logger.Null);
+        var service = new MySqlService(null, Logger.Null, new CacheProvider { Cache = new MemoryCache() }, Options.Create(new StartDelayOptions<MySqlService>()));
 
         var node = new MySqlNode
         {
