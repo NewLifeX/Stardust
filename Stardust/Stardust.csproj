@@ -97,7 +97,7 @@ Stardust distributed core client library. One-line integration for configuration
     <AdditionalFiles Include="$(MSBuildProjectDirectory)/Locales/*.yml" />
   </ItemGroup>
   <ItemGroup Condition="'$(UseLocalNewLifeSource)' != 'true'">
-    <PackageReference Include="NewLife.Remoting" Version="4.1.2026.1209-beta0239" />
+    <PackageReference Include="NewLife.Remoting" Version="4.1.2026.1219-beta0234" />
     <PackageReference Include="NewLife.Core" Version="12.1.2026.1209-beta0232" />
   </ItemGroup>
 
