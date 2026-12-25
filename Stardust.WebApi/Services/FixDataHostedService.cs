@@ -1,4 +1,6 @@
-﻿using NewLife;
+﻿using Microsoft.Extensions.Options;
+using NewLife;
+using NewLife.Caching;
 using NewLife.Threading;
 using Stardust.Data;
 using Stardust.Data.Configs;
@@ -6,16 +8,25 @@ using Stardust.Data.Deployment;
 using Stardust.Data.Monitors;
 using Stardust.Data.Nodes;
 using Stardust.Data.Platform;
+using Stardust.Server.Services;
 
 namespace Stardust.Web.Services;
 
 public class FixDataHostedService : IHostedService
 {
     private TimerX _timer;
+    private readonly ICacheProvider _cacheProvider;
+    private readonly IOptions<StartDelayOptions<FixDataHostedService>> _options;
+
+    public FixDataHostedService(ICacheProvider cacheProvider, IOptions<StartDelayOptions<FixDataHostedService>> options)
+    {
+        _cacheProvider = cacheProvider;
+        _options = options;
+    }
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        _timer = new TimerX(DoWork, null, 5_000, 300_000) { Async = true };
+        _timer = new TimerX(DoWork, null, _options.Value.StartDelay, 300_000) { Async = true };
 
         return Task.CompletedTask;
     }
@@ -29,6 +40,9 @@ public class FixDataHostedService : IHostedService
 
     private void DoWork(Object state)
     {
+        using var dlock = _cacheProvider.Cache.AcquireLock("lock:FixDataHostedService", 0, 300_000, false);
+        if (dlock == null) return;
+
         FixNode();
         FixApp();
         FixTracer();

@@ -23,7 +23,7 @@ public class AppDayStatService : IAppDayStatService
     /// 调小：应用统计数据更新更快，但CPU和数据库IO压力增大。
     /// 调大：减少CPU和IO压力，应用统计实时性要求不高，可适当调大。
     /// </remarks>
-    public Int32 BatchPeriod { get; set; } = 30;
+    public Int32 BatchPeriod { get => _options.BatchPeriod; set => _options.BatchPeriod = value; }
 
     /// <summary>长连接埋点类型。其“耗时”是连接存活时长，不是请求耗时</summary>
     public const String WebSocketKind = "ws";
@@ -40,10 +40,16 @@ public class AppDayStatService : IAppDayStatService
     private TimerX _timer;
     private readonly ConcurrentBag<DateTime> _bag = [];
     private readonly ITracer _tracer;
+    private readonly MonitorOptions _options;
 
     /// <summary>实例化应用统计服务</summary>
     /// <param name="tracer">跟踪器</param>
-    public AppDayStatService(ITracer tracer) => _tracer = tracer;
+    /// <param name="options">监控参数。为空时使用默认值</param>
+    public AppDayStatService(ITracer tracer, MonitorOptions? options = null)
+    {
+        _tracer = tracer;
+        _options = options ?? new MonitorOptions();
+    }
 
     /// <summary>添加需要统计的应用日期，去重</summary>
     /// <param name="date">统计日期</param>

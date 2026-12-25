@@ -1,4 +1,5 @@
-﻿using NewLife;
+﻿using Microsoft.Extensions.Options;
+using NewLife;
 using NewLife.Caching;
 using NewLife.Log;
 using NewLife.Threading;
@@ -10,13 +11,13 @@ using static Stardust.Data.Nodes.Node;
 
 namespace Stardust.Server.Services;
 
-public class NodeStatService(ICacheProvider cacheProvider, ITracer tracer) : IHostedService
+public class NodeStatService(ICacheProvider cacheProvider, ITracer tracer, IOptions<StartDelayOptions<NodeStatService>> options) : IHostedService
 {
     private TimerX _timer;
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        _timer = new TimerX(DoNodeStat, null, 60_000, 600 * 1000) { Async = true };
+        _timer = new TimerX(DoNodeStat, null, options.Value.StartDelay, 600_000) { Async = true };
 
         return Task.CompletedTask;
     }
@@ -33,8 +34,9 @@ public class NodeStatService(ICacheProvider cacheProvider, ITracer tracer) : IHo
         // 无在线则不执行
         //if (_onlines == 0) return;
 
-        // 多节点执行时，避免重复计算
-        if (!cacheProvider.Cache.Add($"NodeStatService:{DateTime.Now:yyyyMMddHH}", 1, 60)) return;
+        // 多实例部署时用缓存锁串行执行，避免同时为当天新统计项建行
+        using var dlock = cacheProvider.Cache.AcquireLock("lock:NodeStatService", 0, 600_000, false);
+        if (dlock == null) return;
 
         using var span = tracer?.NewSpan("NodeStat");
 

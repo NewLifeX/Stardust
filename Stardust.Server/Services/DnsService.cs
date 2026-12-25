@@ -1,4 +1,6 @@
+using Microsoft.Extensions.Options;
 using NewLife;
+using NewLife.Caching;
 using NewLife.Log;
 using NewLife.Threading;
 using Stardust.Data.Nodes;
@@ -12,6 +14,7 @@ public class DnsService : IDisposable
     #region 属性
     private readonly DnsProviderFactory _factory;
     private readonly ITracer _tracer;
+    private readonly ICacheProvider _cacheProvider;
     private TimerX? _timer;
 
     /// <summary>日志</summary>
@@ -22,13 +25,16 @@ public class DnsService : IDisposable
     /// <summary>实例化DDNS核心服务</summary>
     /// <param name="factory"></param>
     /// <param name="tracer"></param>
-    public DnsService(DnsProviderFactory factory, ITracer tracer)
+    /// <param name="cacheProvider"></param>
+    /// <param name="options">启动延迟配置</param>
+    public DnsService(DnsProviderFactory factory, ITracer tracer, ICacheProvider cacheProvider, IOptions<StartDelayOptions<DnsService>> options)
     {
         _factory = factory;
         _tracer = tracer;
+        _cacheProvider = cacheProvider;
 
-        // 定时全量刷新，每10分钟检查一次
-        _timer = new TimerX(DoRefreshAll, null, 60_000, 600_000) { Async = true };
+        // 定时全量刷新，每10分钟检查一次；按宿主错开，避免多端同时刷新
+        _timer = new TimerX(DoRefreshAll, null, options.Value.StartDelay, 600_000) { Async = true };
     }
 
     /// <summary>释放</summary>
@@ -144,6 +150,9 @@ public class DnsService : IDisposable
     #region 定时刷新
     private async Task DoRefreshAll(Object? state)
     {
+        using var dlock = _cacheProvider.Cache.AcquireLock("lock:DnsService", 0, 600_000, false);
+        if (dlock == null) return;
+
         using var span = _tracer?.NewSpan("DnsRefreshAll");
 
         // 查找所有有域名配置的已启用节点

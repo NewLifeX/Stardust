@@ -65,14 +65,15 @@ public class Startup
         });
 
         // 统计。查看端不接收数据上报，关闭启动恢复补算，避免与数据进程重复重算
+        services.AddSingleton<MonitorOptions>(new MonitorOptions { EnableRecovery = false });
         services.AddSingleton<IAppDayStatService, AppDayStatService>();
         services.AddSingleton<ITraceItemStatService, TraceItemStatService>();
-        services.AddSingleton<ITraceStatService>(sp => new TraceStatService(sp.GetService<ITracer>()) { EnableRecovery = false });
+        services.AddSingleton<ITraceStatService, TraceStatService>();
 
         services.AddSingleton<IRedisService, RedisService>();
 
         services.AddSingleton<AppTokenService>();
-        services.AddSingleton<ConfigService>();
+        services.AddSingleton<ConfigService>().Configure<ConfigService>(opt => opt.StartDelay = 35_000);
         services.AddSingleton<AppOnlineService>();
         services.AddSingleton<DeployService>();
         services.AddSingleton<CertService>();
@@ -97,7 +98,7 @@ public class Startup
         services.AddSingleton<IDnsProvider, TencentCloudDnsProvider>();
         services.AddSingleton<IDnsProvider, UCloudDnsProvider>();
         services.AddSingleton<DnsProviderFactory>();
-        services.AddSingleton<DnsService>();
+        services.AddSingleton<DnsService>().Configure<DnsService>(opt => opt.StartDelay = 260_000);
 
         // 节点唤醒
         services.AddSingleton<NodeWakeService>();
@@ -114,10 +115,10 @@ public class Startup
 
         // 后台服务。数据保留，定时删除过期数据
         services.AddSingleton<IMySqlService, MySqlService>();
-        services.AddHostedService(s => (MySqlService)s.GetRequiredService<IMySqlService>());
-        services.AddHostedService<ApolloService>();
-        services.AddHostedService<NodeStatService>();
-        services.AddHostedService<FixDataHostedService>();
+        services.AddHostedService(s => (MySqlService)s.GetRequiredService<IMySqlService>()).Configure<MySqlService>(opt => opt.StartDelay = 90_000);
+        services.AddHostedService<ApolloService>().Configure<ApolloService>(opt => opt.StartDelay = 160_000);
+        services.AddHostedService<NodeStatService>().Configure<NodeStatService>(opt => opt.StartDelay = 260_000);
+        services.AddHostedService<FixDataHostedService>().Configure<FixDataHostedService>(opt => opt.StartDelay = 5_000);
         services.AddHostedService<PipelineRunner>();
 
         // 启用接口响应压缩
@@ -138,7 +139,7 @@ public class Startup
         services.AddSingleton<IDnsProvider, TencentCloudDnsProvider>();
         services.AddSingleton<IDnsProvider, UCloudDnsProvider>();
         services.AddSingleton<DnsProviderFactory>();
-        services.AddSingleton<DnsService>();
+        services.AddSingleton<DnsService>().Configure<DnsService>(opt => opt.StartDelay = 260_000);
 
         services.AddControllersWithViews();
         services.AddCube();

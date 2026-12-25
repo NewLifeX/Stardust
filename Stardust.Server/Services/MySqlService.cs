@@ -1,4 +1,5 @@
 using System.Data;
+using Microsoft.Extensions.Options;
 using NewLife;
 using NewLife.Caching;
 using NewLife.Log;
@@ -26,11 +27,15 @@ public class MySqlService : IHostedService, IMySqlService
     private readonly ICache _cache = new MemoryCache();
     private readonly ITracer _tracer;
     private readonly ILog _log;
+    private readonly ICacheProvider _cacheProvider;
+    private readonly Int32 _startDelay;
 
-    public MySqlService(ITracer tracer, ILog log)
+    public MySqlService(ITracer tracer, ILog log, ICacheProvider cacheProvider, IOptions<StartDelayOptions<MySqlService>> options)
     {
         _tracer = tracer;
         _log = log;
+        _cacheProvider = cacheProvider;
+        _startDelay = options.Value.StartDelay;
     }
 
     /// <summary>启动定时器。首次采集在 60 秒后开始，避免与应用启动争抢资源</summary>
@@ -39,7 +44,8 @@ public class MySqlService : IHostedService, IMySqlService
     public Task StartAsync(CancellationToken cancellationToken)
     {
         // 初始化定时器
-        _traceNode = new TimerX(DoTraceNode, null, 60_000, Period * 1000) { Async = true };
+        var period = Period * 1000;
+        _traceNode = new TimerX(DoTraceNode, null, _startDelay, period) { Async = true };
 
         return Task.CompletedTask;
     }
@@ -56,6 +62,9 @@ public class MySqlService : IHostedService, IMySqlService
 
     private void DoTraceNode(Object state)
     {
+        using var dlock = _cacheProvider.Cache.AcquireLock("lock:MySqlService", 0, 300_000, false);
+        if (dlock == null) return;
+
         var list = MySqlNode.FindAllWithCache();
         foreach (var item in list)
         {

@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using Microsoft.Extensions.Options;
 using NewLife;
 using NewLife.Caching;
 using NewLife.Log;
@@ -16,6 +17,7 @@ public class ConfigService
     private readonly StarFactory _starFactory;
     private readonly ICacheProvider _cacheService;
     private readonly ITracer _tracer;
+    private readonly Int32 _startDelay;
 
     /// <summary>WorkerId 配置键名</summary>
     public String WorkerIdName { get; set; } = "NewLife.WorkerId";
@@ -24,11 +26,13 @@ public class ConfigService
     /// <param name="starFactory">星尘工厂</param>
     /// <param name="cacheService">缓存服务</param>
     /// <param name="tracer">跟踪器</param>
-    public ConfigService(StarFactory starFactory, ICacheProvider cacheService, ITracer tracer)
+    /// <param name="options">启动延迟配置</param>
+    public ConfigService(StarFactory starFactory, ICacheProvider cacheService, ITracer tracer, IOptions<StartDelayOptions<ConfigService>> options)
     {
         _starFactory = starFactory;
         _cacheService = cacheService;
         _tracer = tracer;
+        _startDelay = options.Value.StartDelay;
 
         StartTimer();
     }
@@ -96,13 +100,16 @@ public class ConfigService
         {
             lock (this)
             {
-                _timer ??= new TimerX(DoConfigWork, null, 15_000, 60_000) { Async = true };
+                _timer ??= new TimerX(DoConfigWork, null, _startDelay, 60_000) { Async = true };
             }
         }
     }
 
     private void DoConfigWork(Object state)
     {
+        using var dlock = _cacheService.Cache.AcquireLock("lock:ConfigService", 0, 300_000, false);
+        if (dlock == null) return;
+
         var list = AppConfig.FindAll();
         var next = DateTime.MinValue;
         foreach (var item in list)

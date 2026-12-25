@@ -65,26 +65,17 @@ public class Startup
         });
 
         // 统计服务
-        var traceService = new TraceStatService(tracer)
-        {
-            FlowPeriod = set.MonitorFlowPeriod,
-            BatchPeriod = set.MonitorBatchPeriod,
-            SavePeriod = set.MonitorSavePeriod,
-            PatrolPeriod = set.MonitorPatrolPeriod,
-        };
-        services.AddSingleton<ITraceStatService>(traceService);
-        var appStatService = new AppDayStatService(tracer) { BatchPeriod = set.MonitorBatchPeriod };
-        services.AddSingleton<IAppDayStatService>(appStatService);
+        var monitor = new MonitorOptions();
+        monitor.Apply(set);
+        services.AddSingleton<MonitorOptions>(monitor);
+        services.AddSingleton<ITraceStatService, TraceStatService>();
+        services.AddSingleton<IAppDayStatService, AppDayStatService>();
         services.AddSingleton<ITraceItemStatService, TraceItemStatService>();
         //services.AddSingleton<IAlarmService, AlarmService>();
         // 配置变更时，更新统计服务参数
         StarServerSetting.Provider.Changed += (s, e) =>
         {
-            traceService.FlowPeriod = set.MonitorFlowPeriod;
-            traceService.BatchPeriod = set.MonitorBatchPeriod;
-            traceService.SavePeriod = set.MonitorSavePeriod;
-            traceService.PatrolPeriod = set.MonitorPatrolPeriod;
-            appStatService.BatchPeriod = set.MonitorBatchPeriod;
+            monitor.Apply(set);
             AppMeter.SampleTarget = set.MeterSampleTarget;
         };
 
@@ -101,12 +92,12 @@ public class Startup
         services.AddSingleton<IDnsProvider, TencentCloudDnsProvider>();
         services.AddSingleton<IDnsProvider, UCloudDnsProvider>();
         services.AddSingleton<DnsProviderFactory>();
-        services.AddSingleton<DnsService>();
+        services.AddSingleton<DnsService>().Configure<DnsService>(opt => opt.StartDelay = 60_000);
 
         // 业务服务
         services.AddSingleton<NodeService>();
         services.AddSingleton<AppTokenService>();
-        services.AddSingleton<ConfigService>();
+        services.AddSingleton<ConfigService>().Configure<ConfigService>(opt => opt.StartDelay = 15_000);
         services.AddSingleton<RegistryService>();
         services.AddSingleton<AppOnlineService>();
         services.AddSingleton<UplinkService>();
@@ -162,14 +153,14 @@ public class Startup
         // 后台服务。数据保留，定时删除过期数据
         services.AddHostedService<DataRetentionService>();
         services.AddHostedService<RedisService>();
-        services.AddHostedService<MySqlService>();
+        services.AddHostedService<MySqlService>().Configure<MySqlService>(opt => opt.StartDelay = 60_000);
         services.AddHostedService<OnlineService>();
         services.AddHostedService<NodeOnlineService>();
-        services.AddHostedService<ApolloService>();
+        services.AddHostedService<ApolloService>().Configure<ApolloService>(opt => opt.StartDelay = 60_000);
         services.AddHostedService<ShardTableService>();
         services.AddHostedService<AlarmService>();
         services.AddHostedService<DotNetSyncService>();
-        services.AddHostedService<NodeStatService>();
+        services.AddHostedService<NodeStatService>().Configure<NodeStatService>(opt => opt.StartDelay = 60_000);
         services.AddHostedService<AppSecurityService>();
         services.AddHostedService<HotAppEventService>();
         services.AddHostedService<RelayPatrolService>();

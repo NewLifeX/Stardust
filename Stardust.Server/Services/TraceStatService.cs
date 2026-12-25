@@ -60,7 +60,7 @@ public class TraceStatService : ITraceStatService
     /// 调小：实时性更好，告警延迟低，但CPU占用高。
     /// 调大：CPU占用低，但告警延迟增加（队列积压一般小于1000条，可适当调大到30秒）。
     /// </remarks>
-    public Int32 FlowPeriod { get; set; } = 5;
+    public Int32 FlowPeriod { get => _options.FlowPeriod; set => _options.FlowPeriod = value; }
 
     /// <summary>批计算周期。默认30秒</summary>
     /// <remarks>
@@ -68,7 +68,7 @@ public class TraceStatService : ITraceStatService
     /// 调小：数据修正更及时，但CPU和数据库IO压力增大。
     /// 调大：减少CPU和IO压力（告警容忍3-5分钟延迟，可适当调大到60秒）。
     /// </remarks>
-    public Int32 BatchPeriod { get; set; } = 30;
+    public Int32 BatchPeriod { get => _options.BatchPeriod; set => _options.BatchPeriod = value; }
 
     /// <summary>落盘保存周期。默认300秒</summary>
     /// <remarks>
@@ -77,14 +77,14 @@ public class TraceStatService : ITraceStatService
     /// 调小：数据持久化更快，系统重启时数据丢失少，但数据库UPDATE压力大。
     /// 调大：大幅减少数据库UPDATE次数，降低IO压力，但重启时可能丢失更多内存数据。
     /// </remarks>
-    public Int32 SavePeriod { get; set; } = 300;
+    public Int32 SavePeriod { get => _options.SavePeriod; set => _options.SavePeriod = value; }
 
     /// <summary>统计巡检周期（秒）。默认600秒</summary>
     /// <remarks>非热门应用由巡检按本周期重算当前小时与当天统计，替代每个批周期的全量重算，显著降低写放大；小时切换后由下一轮巡检收尾上一小时</remarks>
-    public Int32 PatrolPeriod { get; set; } = 600;
+    public Int32 PatrolPeriod { get => _options.PatrolPeriod; set => _options.PatrolPeriod = value; }
 
     /// <summary>启用启动恢复补算。默认true。仅接收数据上报的进程需要，用于补上重启丢失的内存增量；纯查看端进程设为false，避免与数据进程重复重算</summary>
-    public Boolean EnableRecovery { get; set; } = true;
+    public Boolean EnableRecovery { get => _options.EnableRecovery; set => _options.EnableRecovery = value; }
 
     /// <summary>应用级统计时排除长连接埋点。默认true，避免连接时长污染应用平均耗时与最大耗时</summary>
     public Boolean ExcludeWebSocket { get; set; } = true;
@@ -125,10 +125,16 @@ public class TraceStatService : ITraceStatService
 
     private Int32 _count;
     private readonly ITracer _tracer;
+    private readonly MonitorOptions _options;
 
     /// <summary>实例化追踪统计服务</summary>
     /// <param name="tracer">跟踪器</param>
-    public TraceStatService(ITracer tracer) => _tracer = tracer;
+    /// <param name="options">监控参数。为空时使用默认值</param>
+    public TraceStatService(ITracer tracer, MonitorOptions? options = null)
+    {
+        _tracer = tracer;
+        _options = options ?? new MonitorOptions();
+    }
 
     /// <summary>添加需要统计的追踪数据</summary>
     /// <param name="traces">追踪数据列表</param>

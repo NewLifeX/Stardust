@@ -1,4 +1,6 @@
-﻿using NewLife;
+﻿using Microsoft.Extensions.Options;
+using NewLife;
+using NewLife.Caching;
 using NewLife.Configuration;
 using NewLife.Log;
 using NewLife.Threading;
@@ -8,7 +10,7 @@ using XCode;
 namespace Stardust.Server.Services;
 
 /// <summary>Apollo 配置集成服务。定时从 Apollo 配置中心同步配置到本地 StarServer</summary>
-public class ApolloService : IHostedService
+public class ApolloService(ICacheProvider cacheProvider, IOptions<StartDelayOptions<ApolloService>> options) : IHostedService
 {
     private TimerX _timer;
 
@@ -17,7 +19,7 @@ public class ApolloService : IHostedService
     /// <returns>任务</returns>
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        _timer = new TimerX(DoApolloSync, null, 60_000, 300_000) { Async = true };
+        _timer = new TimerX(DoApolloSync, null, options.Value.StartDelay, 300_000) { Async = true };
 
         return Task.CompletedTask;
     }
@@ -36,6 +38,9 @@ public class ApolloService : IHostedService
     /// <param name="state">定时器状态参数</param>
     private void DoApolloSync(Object state)
     {
+        using var dlock = cacheProvider.Cache.AcquireLock("lock:ApolloService", 0, 300_000, false);
+        if (dlock == null) return;
+
         foreach (var item in AppConfig.FindAllWithCache())
         {
             if (!item.Enable || !item.EnableApollo || item.ApolloMetaServer.IsNullOrEmpty()) continue;

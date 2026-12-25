@@ -54,6 +54,7 @@ public class Startup
         AppMeter.SampleTarget = set.MeterSampleTarget;
 
         // 统计
+        services.AddSingleton<MonitorOptions>();
         services.AddSingleton<IAppDayStatService, AppDayStatService>();
         services.AddSingleton<ITraceItemStatService, TraceItemStatService>();
         services.AddSingleton<ITraceStatService, TraceStatService>();
@@ -62,7 +63,7 @@ public class Startup
         services.AddSingleton<IMySqlService, MySqlService>();
 
         services.AddSingleton<AppTokenService>();
-        services.AddSingleton<ConfigService>();
+        services.AddSingleton<ConfigService>().Configure<ConfigService>(opt => opt.StartDelay = 55_000);
         services.AddSingleton<AppOnlineService>();
         services.AddSingleton<DeployService>();
         services.AddSingleton<CertService>();
@@ -85,7 +86,7 @@ public class Startup
         services.AddSingleton<IDnsProvider, TencentCloudDnsProvider>();
         services.AddSingleton<IDnsProvider, UCloudDnsProvider>();
         services.AddSingleton<DnsProviderFactory>();
-        services.AddSingleton<DnsService>();
+        services.AddSingleton<DnsService>().Configure<DnsService>(opt => opt.StartDelay = 460_000);
 
         // 节点唤醒
         services.AddSingleton<NodeWakeService>();
@@ -99,9 +100,9 @@ public class Startup
         //services.AddResponseCompression();
 
         // 后台服务。数据保留，定时删除过期数据
-        services.AddHostedService<ApolloService>();
-        services.AddHostedService<NodeStatService>();
-        services.AddHostedService<FixDataHostedService>();
+        services.AddHostedService<ApolloService>().Configure<ApolloService>(opt => opt.StartDelay = 260_000);
+        services.AddHostedService<NodeStatService>().Configure<NodeStatService>(opt => opt.StartDelay = 460_000);
+        services.AddHostedService<FixDataHostedService>().Configure<FixDataHostedService>(opt => opt.StartDelay = 105_000);
         services.AddHostedService<PipelineRunner>();
 
         // 启用接口响应压缩
