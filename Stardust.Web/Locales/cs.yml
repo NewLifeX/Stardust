@@ -669,9 +669,10 @@
 "把该操作名加入排除名单": "Přidat tento název operace na seznam vyloučených"
 "安装命令": "Instalační příkaz"
 "安装框架": "Nainstalovat framework"
-"@(nodeName)。应用系统所在节点": "@(nodeName). Uzel, kde se nachází aplikační systém"
-"@(entity.AppName)埋点数据。该实例的相关埋点数据": "@(entity.AppName) data telemetrie. Příslušná data telemetrie této instance"
-"@(entity.AppName)监控。应用各个操作名在该日的监控数据": "@(entity.AppName) monitorování. Data monitorování jednotlivých názvů operací aplikace za daný den"
+"{0}。应用系统所在节点": "{0}. Uzel, kde se nachází aplikační systém"
+"{0}埋点数据。该实例的相关埋点数据": "{0} data telemetrie. Příslušná data telemetrie této instance"
+"{0}监控": "{0} monitorování"
+"{0}监控。应用各个操作名在该日的监控数据": "{0} monitorování. Data monitorování jednotlivých názvů operací aplikace za daný den"
 # 界面元数据词条
 "（长期有效）": "(Trvale platné)"
 "（有效至 {0}）": "(Platné do {0})"

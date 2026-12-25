@@ -669,9 +669,10 @@
 "把该操作名加入排除名单": "Dodaj tę nazwę operacji do listy wykluczeń"
 "安装命令": "Polecenie instalacji"
 "安装框架": "Zainstaluj strukturę"
-"@(nodeName)。应用系统所在节点": "@(nodeName). Węzeł, na którym znajduje się system aplikacji"
-"@(entity.AppName)埋点数据。该实例的相关埋点数据": "@(entity.AppName) dane telemetrii. Powiązane dane telemetrii tej instancji"
-"@(entity.AppName)监控。应用各个操作名在该日的监控数据": "@(entity.AppName) monitorowanie. Dane monitorowania poszczególnych nazw operacji aplikacji w danym dniu"
+"{0}。应用系统所在节点": "{0}. Węzeł, na którym znajduje się system aplikacji"
+"{0}埋点数据。该实例的相关埋点数据": "{0} dane telemetrii. Powiązane dane telemetrii tej instancji"
+"{0}监控": "{0} monitorowanie"
+"{0}监控。应用各个操作名在该日的监控数据": "{0} monitorowanie. Dane monitorowania poszczególnych nazw operacji aplikacji w danym dniu"
 # 界面元数据词条
 "（长期有效）": "(Ważne bezterminowo)"
 "（有效至 {0}）": "(Ważne do {0})"

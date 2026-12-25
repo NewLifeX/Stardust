@@ -72,7 +72,7 @@
                 {
                     <td>@entity.AppName</td>
                 }
-                <td class="text-center"><a href="@url1" title="@L.T("@(entity.AppName)监控。应用各个操作名在该日的监控数据")" target="_frame">@L.T("当日监控")</a></td>
+                <td class="text-center"><a href="@url1" title="@L.T("{0}监控。应用各个操作名在该日的监控数据", entity.AppName)" data-title="@L.T("{0}监控", entity.AppName)" target="_frame">@L.T("当日监控")</a></td>
                 <td class="text-right">@entity.Names.ToString("n0")</td>
                 <td class="text-right">@entity.Total.ToString("n0")</td>
                 <td class="text-right">@entity.RingRate.ToString("p2")</td>

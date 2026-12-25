@@ -669,9 +669,10 @@
 "把该操作名加入排除名单": "Diesen Vorgangsnamen zur Ausschlussliste hinzufügen"
 "安装命令": "Installationsbefehl"
 "安装框架": "Framework installieren"
-"@(nodeName)。应用系统所在节点": "@(nodeName). Knoten, auf dem das Anwendungssystem liegt"
-"@(entity.AppName)埋点数据。该实例的相关埋点数据": "@(entity.AppName) Telemetriedaten. Die zugehörigen Telemetriedaten dieser Instanz"
-"@(entity.AppName)监控。应用各个操作名在该日的监控数据": "@(entity.AppName) Überwachung. Überwachungsdaten der einzelnen Vorgangsnamen der Anwendung an diesem Tag"
+"{0}。应用系统所在节点": "{0}. Knoten, auf dem das Anwendungssystem liegt"
+"{0}埋点数据。该实例的相关埋点数据": "{0} Telemetriedaten. Die zugehörigen Telemetriedaten dieser Instanz"
+"{0}监控": "{0} Überwachung"
+"{0}监控。应用各个操作名在该日的监控数据": "{0} Überwachung. Überwachungsdaten der einzelnen Vorgangsnamen der Anwendung an diesem Tag"
 # 界面元数据词条
 "（长期有效）": "(Dauerhaft gültig)"
 "（有效至 {0}）": "(Gültig bis {0})"

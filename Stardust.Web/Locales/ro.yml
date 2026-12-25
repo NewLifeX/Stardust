@@ -669,9 +669,10 @@
 "把该操作名加入排除名单": "Adaugă acest nume de operație în lista de excluderi"
 "安装命令": "Comandă de instalare"
 "安装框架": "Instalează framework-ul"
-"@(nodeName)。应用系统所在节点": "@(nodeName). Nodul pe care se află sistemul de aplicații"
-"@(entity.AppName)埋点数据。该实例的相关埋点数据": "@(entity.AppName) date de telemetrie. Datele de telemetrie ale acestei instanțe"
-"@(entity.AppName)监控。应用各个操作名在该日的监控数据": "@(entity.AppName) monitorizare. Datele de monitorizare ale fiecărei operații a aplicației în ziua respectivă"
+"{0}。应用系统所在节点": "{0}. Nodul pe care se află sistemul de aplicații"
+"{0}埋点数据。该实例的相关埋点数据": "{0} date de telemetrie. Datele de telemetrie ale acestei instanțe"
+"{0}监控": "{0} monitorizare"
+"{0}监控。应用各个操作名在该日的监控数据": "{0} monitorizare. Datele de monitorizare ale fiecărei operații a aplicației în ziua respectivă"
 # 界面元数据词条
 "（长期有效）": "(Valabil permanent)"
 "（有效至 {0}）": "(Valabil până la {0})"

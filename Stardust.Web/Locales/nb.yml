@@ -669,9 +669,10 @@
 "把该操作名加入排除名单": "Legg dette operasjonsnavnet til utelatelseslisten"
 "安装命令": "Installasjonskommando"
 "安装框架": "Installer rammeverk"
-"@(nodeName)。应用系统所在节点": "@(nodeName). Noden der applikasjonssystemet ligger"
-"@(entity.AppName)埋点数据。该实例的相关埋点数据": "@(entity.AppName) telemetridata. Denne instansens relevante telemetridata"
-"@(entity.AppName)监控。应用各个操作名在该日的监控数据": "@(entity.AppName) overvåking. Overvåkingsdata for hvert operasjonsnavn i applikasjonen den dagen"
+"{0}。应用系统所在节点": "{0}. Noden der applikasjonssystemet ligger"
+"{0}埋点数据。该实例的相关埋点数据": "{0} telemetridata. Denne instansens relevante telemetridata"
+"{0}监控": "{0} overvåking"
+"{0}监控。应用各个操作名在该日的监控数据": "{0} overvåking. Overvåkingsdata for hvert operasjonsnavn i applikasjonen den dagen"
 # 界面元数据词条
 "（长期有效）": "(Permanent gyldig)"
 "（有效至 {0}）": "(Gyldig til {0})"
