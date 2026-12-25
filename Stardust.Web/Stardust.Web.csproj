@@ -33,6 +33,8 @@
 
   <ItemGroup>
     <Compile Include="..\Stardust.Server\Services\ApolloService.cs" Link="Services\ApolloService.cs" />
+    <Compile Include="..\Stardust.Server\Services\ServiceCollectionExtensions.cs" Link="Services\ServiceCollectionExtensions.cs" />
+    <Compile Include="..\Stardust.Server\Services\ServiceOptions.cs" Link="Services\ServiceOptions.cs" />
     <Compile Include="..\Stardust.Server\Services\AppDayStatService.cs" Link="Services\AppDayStatService.cs" />
     <Compile Include="..\Stardust.Server\Services\AppOnlineService.cs" Link="AppOnlineService.cs" />
     <Compile Include="..\Stardust.Server\Services\AppTokenService.cs" Link="Services\AppTokenService.cs" />

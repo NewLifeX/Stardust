@@ -35,6 +35,8 @@
   <!-- 与 Web 一致：通过 Compile Include 引用 Stardust.Server 的服务源码，不复制文件 -->
   <ItemGroup>
     <Compile Include="..\Stardust.Server\Services\ApolloService.cs" Link="Services\ApolloService.cs" />
+    <Compile Include="..\Stardust.Server\Services\ServiceCollectionExtensions.cs" Link="Services\ServiceCollectionExtensions.cs" />
+    <Compile Include="..\Stardust.Server\Services\ServiceOptions.cs" Link="Services\ServiceOptions.cs" />
     <Compile Include="..\Stardust.Server\Services\AppDayStatService.cs" Link="Services\AppDayStatService.cs" />
     <Compile Include="..\Stardust.Server\Services\AppOnlineService.cs" Link="AppOnlineService.cs" />
     <Compile Include="..\Stardust.Server\Services\AppTokenService.cs" Link="Services\AppTokenService.cs" />
