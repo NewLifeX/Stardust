@@ -136,6 +136,26 @@ describe('parseSampleRowsToGraph（SampleData 自解析，平移自原 TraceGrap
     expect(g.nodes[0].name).toBe('GET /x');
     expect(g.categories).toEqual([{ name: 'App' }]);
   });
+
+  it('语义化类型独立分类：page/error/vital/自定义 order；ws/block 与旧版带空白脏分类回退 App', () => {
+    const typedRows = [
+      { id: 1, appId: 7, appName: 'web', spanId: 's1', parentId: '', cost: 100, name: 'GET /page' },
+      { id: 2, appId: 7, appName: 'web', spanId: 's2', parentId: 's1', cost: 10, name: 'page:view /home', kind: 'page', displayName: 'page:view /home' },
+      { id: 3, appId: 7, appName: 'web', spanId: 's3', parentId: 's1', cost: 5, name: 'error:js', kind: 'error', displayName: 'error:js' },
+      { id: 4, appId: 7, appName: 'web', spanId: 's4', parentId: 's1', cost: 2, name: 'vital:lcp', kind: 'vital', displayName: 'vital:lcp' },
+      { id: 5, appId: 7, appName: 'web', spanId: 's5', parentId: 's1', cost: 8, name: 'order:submit', kind: 'order', displayName: 'order:submit' },
+      { id: 6, appId: 7, appName: 'web', spanId: 's6', parentId: 's1', cost: 1, name: 'ws:command', kind: 'ws', displayName: 'ws:command' },
+      { id: 7, appId: 7, appName: 'web', spanId: 's7', parentId: 's1', cost: 1, name: 'get localhost:5033/x', kind: 'get localhost', displayName: 'get localhost:5033/x' },
+    ];
+    const g = parseSampleRowsToGraph(typedRows);
+    expect(g.categories.map((c) => c.name)).toEqual(['App', 'page', 'error', 'vital', 'order']);
+    expect(g.nodes.map((n) => n.name)).toEqual(
+      expect.arrayContaining(['web', 'page:view /home', 'error:js', 'vital:lcp', 'order:submit']),
+    );
+    const names = g.nodes.map((n) => n.name);
+    expect(names).not.toContain('ws:command');
+    expect(names).not.toContain('get localhost:5033/x');
+  });
 });
 
 describe('buildGraphOption（layout 参数化）', () => {

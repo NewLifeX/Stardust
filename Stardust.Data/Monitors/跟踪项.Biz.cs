@@ -203,6 +203,22 @@ public partial class TraceItem : Entity<TraceItem>
         return "other";
     }
 
+    /// <summary>判断埋点种类是否适合作为调用链关系图的独立节点分类</summary>
+    /// <remarks>只接受以字母开头的语义化类型名称；长连接、阻塞命令以及旧版方法前缀产生的带空白脏分类回退到应用节点。</remarks>
+    /// <param name="kind">埋点种类</param>
+    /// <returns>是否作为独立分类</returns>
+    public static Boolean IsGraphKind(String kind)
+    {
+        if (kind.IsNullOrEmpty() || kind.EqualIgnoreCase("ws", "block")) return false;
+        if (!Char.IsLetter(kind[0])) return false;
+        for (var i = 1; i < kind.Length; i++)
+        {
+            var ch = kind[i];
+            if (!Char.IsLetterOrDigit(ch) && ch != '.' && ch != '_' && ch != '-') return false;
+        }
+        return true;
+    }
+
     /// <summary>判断是否 WebSocket 长连接端点</summary>
     /// <remarks>长连接埋点的“耗时”是连接存活时长，需与普通接口调用分开归类，避免污染平均耗时与超时告警</remarks>
     /// <param name="name">埋点名称</param>
@@ -225,6 +241,9 @@ public partial class TraceItem : Entity<TraceItem>
     public static Boolean IsBlocking(String name)
     {
         if (name.IsNullOrEmpty()) return false;
+
+        // URL、接口路径与页面路由中的冒号不是命令分隔符，不能按阻塞命令归类
+        if (name.IndexOf('/') >= 0) return false;
 
         // 命令在最后一节冒号之后，可能带参数后缀，如 XREADGROUP-GROUP
         var p = name.LastIndexOf(':');

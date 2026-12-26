@@ -143,9 +143,13 @@ export async function fetchSampleRows(request: Req, traceId: string, pageSize = 
   return Array.isArray(d) ? (d as SampleRow[]) : [];
 }
 
-const KIND_SET = new Set([
-  'api', 'http', 'rps', 'rpc', 'db', 'redis', 'mq', 'event', 'mqtt', 'modbus', 'biz', 'other',
-]);
+const GRAPH_KIND = /^[\p{L}][\p{L}\p{N}._-]*$/u;
+
+/** 与服务端 TraceItem.IsGraphKind 同口径：语义化类型独立成节点，ws/block 与旧版脏分类回退到 App。 */
+function isGraphKind(kind: string): boolean {
+  if (!kind || /^(ws|block)$/i.test(kind)) return false;
+  return GRAPH_KIND.test(kind);
+}
 
 /**
  * 复刻 MVC Graph：SampleData 行 → nodes/links/categories。
@@ -175,7 +179,7 @@ export function parseSampleRowsToGraph(list: SampleRow[]): {
     const ti = item.traceItem;
     const tiKind = (item.kind || ti?.kind || '') as string;
     const tiName = item.displayName || ti?.displayName || ti?.name || null;
-    if (appids.includes(appId) && tiKind && KIND_SET.has(tiKind.toLowerCase())) {
+    if (appids.includes(appId) && isGraphKind(tiKind)) {
       cat = tiKind.toLowerCase();
       name = tiName || item.appName || null;
 

@@ -93,7 +93,7 @@ public class TraceController : ControllerBaseX
             var cat = "App";
             var name = item.AppName;
             var ti = item.TraceItem;
-            if (appids.Contains(item.AppId) && ti != null && ti.Kind.EqualIgnoreCase("api", "http", "rps", "rpc", "db", "redis", "mq", "event", "mqtt", "modbus", "biz", "other"))
+            if (appids.Contains(item.AppId) && ti != null && TraceItem.IsGraphKind(ti.Kind))
             {
                 cat = ti.Kind;
                 name = ti.DisplayName ?? ti.Name;
