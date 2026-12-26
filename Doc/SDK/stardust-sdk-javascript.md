@@ -41,7 +41,9 @@ npm install @newlifex/stardust
         defer></script>
 ```
 
-`loader.js` 会动态加载同目录 `browser.js`，读取后端配置并自动启动埋点；后端可注入 `<meta name="traceparent" content="...">` 把整个页面链路（`page.load`/路由/fetch/XHR/手动 Span）关联到服务端链路。静态页面可用 `data-stardust-token-value` 直接配置短期 `bw_` Token；推荐 `data-stardust-token` 指向星尘的 `/stardust/browser-token`（或同域反代路径），令牌由星尘签发，应用后端不参与。npm 用户可使用 `bootstrap` 从配置端点引导（`init` 保持同步，接收 `tokenProvider` 等直接配置）：
+`loader.js` 会动态加载同目录 `browser.js`，读取后端配置并自动启动埋点；后端可注入 `<meta name="traceparent" content="...">` 把整个页面链路（`page:load`/路由/fetch/XHR/手动 Span）关联到服务端链路。静态页面可用 `data-stardust-token-value` 直接配置短期 `bw_` Token；推荐 `data-stardust-token` 指向星尘的 `/stardust/browser-token`（或同域反代路径），令牌由星尘签发，应用后端不参与。npm 用户可使用 `bootstrap` 从配置端点引导（`init` 保持同步，接收 `tokenProvider` 等直接配置）：
+
+浏览器自动埋点的名称按“URL 协议或 `类型:事件` 前缀”分类：HTTP(S) 请求使用去掉查询串与 fragment 的完整 URL，请求方法放在样本标签 `method=GET;url=...`；页面、错误与性能事件分别使用 `page:`、`error:`、`vital:` 前缀，例如 `page:view /chat/123`、`error:js`、`vital:lcp`。旧版 `GET /api/...` 等名称不再由新 SDK 生成；`excludes` 会继续匹配旧名称别名，详细迁移说明见 [JavaScript SDK README](../../SDK/JavaScript/README.md#浏览器自动埋点)。
 
 ```js
 import { bootstrap } from '@newlifex/stardust/browser';
@@ -76,7 +78,7 @@ await bootstrap({
 
   tracer.start(); // 自动安装页面加载、路由、JS 错误、fetch/XHR 埋点
 
-  const span = tracer.newSpan('submit-order');
+  const span = tracer.newSpan('order:submit');
   span.setTag('orderId=123');
   span.finish();
 </script>

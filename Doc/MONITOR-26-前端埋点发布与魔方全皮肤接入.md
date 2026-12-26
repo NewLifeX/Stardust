@@ -47,7 +47,7 @@
 
 ### 3.1 直报模式（默认）
 
-1. 魔方宿主输出入口页时注入星尘平台的 `<script src="{server}/loader.js" data-stardust-app data-stardust-server defer>`；如果当前请求存在 `DefaultSpan.Current`，同时注入 `<meta name="traceparent">`，让 `page.load` 接上后端链路。
+1. 魔方宿主输出入口页时注入星尘平台的 `<script src="{server}/loader.js" data-stardust-app data-stardust-server defer>`；如果当前请求存在 `DefaultSpan.Current`，同时注入 `<meta name="traceparent">`，让 `page:load` 接上后端链路。
 2. 星尘服务端的 `BrowserSdkController` 在根路径 `/loader.js` 与 `/browser.js` 直接托管两个脚本，loader 按同目录加载 `browser.js`，两者统一缓存 4 小时，不依赖外部 CDN。
 3. loader 按固定规则拉取 `{server}/stardust/browser-config?appId={appId}` 与 `{server}/stardust/browser-token`，令牌响应同时返回平台采集策略；首批埋点按固定条数与忽略项裁剪后上报到星尘 `/Trace/Report`，浏览器的应用密钥为空。
 
@@ -62,7 +62,7 @@
 - 浏览器埋点默认开启，但只有开关打开、有效 StarServer 地址与 AppId/AppKey 可用时才注入；未配置星尘地址时静默跳过。魔方设置只保留开关、模式下拉、AppId、Server 四项，AppId 与 Server 可由现有 `StarSetting` 的 `AppKey`/`Server` 提供。Loader/配置/令牌/中转路径全部固定，采样条数、忽略项、标签与报文体上限从星尘平台按 AppId 获取，不在魔方重复配置。
 - 直报跨域需要星尘服务端 `CorsOrigins` 允许魔方页面来源，并放行携带 `Authorization` 头的预检；生产必须启用 HTTPS。
 - 中转端点固定在 `/stardust/collect`，只接受 POST/JSON、限制报文不超过 1 MB、校验来源并按客户端 IP 每分钟最多 120 次的基础限流；前端埋点是公开可写通道，数据可作为信号，不能当审计证据。
-- 采集内容遵守最小化：默认不含 Cookie、Authorization、请求/响应体、表单值和 DOM 文本；URL 去掉查询串与 fragment。
+- 采集内容遵守最小化：默认不含 Cookie、Authorization、请求/响应体、表单值和 DOM 文本；埋点名称去掉查询串与 fragment，HTTP 样本标签的 `url` 保留完整地址用于定位，敏感参数应通过忽略规则排除。
 
 ## 4. 实施切片
 

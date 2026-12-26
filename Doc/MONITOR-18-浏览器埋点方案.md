@@ -51,7 +51,7 @@
 1. **一行接入**：一个 `<script>` 标签自动初始化，不写 `createTracer().start()`。
 2. **服务端可控配置**：固定配置端点与令牌响应携带平台应用跟踪器里的采集策略；正常/异常按固定条数在采集端裁剪，不传 0~1 采样率。
 3. **公开写入凭据**：短期签名 Token，前端永远不出现 App Secret。
-4. **页面级链路**：后端渲染 HTML 时注入 `traceparent`，让 `page.load` 与后端请求处于同一条链路。
+4. **页面级链路**：后端渲染 HTML 时注入 `traceparent`，让 `page:load` 与后端请求处于同一条链路。
 5. **两条接入链路**：默认浏览器直报星尘；受 CSP、广告拦截或企业出网策略限制时，可切换为应用后端中转，二者共用同一套埋点与安全模型。
 
 推荐的最小方案：**一个 loader 脚本 + 应用标识与星尘地址 + 固定配置/令牌端点 + 短期签名 Token + 中转模式 + W3C `traceparent`**，其余能力（Web Vitals、Session Replay、OTLP）后置。
@@ -163,7 +163,7 @@ await bootstrap({
   "requestTagLength": 1024,
   "maxBodySize": 1048576,
   "enableMeter": false,
-  "excludes": ["/health", "web.vital.*"],
+  "excludes": ["/health", "vital:*"],
   "tracePropagationTargets": ["https://api.example.com"],
   "ignoreUrls": [],
   "disabled": []
@@ -255,7 +255,7 @@ bw_{Base64Url(appId)}.{Base64Url(origin)}.{过期Unix秒}.{HMAC-SHA256 签名}
 <meta name="traceparent" content="00-<32hex-trace-id>-<16hex-span-id>-01">
 ```
 
-浏览器解析后，用该 TraceId/ParentId 创建 `page.load` Span；fetch/XHR 继续注入当前 Span 的 `traceparent`，后端 `TracerMiddleware` 用 `NewServerSpan` 接续链路。这样可得到 **浏览器 → 后端 → 数据库/Redis** 的完整链路。
+浏览器解析后，用该 TraceId/ParentId 创建 `page:load` Span；fetch/XHR 继续注入当前 Span 的 `traceparent`，后端 `TracerMiddleware` 用 `NewServerSpan` 接续链路。这样可得到 **浏览器 → 后端 → 数据库/Redis** 的完整链路。
 
 规则：
 
@@ -269,13 +269,15 @@ bw_{Base64Url(appId)}.{Base64Url(origin)}.{过期Unix秒}.{HMAC-SHA256 签名}
 
 | 能力 | 行为 |
 |------|------|
-| 页面加载 | `page.load`，Navigation Timing 作为 Tag |
-| SPA 路由 | `page.view <path>` |
-| JS 错误 | `js.error`，含未处理 Promise |
-| 资源错误 | `resource.error` |
-| fetch/XHR | 出站 Span、状态码/异常、`traceparent` 注入 |
-| Web Vitals | 离页时汇总 LCP/CLS/INP/FCP/TTFB 为 `web.vital.*`，标签含 `value` 与 `rating` |
+| fetch/XHR | 以去掉查询串与 fragment 的完整 URL 为名称（如 `https://api.example.com/api/users`），方法与完整 URL 进样本标签 `method=GET;url=...`；记录出站耗时、状态码/异常并注入 `traceparent` |
+| 页面加载 | `page:load`，Navigation Timing 作为 Tag |
+| SPA 路由 | `page:view <path>` |
+| JS 错误 | `error:js`，含未处理 Promise 与 `captureException` |
+| 资源错误 | `error:resource` |
+| Web Vitals | 离页时汇总 LCP/CLS/INP/FCP/TTFB 为 `vital:*`，标签含 `value` 与 `rating` |
 | 离页冲刷 | `sendBeacon`，回退 `fetch keepalive` |
+
+**命名与分类契约：** 名称的 URL 协议或第一个冒号前的前缀决定埋点种类，名称不再以 `GET`/`POST` 开头。HTTP(S) 名称直接使用完整 URL，服务端 `TraceItem.GetKind` 将 `http://`、`https://` 归类为 `http`；页面、错误与性能事件使用 `page:`、`error:`、`vital:` 前缀，`GetKind` 取首段作为种类。请求方法只放在样本标签里；同一 URL 的不同方法聚合到同一埋点项，样本标签保留方法差异供定位。旧版 SDK 的 `GET /api/users`、`page.load`、`page.view <path>`、`js.error`、`resource.error`、`web.vital.*` 仅存在于存量数据，服务端不改写历史名称；SDK 的 `excludes` 同时匹配新名称与对应旧名称，平台中写死旧名称的跟踪项规则仍需单独迁移。应用日统计把未归入 `api`/`http`/`db`/`mq`/`redis` 的语义类型统一计入 `Others`；调用链关系图将 `page`、`error`、`vital` 及自定义语义类型显示为独立节点分类，`ws`/`block` 与旧版带空白的脏分类仍回退到应用节点。
 
 `traceparent` 默认只注入同源请求；跨域目标需通过 `tracePropagationTargets` 显式配置，避免自定义头触发 CORS 预检并阻断业务请求。
 
@@ -307,7 +309,7 @@ tracer.withSpan(name, fn)         // 自动结束并维护当前 Span 上下文�
 
 - 默认不采集 Cookie、Authorization、请求/响应体、表单值和 DOM 文本。
 - Web Vitals 只采集性能数值，不含 DOM 文本、用户输入或资源内容。
-- URL 默认去掉查询串与 fragment；提供 `ignoreUrls`、`excludes` 与 `disabled` 做降噪。
+- 埋点名称默认去掉查询串与 fragment；HTTP 样本标签中的 `url` 保留完整地址用于定位，受 `maxTagLength` 截断。含敏感参数的地址应通过 `ignoreUrls`/`excludes` 避免采集；同时提供 `disabled` 做降噪。
 - 不在采集端使用 0~1 采样率；正常/异常按每个上报周期、每个埋点名称的固定条数裁剪，调用次数、错误数、总耗时与最大/最小耗时完整保留，避免吞吐与错误率失真。
 - 默认不采集用户身份。
 - 当前版本**尚未实现** `beforeSend`、`setUser`、`optIn`/`optOut` 与 Do Not Track；需要这些能力时按项目合规要求扩展，不要在接入文档中提前承诺。
@@ -397,14 +399,15 @@ Content-Type: application/json        # 或 application/x-gzip
 - 新增 `src/loader.js`：支持 `data-stardust-app/server/token/token-value/expire/trace-targets/release/env/max-samples/max-errors/max-tag-length/request-tag-length/max-body-size/excludes/debug`，兼容旧的 `data-app-id` 等属性；只给 `appId` 与 `server` 时自动推导固定配置、令牌和中转地址，不再提供采样比率。
 - 修复 `loader.js` 在 `defer`/`async` 下 `document.currentScript` 为空时取错 script 标签的问题；配置端点返回的空值不再覆盖页面显式配置。
 - 新增 `Stardust.init()`、`Stardust.captureException()`、`Stardust.flush()`。
-- 支持 `initialTraceparent`：`page.load` 可复用后端注入的 TraceId/ParentId。
-- 页面级链路连续性：`page.load`、`page.view`、fetch/XHR、手动 Span 共用同一页面 TraceId；有初始 `traceparent` 时整体挂到后端链路。
+- 支持 `initialTraceparent`：`page:load` 可复用后端注入的 TraceId/ParentId。
+- 页面级链路连续性：`page:load`、`page:view`、fetch/XHR、手动 Span 共用同一页面 TraceId；有初始 `traceparent` 时整体挂到后端链路。
 - 保留页面/路由/JS 错误/资源错误/fetch/XHR/离页冲刷。
 - 服务端 `GET /stardust/browser-config` 与 `POST /stardust/browser-token` 已实现（`BrowserController`），两者都返回该应用 `AppTracer` 的采集策略；`loader.js` 的令牌申请已与端点契约对齐（`POST` + JSON `{appId}`）。
 - 直报令牌升级为无状态 HMAC 签名令牌（应用 + 来源 + 过期）；上报优先走 `Authorization` 头；新增来源校验、上报限流与单次条数上限；旧随机令牌继续兼容。
 - 新增 `POST /Trace/ReportRelay` 与 `Stardust.Monitors.BrowserRelayClient`；浏览器 SDK 支持 `mode=relay` + `reportUrl`，loader 支持 `data-stardust-mode` / `data-stardust-report`。
 - 浏览器 SDK 移除 0~1 页面采样率：正常/异常样本按服务端下发的 `maxSamples`/`maxErrors` 固定条数裁剪（默认每周期每项 1 / 10 条），超出只累计统计；`maxBodySize` 超限时优先裁样本、保留统计，`excludes` 支持子串与通配符。直报在首批采集前等待令牌返回策略，中转从固定配置端点先取策略，上报响应再刷新。
-- 新增 Web Vitals 采集：LCP/CLS/INP/FCP/TTFB 在离页时汇总为 `web.vital.*`，默认开启，可用 `enableWebVitals:false` 或 `disabled:['vitals']` 关闭。
+- 新增 Web Vitals 采集：LCP/CLS/INP/FCP/TTFB 在离页时汇总为 `vital:*`，默认开启，可用 `enableWebVitals:false` 或 `disabled:['vitals']` 关闭。
+- 浏览器埋点命名治理：fetch/XHR 改为无查询串的完整 URL 名称，方法移入 `method=...;url=...` 标签；页面/错误/性能事件统一为 `page:`、`error:`、`vital:` 前缀；忽略 SDK 自身的浏览器配置与令牌端点；`excludes` 继续兼容旧名称别名。
 - 星尘服务端新增匿名 `GET/HEAD /loader.js` 与 `/browser.js`，从程序集内嵌资源自托管，不依赖外部 CDN；两者统一缓存 4 小时，11 个端点用例通过。
 - 魔方宿主统一接入：NewLife.Cube 核心为官方 Vue 与 10 套独立皮肤注入 loader（直报/中转）、`traceparent` meta 并提供 `/stardust/collect` 中转端点；NewLife.Cube `6.17.2026.1223-beta0142` 已发布，10 套独立皮肤均已升级依赖并通过 NuGet 还原构建。详见 [MONITOR-26](MONITOR-26-前端埋点发布与魔方全皮肤接入.md)。
 - 测试：`BrowserEndpointsTests`（配置下发、来源校验、令牌签发与上报、Authorization/查询串两种上报、来源不一致拒绝、冒名拒绝、令牌不得用于其它接口）+ `BrowserTokenServiceTests`（无状态签名、过期、篡改、来源绑定、旧令牌兼容、签发与上报限流）+ `TraceRelayTests` 5 例（强制归属、客户端IP、浏览器令牌与匿名拒绝、GZip、条数上限）+ 跨域预检 `CorsTests`；`BrowserRelayClientTests` 3 例；`npm test`（浏览器 relay 模式与 loader 用例）。
