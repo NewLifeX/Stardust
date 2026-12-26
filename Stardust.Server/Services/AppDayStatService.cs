@@ -51,6 +51,22 @@ public class AppDayStatService : IAppDayStatService
         _options = options ?? new MonitorOptions();
     }
 
+    /// <summary>按埋点类型汇总应用日统计各分类的次数</summary>
+    /// <remarks>未归入 api/http/db/mq/redis 五类主类型的语义类型统一计入“其它”，保证分类合计与总次数同口径。</remarks>
+    /// <param name="stat">目标应用日统计</param>
+    /// <param name="items">同一应用当天的日统计项，已按调用方策略排除不需要计入的类型</param>
+    public static void AggregateCategories(AppDayStat stat, IList<TraceDayStat> items)
+    {
+        if (stat == null || items == null) return;
+
+        stat.Apis = items.Where(e => e.Type == "api").Sum(e => e.Total);
+        stat.Https = items.Where(e => e.Type == "http").Sum(e => e.Total);
+        stat.Dbs = items.Where(e => e.Type == "db").Sum(e => e.Total);
+        stat.Mqs = items.Where(e => e.Type == "mq").Sum(e => e.Total);
+        stat.Redis = items.Where(e => e.Type == "redis").Sum(e => e.Total);
+        stat.Others = items.Where(e => e.Type is not ("api" or "http" or "db" or "mq" or "redis")).Sum(e => e.Total);
+    }
+
     /// <summary>添加需要统计的应用日期，去重</summary>
     /// <param name="date">统计日期</param>
     public void Add(DateTime date)
@@ -127,12 +143,7 @@ public class AppDayStatService : IAppDayStatService
             if (vs2.Count > 0) st.MinCost = vs2.Min(e => e.MinCost);
 
             // 分类统计，应用有可能缺失某些类别
-            st.Apis = ds.Where(e => e.Type == "api").Sum(e => e.Total);
-            st.Https = ds.Where(e => e.Type == "http").Sum(e => e.Total);
-            st.Dbs = ds.Where(e => e.Type == "db").Sum(e => e.Total);
-            st.Mqs = ds.Where(e => e.Type == "mq").Sum(e => e.Total);
-            st.Redis = ds.Where(e => e.Type == "redis").Sum(e => e.Total);
-            st.Others = ds.Where(e => e.Type == "other").Sum(e => e.Total);
+            AggregateCategories(st, ds);
 
             // 计算埋点个数
             st.Names = ns.Where(e => e.AppId == appId).Count();

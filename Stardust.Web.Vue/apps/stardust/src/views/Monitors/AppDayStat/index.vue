@@ -11,7 +11,7 @@ import { toUrl } from '@/utils/routeLink';
  *      接口数 Apis / Http请求 Https / 数据库 Dbs / 消息队列 Mqs / Redis缓存 Redis / 其它 Others /
  *      创建时间 CreateTime / 更新时间 UpdateTime
  *  - 「当日监控」独立链接列：/Monitors/TraceDayStat?appId=&date=（MVC 独立列，不依赖 TraceUrl）。
- *  - 分项列 Apis/Https/Dbs/Mqs/Redis/Others 在 MVC 中均链接到当日监控并带 type 参数，已还原为链接列。
+ *  - 分项列 Apis/Https/Dbs/Mqs/Redis 链接到当日监控并带 type 参数；Others 是未归入五类主类型的合计，直接打开当日全部埋点。
  *  - 行着色 ErrorRate 阈值；总计行聚合（RingRate/ErrorRate/Cost/MaxCost/MinCost 均值，其余求和）。
  *  - 图表（控制器 Search 权威）：双图
  *      图1（调用次数轴）：总次数 / 接口数 / Http请求 / 数据库 / 消息队列 / Redis / 其它 / 错误数(次轴,红)
@@ -82,7 +82,7 @@ const TYPE_MAP: Record<string, string> = {
   Dbs: 'db',
   Mqs: 'mq',
   Redis: 'redis',
-  Others: 'other',
+  Others: '',
 };
 
 const showAppCol = computed(() => !(appIdFilter.value != null && appIdFilter.value > 0));
@@ -127,9 +127,10 @@ function cellText(row: Row, key: string): string {
 function dayMonitorUrl(row: Row): string {
   return toUrl('/Monitors/TraceDayStat', { appId: row.AppId, date: formatDate(row.StatDate) });
 }
-/** 分项列链接（带 type 参数） */
+/** 分项列链接；其它是未归入五类主类型的合计，直接查看当日全部埋点 */
 function typeDetailUrl(row: Row, key: string): string {
-  return `${dayMonitorUrl(row)}&type=${TYPE_MAP[key]}`;
+  const type = TYPE_MAP[key];
+  return type ? `${dayMonitorUrl(row)}&type=${type}` : dayMonitorUrl(row);
 }
 
 function rowClassName({ row }: { row: Row }): string {
@@ -427,9 +428,9 @@ onMounted(async () => {
               >
                 {{ cellText(row, c.name) }}
               </el-link>
-              <!-- 分项列：链接当日监控并带 type 参数 -->
+              <!-- 分项列：前五类链接当日监控并带 type；其它直接查看当日全部埋点 -->
               <el-link
-                v-else-if="TYPE_MAP[c.name] && row.AppId != null"
+                v-else-if="TYPE_MAP[c.name] !== undefined && row.AppId != null"
                 type="primary"
                 :underline="false"
                 :href="typeDetailUrl(row, c.name)"

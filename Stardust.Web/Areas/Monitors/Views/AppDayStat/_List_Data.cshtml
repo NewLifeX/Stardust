@@ -86,7 +86,7 @@
                 <td class="text-right"><a href="@url1&type=db">@entity.Dbs.ToString("n0")</a></td>
                 <td class="text-right"><a href="@url1&type=mq">@entity.Mqs.ToString("n0")</a></td>
                 <td class="text-right"><a href="@url1&type=redis">@entity.Redis.ToString("n0")</a></td>
-                <td class="text-right"><a href="@url1&type=other">@entity.Others.ToString("n0")</a></td>
+                <td class="text-right"><a href="@url1">@entity.Others.ToString("n0")</a></td>
                 <td class="text-center">@entity.CreateTime.ToFullString("")</td>
                 <td class="text-center">@entity.UpdateTime.ToFullString("")</td>
                 @if (this.Has(PermissionFlags.Detail, PermissionFlags.Update, PermissionFlags.Delete))
