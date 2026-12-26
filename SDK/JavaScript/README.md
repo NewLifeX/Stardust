@@ -3,7 +3,7 @@
 星尘监控（Stardust APM）JavaScript/Node.js SDK，零运行时依赖，支持 Node.js 14+ 与现代浏览器。
 
 - **Node.js**：应用性能心跳、埋点聚合、GZip 上报、令牌自动续期、进程退出自动刷新；默认自动埋点 HTTP 出入站、`pg`/`mysql2`、`redis`/`ioredis`。
-- **浏览器**：单文件 UMD 或 `loader.js` + `data-stardust-*` 一行接入、稳定 ClientId、页面加载/路由/AJAX/JS 错误自动埋点、`sendBeacon` 离页上报；fetch/XHR 自动注入 `traceparent`，支持后端注入 `initialTraceparent` 关联 `page.load`。
+- **浏览器**：单文件 UMD 或 `loader.js` + `data-stardust-*` 一行接入、稳定 ClientId、页面加载/路由/AJAX/JS 错误自动埋点、`sendBeacon` 离页上报；fetch/XHR 自动注入 `traceparent`，支持后端注入 `initialTraceparent` 关联 `page:load`。
 
 Node.js 上报通过 `?Token=...` 查询参数携带令牌；浏览器直报的普通请求通过 `Authorization: Bearer <token>` 请求头携带令牌，`sendBeacon` 离页冲刷无法设置请求头，仍用 `?Token=`。响应兼容 `{ code: 0, data: {...} }` 与直接返回数据对象两种形态，业务失败返回 `{ code, message }`。
 
@@ -41,7 +41,7 @@ ESM 包入口（`src/*.mjs`）包装 CommonJS 实现，Node ESM 与 Vite/webpack
         defer></script>
 ```
 
-`loader.js` 动态加载同目录的 `browser.js`，从 `{server}/stardust/browser-config?appId={appId}` 读取平台下发的采集策略，再向 `{server}/stardust/browser-token` POST `{ appId }` 申请 10 分钟短期令牌，然后启动页面/路由/fetch/XHR/JS 错误埋点。配置端点与令牌端点仍允许在非魔方场景显式覆盖，但标准接入无需填写路径。埋点直接上报星尘，**不经过应用后端**。后端可在 HTML 中注入 `<meta name="traceparent" content="...">`（或 `stardust-traceparent`），把 `page.load` 关联到服务端链路。
+`loader.js` 动态加载同目录的 `browser.js`，从 `{server}/stardust/browser-config?appId={appId}` 读取平台下发的采集策略，再向 `{server}/stardust/browser-token` POST `{ appId }` 申请 10 分钟短期令牌，然后启动页面/路由/fetch/XHR/JS 错误埋点。配置端点与令牌端点仍允许在非魔方场景显式覆盖，但标准接入无需填写路径。埋点直接上报星尘，**不经过应用后端**。后端可在 HTML 中注入 `<meta name="traceparent" content="...">`（或 `stardust-traceparent`），把 `page:load` 关联到服务端链路。
 
 静态站点也可以不用配置端点：
 
@@ -65,7 +65,7 @@ ESM 包入口（`src/*.mjs`）包装 CommonJS 实现，Node ESM 与 Vite/webpack
         data-stardust-server="https://star.example.com:6600"
         data-stardust-max-samples="2"
         data-stardust-max-errors="5"
-        data-stardust-excludes="/health*,web.vital.*"
+        data-stardust-excludes="/health*,vital:*"
         data-stardust-disabled="resource"
         defer></script>
 ```
@@ -74,7 +74,7 @@ ESM 包入口（`src/*.mjs`）包装 CommonJS 实现，Node ESM 与 Vite/webpack
 - `excludes` 支持子串匹配与 `*`/`?` 通配，命中的埋点不进入样本，也不占用条数。
 - `ignoreUrls` 与 `disabled` 仅保留为 SDK 本地降噪能力；魔方宿主不再暴露这些配置，统一使用平台策略。
 
-Web Vitals 默认开启，离页时汇总 LCP/CLS/INP/FCP/TTFB 为 `web.vital.*`（标签含 `value` 与 `rating`）。需要关闭时用 `data-stardust-vitals="false"`，或在 JS 配置传 `disabled: ['vitals']` / `enableWebVitals: false`。
+Web Vitals 默认开启，离页时汇总 LCP/CLS/INP/FCP/TTFB 为 `vital:*`（标签含 `value` 与 `rating`）。需要关闭时用 `data-stardust-vitals="false"`，或在 JS 配置传 `disabled: ['vitals']` / `enableWebVitals: false`。
 
 ### 中转模式（经应用后端）
 
@@ -120,7 +120,7 @@ await flush();
 |-----|------|
 | `bootstrap(options)` | 异步：拉取配置端点、合并配置、解析并注入 `tokenUrl` 令牌提供者，创建并启动追踪器，返回 `Promise<tracer>` |
 | `init(options)` | 同步创建并启动追踪器（不拉取配置端点）；需要手动控制时使用 |
-| `captureException(err, { tag })` | 手动上报异常，生成 `js.error` Span |
+| `captureException(err, { tag })` | 手动上报异常，生成 `error:js` Span |
 | `flush()` | 立即上报当前聚合数据 |
 | `createTracer(options)` / `tracer.start()` | 只创建 / 手动启动，适合自定义 `tokenProvider` 等高级接入 |
 | `version` | SDK 版本号 |
@@ -458,16 +458,25 @@ installAutoInstrumentation(tracer);
 
 `autoInstrument: true`（默认）或手动 `installBrowserInterceptors(tracer)`：
 
-| 类型 | 埋点名称 | 说明 |
-|------|----------|------|
-| fetch | `GET /api/users` | 同源取 pathname；跨域取 `host+pathname`；忽略查询串 |
-| XMLHttpRequest | `POST /api/order` | 同上；状态码 `>= 400` 或网络失败记错误 |
-| 页面加载 | `page.load` | Tag：`dns=..;tcp=..;ttfb=..;dom=..;load=..` |
-| SPA 路由 | `page.view /users` | 包装 `pushState` / `replaceState`，监听 `popstate` / `hashchange`，连续重复路径去重 |
-| JS 错误 | `js.error` | `window.error` 与 `unhandledrejection` |
-| 资源错误 | `resource.error` | 捕获阶段监听图片/脚本/样式加载失败 |
+**命名规则：类型的依据只能来自名称的 URL 协议或第一个冒号前的前缀，不能再把请求方法塞进名称。**
 
-自动忽略包含 `/Trace/`、`/App/Login`、`/App/Ping` 的请求，避免自监控递归。
+- HTTP(S) 自动埋点直接使用去掉查询串与 fragment 的完整 URL 作名称，例如 `https://api.example.com/api/users`。服务端按 `https://`/`http://` 归类为 `http`，同源和跨域不再使用两套格式。
+- 请求方法只写入数据标签，不进入名称：`method=GET;url=https://api.example.com/api/users?x=1`。`url` 保留完整地址（含查询串与 fragment）便于定位，受 `maxTagLength` 截断。
+- 非 HTTP 事件统一使用 `前缀:事件`：冒号前是类型，冒号后才是事件或操作。手动埋点推荐 `order:submit` 这类稳定名称，动态信息写到 `setTag`。
+
+| 类型 | 埋点名称 | 数据标签 / 说明 |
+|------|----------|-----------------|
+| fetch | `https://api.example.com/api/users` | `method=GET;url=<完整 URL>`；去掉名称中的查询串与 fragment，状态码 `>= 400` 或网络失败记错误 |
+| XMLHttpRequest | `https://api.example.com/api/order` | `method=POST;url=<完整 URL>`；同 URL 的 GET/POST 聚合到同一名称，方法差异看样本标签 |
+| 页面加载 | `page:load` | Tag：`dns=..;tcp=..;ttfb=..;dom=..;load=..` |
+| SPA 路由 | `page:view /users` | 包装 `pushState` / `replaceState`，监听 `popstate` / `hashchange`，连续重复路径去重 |
+| JS 错误 | `error:js` | `window.error` 与 `unhandledrejection`；`captureException` 也使用此名称 |
+| 资源错误 | `error:resource` | 捕获阶段监听图片/脚本/样式加载失败；错误内容与 Tag 记录资源地址 |
+| Web Vitals | `vital:lcp` 等 | 离页上报 `vital:ttfb/fcp/lcp/cls/inp`，标签含 `value` 与 `rating` |
+
+自动忽略包含 `/Trace/`、`/App/Login`、`/App/Ping`、`/stardust/browser-config`、`/stardust/browser-token` 的请求与上报地址本身，避免自监控递归。服务端按名称首段推导种类，因此新名称会自动落到 `http`、`page`、`error`、`vital`。
+
+升级兼容：旧版 SDK 上报的 `GET /api/users`、`page.load`、`page.view /users`、`js.error`、`resource.error`、`web.vital.*` 保留在存量数据中，服务端不会改写历史名称。`excludes` 会同时匹配新名称和对应旧名称（如 `web.vital.*`、`GET /api/*`），便于逐步迁移；平台中已写死旧名称的跟踪项聚合规则需另外调整，不能靠 SDK 别名自动迁移。
 
 fetch/XHR 出站请求自动注入 `traceparent`（`00-<traceId>-<spanId>-01`），使用出站 Span 的 TraceId/SpanId；手动设置的 `traceparent` 不会被覆盖。浏览器侧可使用 `tracer.withSpan(name, fn)` 建立手动上下文。
 
@@ -543,7 +552,7 @@ const result = await tracer.withSpan('operation-name', async (span) => {
   "Info": { "Id": 12345, "Name": "MyApp", "Version": "1.1.0" },
   "Builders": [
     {
-      "Name": "GET /api/users",
+      "Name": "https://api.example.com/api/users",
       "StartTime": 1707744000000,
       "EndTime": 1707744060000,
       "Total": 150,

@@ -457,11 +457,11 @@ async function main() {
             assert.strictEqual(manual.Samples[0].Tag, 'manual-tag', '样本 Tag 应匹配');
             assert.strictEqual(manual.Samples[0].TraceId, INITIAL_TRACE_ID, '页面内手动埋点应复用页面 TraceId');
 
-            const pageLoad = findBuilder(body, 'page.load');
+            const pageLoad = findBuilder(body, 'page:load');
             assert.ok(pageLoad, '应包含页面加载埋点');
             assert.strictEqual(pageLoad.Samples[0].Tag, 'dns=20;tcp=60;ttfb=50;dom=100;load=50', '页面加载 Tag 应匹配');
-            assert.strictEqual(pageLoad.Samples[0].TraceId, INITIAL_TRACE_ID, 'page.load 应复用后端 TraceId');
-            assert.strictEqual(pageLoad.Samples[0].ParentId, INITIAL_PARENT_ID, 'page.load 应挂到后端 SpanId 下');
+            assert.strictEqual(pageLoad.Samples[0].TraceId, INITIAL_TRACE_ID, 'page:load 应复用后端 TraceId');
+            assert.strictEqual(pageLoad.Samples[0].ParentId, INITIAL_PARENT_ID, 'page:load 应挂到后端 SpanId 下');
 
             assert.strictEqual(tracer.period, 15, 'Period 应被应用');
             assert.strictEqual(tracer.maxSamples, 2, 'MaxSamples 应被应用');
@@ -508,14 +508,15 @@ async function main() {
             });
         });
 
-        await test('fetch 拦截器生成 METHOD path 埋点', async () => {
-            assert.strictEqual(tracer._builders.has('GET /api/data'), false, '初始不应存在');
+        await test('fetch 使用全 URL 作为埋点名，方法与 URL 写入标签', async () => {
+            assert.strictEqual(tracer._builders.has('https://example.com/api/data'), false, '初始不应存在');
 
             await fakeWindow.fetch('/api/data?q=1');
-            const sameOrigin = tracer._builders.get('GET /api/data');
-            assert.ok(sameOrigin, '同源请求应生成路径埋点');
+            const sameOrigin = tracer._builders.get('https://example.com/api/data');
+            assert.ok(sameOrigin, '同源请求应生成全 URL 埋点');
+            assert.strictEqual(tracer._builders.has('GET /api/data'), false, '名称不应再带 GET 前缀');
             assert.strictEqual(sameOrigin.total, 1, '同源请求计数应匹配');
-            assert.strictEqual(sameOrigin.samples[0].tag, 'https://example.com/api/data?q=1', 'Tag 应为完整 URL');
+            assert.strictEqual(sameOrigin.samples[0].tag, 'method=GET;url=https://example.com/api/data?q=1', 'Tag 应包含方法与完整 URL');
 
             const dataCalls = findCalls('/api/data?q=1');
             const dataHeaders = dataCalls[dataCalls.length - 1].init.headers || {};
@@ -524,9 +525,14 @@ async function main() {
             assert.strictEqual(traceparent.split('-')[1], INITIAL_TRACE_ID, 'fetch 应复用页面 TraceId');
             assert.strictEqual(sameOrigin.samples[0].traceId, INITIAL_TRACE_ID, 'fetch 埋点应复用页面 TraceId');
 
+            await fakeWindow.fetch('/api/data?q=2', { method: 'POST' });
+            assert.strictEqual(sameOrigin.total, 2, '同 URL 的 GET/POST 应聚合到同一埋点');
+            assert.strictEqual(sameOrigin.samples[1].tag, 'method=POST;url=https://example.com/api/data?q=2', 'POST 方法应写入标签');
+
             await fakeWindow.fetch('https://api.example.com/users?x=1');
-            const crossOrigin = tracer._builders.get('GET api.example.com/users');
-            assert.ok(crossOrigin, '跨域请求应生成 host+path 埋点');
+            const crossOrigin = tracer._builders.get('https://api.example.com/users');
+            assert.ok(crossOrigin, '跨域请求应生成完整 URL 埋点');
+            assert.strictEqual(crossOrigin.samples[0].tag, 'method=GET;url=https://api.example.com/users?x=1');
             const crossCalls = findCalls('https://api.example.com/users?x=1');
             assert.strictEqual(
                 getHeaderValue(crossCalls[crossCalls.length - 1].init.headers, 'traceparent'),
@@ -534,26 +540,48 @@ async function main() {
                 '跨域请求默认不注入 traceparent，避免触发 CORS 预检'
             );
 
+            await fakeWindow.fetch('https://api.example.com:8443/orders?x=1');
+            const withPort = tracer._builders.get('https://api.example.com:8443/orders');
+            assert.ok(withPort, '带非默认端口的跨域请求应保留端口于完整 URL 名称中');
+            assert.strictEqual(withPort.samples[0].tag, 'method=GET;url=https://api.example.com:8443/orders?x=1');
+
             await fakeWindow.fetch('/api/fail');
-            const failed = tracer._builders.get('GET /api/fail');
+            const failed = tracer._builders.get('https://example.com/api/fail');
             assert.ok(failed, '失败请求应生成埋点');
             assert.strictEqual(failed.errors, 1, '状态码 >=400 应计为错误');
+
+            for (const name of tracer._builders.keys()) {
+                assert.ok(!/^(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS) /.test(name), '自动埋点名称不应以请求方法开头: ' + name);
+            }
 
             const countBefore = tracer._builders.size;
             await fakeWindow.fetch('/Trace/Report?Token=x');
             await fakeWindow.fetch('/App/Login');
             await fakeWindow.fetch('/App/Ping');
-            assert.strictEqual(tracer._builders.size, countBefore, '监控接口不应生成埋点');
+            await fakeWindow.fetch('/stardust/browser-config?appId=BrowserApp');
+            await fakeWindow.fetch('/stardust/browser-token', { method: 'POST' });
+            assert.strictEqual(tracer._builders.size, countBefore, '监控接口与 SDK 自身端点不应生成埋点');
+
+            const savedExcludes = tracer.excludes;
+            try {
+                tracer.excludes = ['GET /legacy/*'];
+                await fakeWindow.fetch('/legacy/ping');
+                assert.strictEqual(tracer._builders.has('https://example.com/legacy/ping'), false, '旧版 GET 路径排除规则应继续生效');
+            } finally {
+                tracer.excludes = savedExcludes;
+            }
         });
 
-        await test('XMLHttpRequest 拦截器生成埋点', async () => {
+        await test('XMLHttpRequest 使用全 URL 名称并把方法放入标签', async () => {
             const xhr = new FakeXMLHttpRequest();
             xhr.open('POST', '/api/xhr?q=1');
             xhr.send();
 
-            const builder = tracer._builders.get('POST /api/xhr');
+            const builder = tracer._builders.get('https://example.com/api/xhr');
             assert.ok(builder, 'XHR 应生成埋点');
+            assert.strictEqual(tracer._builders.has('POST /api/xhr'), false, 'XHR 名称不应再带 POST 前缀');
             assert.strictEqual(builder.total, 1, 'XHR 计数应匹配');
+            assert.strictEqual(builder.samples[0].tag, 'method=POST;url=https://example.com/api/xhr?q=1', 'XHR 标签应包含方法与完整 URL');
             assert.ok(/^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/.test(xhr.headers.traceparent || ''), 'XHR 应注入 traceparent');
             assert.strictEqual(xhr.headers.traceparent.split('-')[1], INITIAL_TRACE_ID, 'XHR 应复用页面 TraceId');
         });
@@ -585,22 +613,22 @@ async function main() {
             assert.strictEqual(second.traceId, INITIAL_TRACE_ID, '多个页面内 Span 应共享同一 TraceId');
         });
 
-        await test('SPA 路由变化生成 page.view 埋点且去重', async () => {
+        await test('SPA 路由变化生成 page:view 埋点且去重', async () => {
             fakeWindow.history.pushState({}, '', '/app/users?id=1');
-            const users = tracer._builders.get('page.view /app/users');
-            assert.ok(users, 'pushState 应生成 page.view');
+            const users = tracer._builders.get('page:view /app/users');
+            assert.ok(users, 'pushState 应生成 page:view');
             assert.strictEqual(users.total, 1, '首次路由计数应为 1');
 
             fakeWindow.history.pushState({}, '', '/app/users?id=2');
-            assert.strictEqual(tracer._builders.get('page.view /app/users').total, 1, '连续相同路径应去重');
+            assert.strictEqual(tracer._builders.get('page:view /app/users').total, 1, '连续相同路径应去重');
 
             fakeWindow.history.pushState({}, '', '/app/orders');
-            assert.ok(tracer._builders.get('page.view /app/orders'), '新路径应生成埋点');
+            assert.ok(tracer._builders.get('page:view /app/orders'), '新路径应生成埋点');
 
             location.href = 'https://example.com/app/home';
             location.pathname = '/app/home';
             fakeWindow._emit('popstate');
-            assert.ok(tracer._builders.get('page.view /app/home'), 'popstate 应生成埋点');
+            assert.ok(tracer._builders.get('page:view /app/home'), 'popstate 应生成埋点');
         });
 
         await test('JS 错误、Promise 拒绝与资源错误生成埋点', async () => {
@@ -612,20 +640,20 @@ async function main() {
                 error: new Error('boom'),
             });
 
-            const jsError = tracer._builders.get('js.error');
-            assert.ok(jsError, '应生成 js.error');
-            assert.strictEqual(jsError.total, 1, 'js.error 计数应匹配');
+            const jsError = tracer._builders.get('error:js');
+            assert.ok(jsError, '应生成 error:js');
+            assert.strictEqual(jsError.total, 1, 'error:js 计数应匹配');
             assert.ok(jsError.errorSamples[0].error.indexOf('Error: boom') >= 0, '错误消息应被记录');
             assert.ok(jsError.errorSamples[0].tag.indexOf('source=app.js') >= 0, 'Tag 应包含来源');
 
             fakeWindow._emit('unhandledrejection', { reason: new Error('rejected') });
-            assert.strictEqual(tracer._builders.get('js.error').total, 2, 'Promise 拒绝应计入 js.error');
+            assert.strictEqual(tracer._builders.get('error:js').total, 2, 'Promise 拒绝应计入 error:js');
 
             fakeWindow._emit('error', {
                 target: { tagName: 'IMG', src: 'https://example.com/missing.png' },
             });
-            const resourceError = tracer._builders.get('resource.error');
-            assert.ok(resourceError, '应生成 resource.error');
+            const resourceError = tracer._builders.get('error:resource');
+            assert.ok(resourceError, '应生成 error:resource');
             assert.ok(resourceError.errorSamples[0].error.indexOf('IMG') >= 0, '资源错误应记录元素类型');
         });
 
@@ -856,11 +884,19 @@ async function main() {
             }
         });
 
-        await test('excludes 支持子串与 * 通配符', () => {
+        await test('excludes 支持新名称、通配符与旧名称别名', () => {
             const excluded = new BrowserTracer({ server: SERVER, appId: 'ExcludeApp', excludes: ['/health', 'web.vital.*'] });
             assert.strictEqual(excluded._isIgnoredName('GET /health'), true, '子串应命中');
             assert.strictEqual(excluded._isIgnoredName('web.vital.lcp'), true, '通配符应命中');
             assert.strictEqual(excluded._isIgnoredName('GET /users'), false, '无关埋点不应被忽略');
+            assert.strictEqual(excluded._isIgnoredName('https://api.example.com/health/live'), true, '全 URL 应命中原路径子串');
+            assert.strictEqual(excluded._isIgnoredName('vital:lcp', 'web.vital.lcp'), true, '旧版通配符应通过别名命中');
+            assert.strictEqual(excluded._isIgnoredName('error:js', 'js.error'), false, '无关埋点的旧别名不应误伤');
+
+            const modern = new BrowserTracer({ server: SERVER, appId: 'ExcludeNewApp', excludes: ['vital:*', 'error:resource'] });
+            assert.strictEqual(modern._isIgnoredName('vital:lcp'), true, '新前缀通配符应命中');
+            assert.strictEqual(modern._isIgnoredName('error:resource'), true, '新事件名应命中');
+            assert.strictEqual(modern._isIgnoredName('error:js'), false, '未命中的新事件名不应忽略');
         });
 
         await test('ignoreUrls 命中的地址不生成埋点', () => {
@@ -903,12 +939,12 @@ async function main() {
                 assert.strictEqual(reports.length, 1, '应上报一次');
                 const body = parseBody(reports[0]);
                 ['ttfb', 'fcp', 'lcp', 'cls', 'inp'].forEach(function (name) {
-                    assert.ok(findBuilder(body, 'web.vital.' + name), '应包含 ' + name);
+                    assert.ok(findBuilder(body, 'vital:' + name), '应包含 ' + name);
                 });
 
-                const cls = findBuilder(body, 'web.vital.cls');
+                const cls = findBuilder(body, 'vital:cls');
                 assert.strictEqual(cls.Samples[0].Tag, 'value=0.050;rating=good');
-                const lcp = findBuilder(body, 'web.vital.lcp');
+                const lcp = findBuilder(body, 'vital:lcp');
                 assert.strictEqual(lcp.Samples[0].Tag, 'value=1234;rating=good');
             } finally {
                 await vitalsTracer.stop();
@@ -1033,6 +1069,7 @@ async function main() {
 
                 const span = BrowserTracer.captureException(new Error('boot fail'), { tag: 'stage=boot' });
                 assert.ok(span, 'bootstrap 后 captureException 可用');
+                assert.strictEqual(span.name, 'error:js', 'captureException 应使用 error:js 名称');
                 assert.strictEqual(fakeWindow.Stardust.tracer, booted);
                 assert.strictEqual(fakeWindow.Stardust.bootstrap, BrowserTracer.bootstrap);
             } finally {

@@ -406,6 +406,8 @@
         if (text.indexOf('/Trace/') !== -1) return true;
         if (text.indexOf('/App/Login') !== -1) return true;
         if (text.indexOf('/App/Ping') !== -1) return true;
+        if (text.indexOf('/stardust/browser-config') !== -1) return true;
+        if (text.indexOf('/stardust/browser-token') !== -1) return true;
 
         // 上报地址本身必须忽略，否则中转模式下会把自己转发的请求再次采集
         var report = tracer && tracer._reportUrl;
@@ -462,7 +464,31 @@
         return false;
     }
 
-    function buildSpanName(method, url, win) {
+    /**
+     * 生成 HTTP 埋点名称。使用去掉查询串与 fragment 的完整 URL，类型直接由协议确定。
+     * 请求方法不进入名称，统一写入 method 数据标签。
+     * @param {String} url 绝对 URL
+     * @param {*} win 浏览器窗口
+     * @returns {String} 埋点名称
+     */
+    function buildRequestSpanName(url, win) {
+        try {
+            var parsed = new URL(String(url), getHref(win));
+            if (parsed.origin && parsed.origin !== 'null') return parsed.origin + (parsed.pathname || '/');
+            return parsed.href.split('#')[0].split('?')[0];
+        } catch (err) {
+            return String(url || '').split('#')[0].split('?')[0];
+        }
+    }
+
+    /**
+     * 生成旧版 HTTP 埋点名称，仅用于继续匹配历史 excludes 规则，不再上报。
+     * @param {String} method 请求方法
+     * @param {String} url 请求地址
+     * @param {*} win 浏览器窗口
+     * @returns {String} 旧版埋点名称
+     */
+    function buildLegacyRequestSpanName(method, url, win) {
         var parsed = null;
         try {
             parsed = new URL(String(url), getHref(win));
@@ -486,6 +512,36 @@
 
         var path = sameOrigin ? (parsed.pathname || '/') : (parsed.host + (parsed.pathname || '/'));
         return method + ' ' + path;
+    }
+
+    /**
+     * 生成 HTTP 请求标签。方法用于识别请求，URL 放在最后一项。
+     * @param {String} method 请求方法
+     * @param {String} url 请求地址
+     * @returns {String} 标签
+     */
+    function buildRequestTag(method, url) {
+        return 'method=' + String(method || 'GET').toUpperCase() + ';url=' + String(url || '');
+    }
+
+    /**
+     * 创建自动埋点 Span，并附带仅用于匹配历史 excludes 规则的内部别名。
+     * @param {StardustTracer} tracer 追踪器
+     * @param {String} name 埋点名称
+     * @param {String} [legacyName] 旧版名称
+     * @param {String|Object} [parentId] 父 Span ID 或上下文选项
+     * @returns {Object} Span
+     */
+    function newAutoSpan(tracer, name, legacyName, parentId) {
+        var span = tracer.newSpan(name, parentId);
+        if (legacyName && legacyName !== name) {
+            try {
+                Object.defineProperty(span, '_stardustLegacyName', { value: String(legacyName), enumerable: false });
+            } catch (err) {
+                span._stardustLegacyName = String(legacyName);
+            }
+        }
+        return span;
     }
 
     function truncate(value, limit) {
@@ -892,7 +948,7 @@
             if (!span) return;
 
             var name = String(span.name || '');
-            if (this._isIgnoredName(name)) return;
+            if (this._isIgnoredName(name, span._stardustLegacyName)) return;
 
             var limit = this.maxTagLength;
             if (span.tag && span.tag.length > limit) span.tag = span.tag.substring(0, limit);
@@ -964,7 +1020,7 @@
             var rating = num <= good ? 'good' : (num <= needs ? 'needs-improvement' : 'poor');
             var text = digits > 0 ? num.toFixed(digits) : String(Math.round(num));
 
-            var span = this.newSpan('web.vital.' + name);
+            var span = newAutoSpan(this, 'vital:' + name, 'web.vital.' + name);
             span.setTag('value=' + text + ';rating=' + rating);
             span.finish();
         }
@@ -972,16 +1028,19 @@
         /**
          * 判断名称是否忽略。
          * @param {String} name 名称
+         * @param {String} [legacyName] 旧版名称，用于兼容历史 excludes 规则
          * @returns {Boolean} 是否忽略
          * @private
          */
-        _isIgnoredName(name) {
+        _isIgnoredName(name, legacyName) {
             if (!name) return false;
             if (isIgnoredUrl(name, this)) return true;
 
-            for (var i = 0; i < this.excludes.length; i++) {
-                var item = this.excludes[i];
-                if (matchesExcludeName(name, item)) return true;
+            var names = legacyName && legacyName !== name ? [name, legacyName] : [name];
+            for (var n = 0; n < names.length; n++) {
+                for (var i = 0; i < this.excludes.length; i++) {
+                    if (matchesExcludeName(names[n], this.excludes[i])) return true;
+                }
             }
             return false;
         }
@@ -1817,8 +1876,8 @@
                     url = resolveAbsoluteUrl(resolveRequestUrl(input), win);
                     method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
                     if (!isIgnoredUrl(url, tracer)) {
-                        span = tracer.newSpan(buildSpanName(method, url, win));
-                        span.setTag(truncate(url, tracer._tagLimit()));
+                        span = newAutoSpan(tracer, buildRequestSpanName(url, win), buildLegacyRequestSpanName(method, url, win));
+                        span.setTag(truncate(buildRequestTag(method, url), tracer._tagLimit()));
                         if (shouldPropagateTrace(tracer, url)) actualInit = buildFetchInit(win, input, init, span);
                     }
                 } catch (err) {
@@ -1945,8 +2004,8 @@
                     var absolute = resolveAbsoluteUrl(xhr.__stardustUrl, win);
                     if (!isIgnoredUrl(absolute, tracer)) {
                         var method = String(xhr.__stardustMethod || 'GET').toUpperCase();
-                        span = tracer.newSpan(buildSpanName(method, absolute, win));
-                        span.setTag(truncate(absolute, tracer._tagLimit()));
+                        span = newAutoSpan(tracer, buildRequestSpanName(absolute, win), buildLegacyRequestSpanName(method, absolute, win));
+                        span.setTag(truncate(buildRequestTag(method, absolute), tracer._tagLimit()));
 
                         try {
                             var sentHeaders = xhr.__stardustHeaders || {};
@@ -2043,9 +2102,12 @@
 
                     tracer._pageLoadEmitted = true;
                     var initial = tracer._initialTraceparent;
-                    var span = initial
-                        ? tracer.newSpan('page.load', { parentId: initial.spanId, traceId: initial.traceId })
-                        : tracer.newSpan('page.load');
+                    var span = newAutoSpan(
+                        tracer,
+                        'page:load',
+                        'page.load',
+                        initial ? { parentId: initial.spanId, traceId: initial.traceId } : undefined
+                    );
                     span.setTag(buildNavigationTag(entry));
                     span.finish();
                 } catch (err) {
@@ -2098,7 +2160,7 @@
                     if (next === tracer._lastViewPath) return;
                     tracer._lastViewPath = next;
 
-                    var span = tracer.newSpan('page.view ' + next);
+                    var span = newAutoSpan(tracer, 'page:view ' + next, 'page.view ' + next);
                     span.setTag(truncate(getHref(win), tracer._tagLimit()));
                     span.finish();
                 } catch (err) {
@@ -2175,7 +2237,7 @@
                         var resourceUrl = target.currentSrc || target.src || target.href || '';
                         if (isIgnoredUrl(resourceUrl, tracer)) return;
 
-                        var resourceSpan = tracer.newSpan('resource.error');
+                        var resourceSpan = newAutoSpan(tracer, 'error:resource', 'resource.error');
                         resourceSpan.setError('Resource failed: ' + String(tagName) + ' ' + resourceUrl);
                         resourceSpan.setTag(truncate(resourceUrl || getHref(win), tracer._tagLimit()));
                         resourceSpan.finish();
@@ -2192,7 +2254,7 @@
                     var tag = 'source=' + source + ';line=' + line + ';col=' + col;
                     if (err && err.stack) tag += '\n' + String(err.stack);
 
-                    var span = tracer.newSpan('js.error');
+                    var span = newAutoSpan(tracer, 'error:js', 'js.error');
                     span.setError(message);
                     span.setTag(truncate(tag, tracer._tagLimit()));
                     span.finish();
@@ -2206,7 +2268,7 @@
                     if (tracer._isDisabled('error')) return;
 
                     var reason = event && event.reason;
-                    var span = tracer.newSpan('js.error');
+                    var span = newAutoSpan(tracer, 'error:js', 'js.error');
                     span.setError(reason ? formatError(reason) : 'Unhandled promise rejection');
 
                     var tag = 'type=unhandledrejection';
@@ -2634,7 +2696,7 @@
         var tracer = defaultTracer || (root && root.Stardust ? root.Stardust.tracer : null);
         if (!tracer || typeof tracer.newSpan !== 'function') return null;
 
-        var span = tracer.newSpan('js.error');
+        var span = newAutoSpan(tracer, 'error:js', 'js.error');
         if (options && options.tag) span.setTag(options.tag);
         span.setError(err);
         span.finish();

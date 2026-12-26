@@ -120,7 +120,7 @@ export interface BrowserTracerOptions {
     enableMeter?: boolean;
     /** 是否自动安装浏览器埋点，默认 true */
     autoInstrument?: boolean;
-    /** 后端注入的 W3C traceparent，用于把 page.load 关联到服务端链路 */
+    /** 后端注入的 W3C traceparent，用于把 page:load 关联到服务端链路 */
     initialTraceparent?: string;
     /** traceparent 传播目标，默认仅同源；支持 '*'、origin/主机名或正则 */
     tracePropagationTargets?: string | RegExp | Array<string | RegExp>;
@@ -132,7 +132,7 @@ export interface BrowserTracerOptions {
     disabled?: string | string[];
     /** 是否采集 Web Vitals（LCP/CLS/INP/FCP/TTFB），默认 true */
     enableWebVitals?: boolean;
-    /** 排除的埋点名称（子串匹配，支持 * 与 ? 通配） */
+    /** 排除的埋点名称（子串匹配，支持 * 与 ? 通配；自动埋点同时匹配旧版名称别名） */
     excludes?: string[];
 }
 
