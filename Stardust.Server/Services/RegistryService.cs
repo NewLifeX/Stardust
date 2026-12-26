@@ -19,6 +19,8 @@ namespace Stardust.Server.Services;
 /// <summary>注册服务。处理应用注册、登录认证、服务注册与发现的核心服务</summary>
 public class RegistryService : DefaultDeviceService<App, AppOnline>
 {
+    private const String SecretMatchedKey = "Stardust.SecretMatched";
+
     private readonly AppOnlineService _appOnline;
     private readonly IPasswordProvider _passwordProvider;
     private readonly AppSessionManager _sessionManager;
@@ -121,7 +123,11 @@ public class RegistryService : DefaultDeviceService<App, AppOnline>
             app.WriteHistory(HistoryAction.ApplicationAuthentication, false, L.TLog("An application with an empty secret cannot log in. Set a Secret for this application in the registry or enable re-registration."), null, ip, context.ClientId);
             return false;
         }
-        if (app.Secret.EqualIgnoreCase(request.Secret)) return true;
+        if (app.Secret.EqualIgnoreCase(request.Secret))
+        {
+            context[SecretMatchedKey] = true;
+            return true;
+        }
 
         if (_setting.SaltTime > 0 && _passwordProvider is SaltPasswordProvider saltProvider)
         {
@@ -134,6 +140,7 @@ public class RegistryService : DefaultDeviceService<App, AppOnline>
             return false;
         }
 
+        context[SecretMatchedKey] = true;
         return true;
     }
 
@@ -271,9 +278,10 @@ public class RegistryService : DefaultDeviceService<App, AppOnline>
         app.LastIP = ip;
         app.UpdateIP = ip;
 
-        // 密钥配对成功，仅显式临时放行模式（Temporary）自动关闭重注册窗口，防止长期开启被冒用；可信接入/开放模式保持长期有效
-        // 跟随全局（Default）的应用不改写自身配置，窗口语义由全局默认统一控制
-        if (app.ReRegister == ReRegisterModes.Temporary && !app.Secret.IsNullOrEmpty()) app.ReRegister = ReRegisterModes.Off;
+        // 仅客户端实际携带正确密钥登录时才关闭临时放行窗口，防止旧客户端尚未保存新密钥就被提前关窗、之后永久鉴权失败。
+        // 错密钥经 Register 放行的登录不算收敛；可信接入/开放模式保持长期有效，跟随全局（Default）的应用不改写自身配置
+        if (context[SecretMatchedKey] is true && app.ReRegister == ReRegisterModes.Temporary && !app.Secret.IsNullOrEmpty())
+            app.ReRegister = ReRegisterModes.Off;
 
         app.Update();
 

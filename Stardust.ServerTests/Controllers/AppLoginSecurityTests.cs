@@ -154,6 +154,33 @@ public class AppLoginSecurityTests : StarTestBase
         }
     }
 
+    [Fact(DisplayName = "临时放行模式下，错密钥登录不提前关窗，携带正确密钥后才收敛")]
+    public async Task Login_ExistingApp_Temporary_WrongSecret_KeepsWindowOpen()
+    {
+        var name = "sec_" + Rand.NextString(8);
+        var app = new App { Name = name, Secret = "secret-rec-004", Enable = true, ReRegister = ReRegisterModes.Temporary };
+        app.Insert();
+        try
+        {
+            // 旧客户端仍在用旧密钥：临时放行应继续有效，不能因首次放行就关闭窗口
+            var body1 = await Login(name, "wrong-secret");
+            Assert.Contains("\"token\"", body1, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("secret-rec-004", body1, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(ReRegisterModes.Temporary, App.FindByName(name)?.ReRegister);
+            Assert.Contains(name, App.FindAllReRegisterWindow().Select(e => e.Name));
+
+            // 客户端保存并改用新密钥后，下一次登录才完成收敛并关窗
+            var body2 = await Login(name, "secret-rec-004");
+            Assert.Contains("\"token\"", body2, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(ReRegisterModes.Off, App.FindByName(name)?.ReRegister);
+            Assert.DoesNotContain(name, App.FindAllReRegisterWindow().Select(e => e.Name));
+        }
+        finally
+        {
+            app.Delete();
+        }
+    }
+
     [Fact(DisplayName = "已存在应用显式关闭重注册时，错误密钥登录被拒绝（回归保护）")]
     public async Task Login_ExistingApp_DefaultOff_Rejected()
     {
