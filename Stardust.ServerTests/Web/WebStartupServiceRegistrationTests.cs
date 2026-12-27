@@ -15,7 +15,7 @@ public class WebStartupServiceRegistrationTests
 
         Assert.Contains("services.AddHttpClient();", source);
         Assert.Contains("services.AddSingleton<IMySqlService, MySqlService>();", source);
-        Assert.Contains("services.AddHostedService(s => (MySqlService)s.GetRequiredService<IMySqlService>());", source);
+        Assert.Contains("services.AddHostedService(s => (MySqlService)s.GetRequiredService<IMySqlService>()).Configure<MySqlService>(opt => opt.StartDelay = 90_000);", source);
     }
 
     [Fact]
