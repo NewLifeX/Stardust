@@ -23,7 +23,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="NewLife.XCode" Version="12.4.2026.1223-beta1607" />
+    <PackageReference Include="NewLife.XCode" Version="12.4.2026.1227-beta0343" />
   </ItemGroup>
 
   <ItemGroup>
