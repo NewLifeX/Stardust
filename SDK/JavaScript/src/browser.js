@@ -354,11 +354,6 @@
         return null;
     }
 
-    function getBlobConstructor(win) {
-        var ctor = getWindowProperty(win, 'Blob');
-        return typeof ctor === 'function' ? ctor : null;
-    }
-
     function getEventTarget(win) {
         try {
             if (win && typeof win.addEventListener === 'function') return win;
@@ -1730,7 +1725,7 @@
         }
 
         /**
-         * 使用 sendBeacon 上报，失败时退回 fetch keepalive。
+         * 使用 fetch keepalive 上报，令牌仅放在 Authorization 请求头，避免进入 URL 访问日志。
          * @private
          */
         _beaconFlush() {
@@ -1740,27 +1735,16 @@
 
                 var payload = this._buildReportPayload(builders);
                 var json = JSON.stringify(payload);
-                var url = this._reportUrl;
-                if (this._token) url += (url.indexOf('?') === -1 ? '?' : '&') + 'Token=' + encodeURIComponent(this._token || '');
-
-                var nav = this._nav;
-                var BlobCtor = getBlobConstructor(this._win);
-                if (nav && typeof nav.sendBeacon === 'function' && BlobCtor) {
-                    var sent = false;
-                    try {
-                        sent = nav.sendBeacon(url, new BlobCtor([json], { type: 'application/json' }));
-                    } catch (err) {
-                        sent = false;
-                    }
-                    if (sent !== false) return;
-                }
+                var headers = { 'Content-Type': 'application/json' };
+                if (!this.relay && this._token) headers.Authorization = 'Bearer ' + this._token;
 
                 if (this._fetchImpl) {
                     try {
-                        var promise = this._fetchImpl(url, {
+                        var promise = this._fetchImpl(this._reportUrl, {
                             method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
+                            headers: headers,
                             body: json,
+                            credentials: this.credentials,
                             keepalive: true,
                         });
                         if (promise && typeof promise.catch === 'function') promise.catch(function () { });

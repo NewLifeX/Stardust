@@ -153,13 +153,6 @@ class FakePerformanceObserver {
     }
 }
 
-class FakeBlob {
-    constructor(parts, options) {
-        this.parts = parts || [];
-        this.type = options && options.type ? options.type : '';
-    }
-}
-
 const fetchCalls = [];
 let loginCalls = 0;
 const reportResponse = {
@@ -250,7 +243,6 @@ const fakeWindow = createEventTarget({
     sessionStorage: new MemoryStorage(),
     fetch: fakeFetch,
     XMLHttpRequest: FakeXMLHttpRequest,
-    Blob: FakeBlob,
     PerformanceObserver: FakePerformanceObserver,
 });
 
@@ -271,7 +263,6 @@ setGlobal('localStorage', fakeWindow.localStorage);
 setGlobal('sessionStorage', fakeWindow.sessionStorage);
 setGlobal('fetch', fakeFetch);
 setGlobal('XMLHttpRequest', FakeXMLHttpRequest);
-setGlobal('Blob', FakeBlob);
 setGlobal('PerformanceObserver', FakePerformanceObserver);
 
 // 必须在前面的全局伪造完成后再加载 SDK
@@ -472,23 +463,31 @@ async function main() {
             assert.ok(tracer._reportTimer, '上报定时器应存在');
         });
 
-        await test('pagehide 使用 sendBeacon 上报', async () => {
+        await test('pagehide 使用 fetch keepalive 上报，令牌只放 Authorization 头', async () => {
             const span = tracer.newSpan('beacon.span');
             span.finish();
             assert.strictEqual(tracer._builders.size, 1, '应有一个待上报构建器');
 
             beaconCalls.length = 0;
+            fetchCalls.length = 0;
             fakeWindow._emit('pagehide');
 
-            assert.strictEqual(beaconCalls.length, 1, '应调用 sendBeacon');
-            assert.ok(beaconCalls[0].url.indexOf('/Trace/Report?Token=') !== -1, 'Beacon 地址应正确');
-            assert.ok(beaconCalls[0].data instanceof FakeBlob, 'Beacon 应发送 Blob');
-            assert.strictEqual(beaconCalls[0].data.type, 'application/json', 'Blob 类型应为 application/json');
+            const reports = findCalls('/Trace/Report');
+            assert.strictEqual(beaconCalls.length, 0, '不应调用 sendBeacon');
+            assert.strictEqual(reports.length, 1, '应使用 fetch 上报一次');
+            const call = reports[0];
+            assert.strictEqual(call.url, SERVER + '/Trace/Report', '上报 URL 不应携带令牌');
+            assert.strictEqual(call.init.method, 'POST', '离页上报应使用 POST');
+            assert.strictEqual(call.init.keepalive, true, '离页上报应使用 keepalive');
+            assert.strictEqual(call.init.credentials, 'same-origin', '离页上报应沿用默认凭据模式');
+            assert.strictEqual(getHeaderValue(call.init.headers, 'Content-Type'), 'application/json', '应发送 JSON 正文');
+            assert.ok(tracer._token, '离页时应有可用令牌');
+            assert.strictEqual(getHeaderValue(call.init.headers, 'Authorization'), 'Bearer ' + tracer._token, '令牌应放在 Authorization 头');
 
-            const payload = JSON.parse(beaconCalls[0].data.parts[0]);
-            assert.strictEqual(payload.Version, '2.3.4', 'Beacon 应携带 Version');
-            assert.ok(findBuilder(payload, 'beacon.span'), 'Beacon 应包含待上报构建器');
-            assert.strictEqual(tracer._builders.size, 0, 'Beacon 后构建器应清空');
+            const payload = parseBody(call);
+            assert.strictEqual(payload.Version, '2.3.4', '离页上报应携带 Version');
+            assert.ok(findBuilder(payload, 'beacon.span'), '离页上报应包含待上报构建器');
+            assert.strictEqual(tracer._builders.size, 0, '离页上报后构建器应清空');
         });
 
         await test('页面隐藏暂停心跳，恢复可见立即心跳', async () => {
@@ -759,15 +758,23 @@ async function main() {
                 appId: 'RelayBeaconApp',
                 reportUrl: SERVER + '/stardust/collect',
             });
-            const before = beaconCalls.length;
             try {
+                relayTracer._token = 'relay-should-not-leak';
                 const span = relayTracer.newSpan('relay.beacon');
                 span.finish();
+                beaconCalls.length = 0;
+                fetchCalls.length = 0;
                 relayTracer._beaconFlush();
 
-                assert.strictEqual(beaconCalls.length, before + 1, '应使用 sendBeacon');
-                const call = beaconCalls[beaconCalls.length - 1];
-                assert.strictEqual(call.url, SERVER + '/stardust/collect', 'Beacon 地址应为中转地址');
+                assert.strictEqual(beaconCalls.length, 0, '不应调用 sendBeacon');
+                const reports = findCalls('/stardust/collect');
+                assert.strictEqual(reports.length, 1, '应使用 fetch 上报一次');
+                const call = reports[0];
+                assert.strictEqual(call.url, SERVER + '/stardust/collect', '离页上报地址应为中转地址');
+                assert.strictEqual(call.url.indexOf('Token='), -1, '中转模式 URL 不应携带令牌');
+                assert.strictEqual(call.init.keepalive, true, '中转离页上报应使用 keepalive');
+                assert.strictEqual(getHeaderValue(call.init.headers, 'Authorization'), null, '中转模式不应带 Authorization 头');
+                assert.ok(findBuilder(parseBody(call), 'relay.beacon'), '中转离页报文应包含埋点项');
             } finally {
                 await relayTracer.stop();
             }
