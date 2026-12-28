@@ -12,7 +12,7 @@
 - ✅ 心跳保活，携带应用性能信息（Node：RSS/堆/CPU/GC；浏览器：JS 堆/硬件线程数等）
 - ✅ APM 埋点：手动 Span、同名聚合、GZip 上报、动态采样
 - ✅ Node.js：`http`/`https`/`fetch` 出入站、`http.createServer`、Express/Koa 中间件、进程退出自动冲刷；自动埋点 `pg`/`mysql2`、`redis`/`ioredis`
-- ✅ 浏览器：UMD 单文件、页面加载/SPA 路由/JS 错误/资源错误/fetch/XHR/Web Vitals 自动埋点、`sendBeacon` 离页上报
+- ✅ 浏览器：UMD 单文件、页面加载/SPA 路由/JS 错误/资源错误/fetch/XHR/Web Vitals 自动埋点、`fetch keepalive` 离页上报
 - ✅ 两种上报链路：默认浏览器直报星尘（短期签名令牌，不经应用后端），或切换 `mode: 'relay'` 经应用后端 `Trace/ReportRelay` 转发
 - ✅ 采集端按服务端下发的固定条数裁剪正常/异常样本（默认每周期每项 1 / 10 条），支持 `maxBodySize` 报文体上限与 `excludes` 忽略项；npm 提供 ESM/CJS 入口与类型声明
 - ✅ 跨服务链路：Web 入口解析 W3C `traceparent`，出站 HTTP 自动注入

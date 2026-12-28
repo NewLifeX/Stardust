@@ -3,9 +3,9 @@
 星尘监控（Stardust APM）JavaScript/Node.js SDK，零运行时依赖，支持 Node.js 14+ 与现代浏览器。
 
 - **Node.js**：应用性能心跳、埋点聚合、GZip 上报、令牌自动续期、进程退出自动刷新；默认自动埋点 HTTP 出入站、`pg`/`mysql2`、`redis`/`ioredis`。
-- **浏览器**：单文件 UMD 或 `loader.js` + `data-stardust-*` 一行接入、稳定 ClientId、页面加载/路由/AJAX/JS 错误自动埋点、`sendBeacon` 离页上报；fetch/XHR 自动注入 `traceparent`，支持后端注入 `initialTraceparent` 关联 `page:load`。
+- **浏览器**：单文件 UMD 或 `loader.js` + `data-stardust-*` 一行接入、稳定 ClientId、页面加载/路由/AJAX/JS 错误自动埋点、`fetch keepalive` 离页上报；fetch/XHR 自动注入 `traceparent`，支持后端注入 `initialTraceparent` 关联 `page:load`。
 
-Node.js 上报通过 `?Token=...` 查询参数携带令牌；浏览器直报的普通请求通过 `Authorization: Bearer <token>` 请求头携带令牌，`sendBeacon` 离页冲刷无法设置请求头，仍用 `?Token=`。响应兼容 `{ code: 0, data: {...} }` 与直接返回数据对象两种形态，业务失败返回 `{ code, message }`。
+Node.js 上报通过 `?Token=...` 查询参数携带令牌；浏览器直报的普通上报和离页冲刷都通过 `Authorization: Bearer <token>` 请求头携带令牌，不把令牌放入 URL。响应兼容 `{ code: 0, data: {...} }` 与直接返回数据对象两种形态，业务失败返回 `{ code, message }`。
 
 ---
 
@@ -172,13 +172,17 @@ await flush();
 </script>
 ```
 
-页面卸载或进入后台时，直报模式会调用 `sendBeacon`（中转模式改用 `reportUrl`，且不携带星尘令牌）；`sendBeacon` 无法加请求头，所以令牌放在查询参数，普通上报仍走 `Authorization` 请求头：
+页面卸载或进入后台时，直报模式会调用 `fetch(..., { keepalive: true })` 冲刷数据（中转模式改用 `reportUrl`，且不携带星尘令牌）。普通上报与离页上报都把令牌放在 `Authorization: Bearer <token>` 请求头，URL 不携带令牌；`keepalive` 让请求在页面关闭后仍尽量完成：
 
 ```js
-navigator.sendBeacon(`${server}/Trace/Report?Token=...`, new Blob([json], { type: 'application/json' }));
+await fetch(`${server}/Trace/Report`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: json,
+    credentials: 'same-origin',
+    keepalive: true,
+});
 ```
-
-`sendBeacon` 不可用时自动退回 `fetch(..., { keepalive: true })`。
 
 ### ClientId 与令牌缓存
 
@@ -539,7 +543,7 @@ const result = await tracer.withSpan('operation-name', async (span) => {
 
 - Node.js 普通上报：`POST /Trace/Report?Token=...`，JSON 正文。
 - Node.js 大报文（正文 > 1024 字节）：`POST /Trace/ReportRaw?Token=...`，`Content-Type: application/x-gzip`，GZip 压缩正文。
-- 浏览器直报：`POST /Trace/Report`，JSON 正文，令牌放 `Authorization: Bearer <token>` 请求头；离页 `sendBeacon` 无法加头，改用 `?Token=` 查询参数。
+- 浏览器直报：普通上报和离页上报均为 `POST /Trace/Report`，JSON 正文，令牌放 `Authorization: Bearer <token>` 请求头，不进入 URL；离页使用 `fetch keepalive`。
 - 浏览器中转：`POST <reportUrl>`（通常为 `/stardust/collect`），不带星尘令牌；应用后端鉴权后转发到星尘 `POST /Trace/ReportRelay?Token=<应用JWT>`。
 - 上报正文：
 

@@ -46,7 +46,7 @@
 
 ## 1. 结论
 
-浏览器埋点不需要照搬 Sentry/Datadog 的完整 RUM 能力。星尘已经具备页面加载、SPA 路由、JS/资源错误、fetch/XHR 自动埋点、`sendBeacon` 离页冲刷和 W3C `traceparent` 注入，缺的是：
+浏览器埋点不需要照搬 Sentry/Datadog 的完整 RUM 能力。星尘已经具备页面加载、SPA 路由、JS/资源错误、fetch/XHR 自动埋点、`fetch keepalive` 离页冲刷和 W3C `traceparent` 注入，缺的是：
 
 1. **一行接入**：一个 `<script>` 标签自动初始化，不写 `createTracer().start()`。
 2. **服务端可控配置**：固定配置端点与令牌响应携带平台应用跟踪器里的采集策略；正常/异常按固定条数在采集端裁剪，不传 0~1 采样率。
@@ -218,7 +218,7 @@ bw_{Base64Url(appId)}.{Base64Url(origin)}.{过期Unix秒}.{HMAC-SHA256 签名}
 - 校验不依赖共享缓存，多实例无需 Redis；`BrowserTokenSecret` 需各实例一致。
 - 兼容旧版随机令牌：不是签名结构的 `bw_` 令牌继续按缓存校验，自然过期后退出。
 
-上报时优先使用 `Authorization: Bearer bw_xxx`，避免令牌进入 URL 访问日志；`sendBeacon` 无法加头，离页冲刷仍用 `?Token=`。
+普通上报和离页冲刷统一使用 `Authorization: Bearer bw_xxx`，不把令牌放入 URL，避免进入 URL 访问日志。
 
 安全防线：
 
@@ -275,7 +275,7 @@ bw_{Base64Url(appId)}.{Base64Url(origin)}.{过期Unix秒}.{HMAC-SHA256 签名}
 | JS 错误 | `error:js`，含未处理 Promise 与 `captureException` |
 | 资源错误 | `error:resource` |
 | Web Vitals | 离页时汇总 LCP/CLS/INP/FCP/TTFB 为 `vital:*`，标签含 `value` 与 `rating` |
-| 离页冲刷 | `sendBeacon`，回退 `fetch keepalive` |
+| 离页冲刷 | `fetch keepalive`，令牌放在 `Authorization` 请求头 |
 
 **命名与分类契约：** 名称的 URL 协议或第一个冒号前的前缀决定埋点种类，名称不再以 `GET`/`POST` 开头。HTTP(S) 名称直接使用完整 URL，服务端 `TraceItem.GetKind` 将 `http://`、`https://` 归类为 `http`；页面、错误与性能事件使用 `page:`、`error:`、`vital:` 前缀，`GetKind` 取首段作为种类。请求方法只放在样本标签里；同一 URL 的不同方法聚合到同一埋点项，样本标签保留方法差异供定位。旧版 SDK 的 `GET /api/users`、`page.load`、`page.view <path>`、`js.error`、`resource.error`、`web.vital.*` 仅存在于存量数据，服务端不改写历史名称；SDK 的 `excludes` 同时匹配新名称与对应旧名称，平台中写死旧名称的跟踪项规则仍需单独迁移。应用日统计把未归入 `api`/`http`/`db`/`mq`/`redis` 的语义类型统一计入 `Others`；调用链关系图将 `page`、`error`、`vital` 及自定义语义类型显示为独立节点分类，`ws`/`block` 与旧版带空白的脏分类仍回退到应用节点。
 

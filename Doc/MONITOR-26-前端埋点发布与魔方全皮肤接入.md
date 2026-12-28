@@ -9,7 +9,7 @@
 
 前端埋点的采集与两条上报链路已经实现，缺的是“能装到 npm 上”和“所有魔方皮肤默认可用”。
 
-- **采集与上报已可用**：浏览器 SDK 支持页面加载、SPA 路由、JS/资源错误、fetch/XHR、Web Vitals、`sendBeacon` 离页冲刷和 W3C `traceparent` 透传；默认直报星尘，也可切换 `mode: 'relay'` 经应用后端转发。
+- **采集与上报已可用**：浏览器 SDK 支持页面加载、SPA 路由、JS/资源错误、fetch/XHR、Web Vitals、`fetch keepalive` 离页冲刷和 W3C `traceparent` 透传；默认直报星尘，也可切换 `mode: 'relay'` 经应用后端转发。
 - **npm 包已发布并可安装**：`@newlifex/stardust` 补齐 ESM/CJS/类型入口、异步 `bootstrap` 引导和发布流水线；2026-12-23 已发布 `1.1.0`（`latest`）与 `1.1.0-beta.20261223014027`（`beta`），`npm install @newlifex/stardust@1.1.0` 及 ESM/CJS 导入验证通过。
 - **魔方皮肤采用宿主统一注入**：第三代 API 魔方的 11 套皮肤都由 NewLife.Cube 核心输出同一份 SPA 入口页，因此只在宿主做一次 loader 注入和 relay 端点，全部皮肤自动获得能力，不在 11 个前端里复制埋点代码。
 

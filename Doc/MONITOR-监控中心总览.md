@@ -35,7 +35,7 @@
 │  ├ DiagnosticListener   ├ 登录 / 心跳性能                 ├ 页面/路由    │
 │  │  HTTP / WebApi       ├ 埋点上报                        ├ JS 错误     │
 │  │  SqlClient / EF      ├ 令牌续期                        ├ fetch/XHR   │
-│  │  Redis / gRPC        └ W3C traceparent                 └ sendBeacon  │
+│  │  Redis / gRPC        └ W3C traceparent                 └ fetch 离页  │
 │  │  MongoDB / Socket                                                  │
 │  └ 本地统计：次数/耗时/错误（默认 60 秒一个周期）                       │
 └────────────────────────────────┬──────────────────────────────────────┘
