@@ -193,6 +193,8 @@ nodeService.Upgrade(ctx, channel)
         └─ node.Match(version) → 返回版本
 ```
 
+> 临时放行：`StarServerSetting.AllowAnonymousNodeAccess` 默认关闭。开启后，令牌校验失败（含过期）但令牌中解析出的节点存在且启用的请求，仍可调用 `Ping` 与 `Upgrade`，后续沿用正常心跳/升级流程（升级仍按原指纹去重并写升级记录）。用于救援无法自动重新登录的旧版 StarAgent，救回后关闭；不修改表结构。
+
 ### 3.5 dotNet 运行时推送（节点特有）
 
 ```
@@ -350,6 +352,7 @@ NodeOnlineService.CheckNodeOnline（每 30 秒定时器）
 | `ProductRelease` 是否匹配 | 按 `ProductCode` 隔离，.NET 与原生 Agent 不互通 |
 | `ProductPackage` 平台匹配 | 依赖 `OSKind`/`Architecture` |
 | 升级指纹 | 同版本失败会退避，不会无限重试 |
+| 旧代理令牌已过期且无法重新登录 | 临时开启 `StarServerSetting.AllowAnonymousNodeAccess`，让 `Ping`/`Upgrade` 通过鉴权；升级生效后关闭开关 |
 | 包下载失败 | 检查 `/files` 能否访问；内网需配外网中转 |
 
 ### 9.6 DDNS 不更新

@@ -76,6 +76,10 @@ public class StarServerSetting : Config<StarServerSetting>, ITokenSetting
     [Description("Token validity period. Default 2*3600 seconds.")]
     public Int32 TokenExpire { get; set; } = 2 * 3600;
 
+    /// <summary>允许令牌校验失败的节点继续访问心跳和升级接口。用于临时救援无法自动重新登录的旧版 StarAgent，默认false，救回后关闭</summary>
+    [Description("Allow nodes whose token validation failed to access heartbeat and upgrade endpoints. Enable temporarily to rescue legacy agents that cannot re-login, then turn it off; default false.")]
+    public Boolean AllowAnonymousNodeAccess { get; set; } = false;
+
     /// <summary>会话超时。默认600秒</summary>
     [Description("Session timeout. Default 600 seconds")]
     public Int32 SessionTimeout { get; set; } = 600;

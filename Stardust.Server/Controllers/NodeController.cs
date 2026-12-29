@@ -21,10 +21,8 @@ namespace Stardust.Server.Controllers;
 
 [ApiController]
 [Route("[controller]")]
-public class NodeController(NodeService nodeService, ITokenService tokenService, NodeSessionManager sessionManager, IServiceProvider serviceProvider, ITracer tracer, DownloadTokenService downloadTokenService) : BaseController(nodeService, tokenService, serviceProvider)
+public class NodeController(NodeService nodeService, ITokenService tokenService, NodeSessionManager sessionManager, IServiceProvider serviceProvider, ITracer tracer, DownloadTokenService downloadTokenService, StarServerSetting setting) : BaseController(nodeService, tokenService, serviceProvider)
 {
-    private static DateTime _oldVersion = new(2025, 8, 26);
-
     /// <summary>写日志。抑制短时间内的重复连接记录，避免客户端重连风暴冲垮历史表</summary>
     /// <param name="action">动作名称</param>
     /// <param name="success">是否成功</param>
@@ -56,11 +54,11 @@ public class NodeController(NodeService nodeService, ITokenService tokenService,
 
         Context.Device = node;
 
-        // 旧版本节点允许匿名访问心跳和更新接口
+        // 临时放行令牌校验失败的节点心跳和更新接口，用于救援无法自动重新登录的旧代理；全局开关默认关闭，救回后关闭
         var actionContext = context["__ActionContext"] as ActionContext;
         var action = (actionContext.ActionDescriptor as ControllerActionDescriptor)?.ActionName;
         if (error is ApiException aex && aex.Code == ApiCode.Unauthorized &&
-            node != null && node.CompileTime < _oldVersion &&
+            node != null && node.Enable && setting.AllowAnonymousNodeAccess &&
             action.EqualIgnoreCase(nameof(Ping), nameof(Upgrade)))
         {
             error = null;
