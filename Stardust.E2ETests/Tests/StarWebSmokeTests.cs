@@ -28,6 +28,7 @@ public class StarWebSmokeTests : IAsyncLifetime
     private static readonly Dictionary<String, String> _knownIssues = new(StringComparer.OrdinalIgnoreCase)
     {
         ["/Cube/Area"] = "百度地图 AK 未授权（getscript 返回 unauth=1），ECharts bmap 抛 getAxesOnZeroOf；属第三方地图密钥失效",
+        ["/Admin/File"] = "文件管理默认关闭（CubeSetting.EnableFileManager=false），界面已隐藏入口，库中菜单行保留并返回 403；开启功能后即可访问",
     };
 
     private readonly StarWebAppFixture _fixture;

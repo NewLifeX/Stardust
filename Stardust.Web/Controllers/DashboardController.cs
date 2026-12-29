@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using NewLife;
@@ -35,7 +35,14 @@ public class DashboardController(DashboardService service) : ControllerBaseX
         var http = context.HttpContext;
         var accept = http.Request.Headers["Accept"] + "";
         if (accept.Contains("application/json", StringComparison.OrdinalIgnoreCase) || http.Request.Path.Value?.EndsWith("/Data", StringComparison.OrdinalIgnoreCase) == true)
-            context.Result = new UnauthorizedResult();
+        {
+            // 必须自带响应体：Cube 的 UseStatusCodePagesWithReExecute 在 UseRouting 之后注册，
+            // 裸 401/403 会被状态码页重执行吞掉并变成空 404，轮询接口拿不到明确的未登录信号。
+            context.Result = new JsonResult(new { code = 401, message = L.T("Not signed in or the session has expired!") })
+            {
+                StatusCode = StatusCodes.Status401Unauthorized,
+            };
+        }
         else
             context.Result = new RedirectResult($"/Admin/User/Login?r={Uri.EscapeDataString(http.Request.Path + http.Request.QueryString)}");
     }

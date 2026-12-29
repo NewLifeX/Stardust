@@ -121,15 +121,15 @@ public class TracePageTests : IAsyncLifetime
     [Fact(DisplayName = "不存在的追踪编号给出降级提示而不崩溃")]
     public async Task TracePage_UnknownTraceId_Degrades()
     {
-        var (status, body, errors) = await OpenAsync("/Monitors/Trace?id=not-exists-" + Guid.NewGuid().ToString("n")[..8]);
+        var (status, body, errors) = await OpenAsync("/trace?id=not-exists-" + Guid.NewGuid().ToString("n")[..8]);
 
         _output.WriteLine($"status={status} bodyLength={body.Length} errors={String.Join(" | ", errors)}");
 
         Assert.Equal(200, status);
 
-        // 无数据时页面应展示查询摘要（0 次）而不是报错
-        Assert.Contains("查询", body);
-        Assert.Contains("0次", body);
+        // 无数据时页面应展示调用链导航与空态提示，而不是报错
+        Assert.Contains("调用链", body);
+        Assert.Contains("无数据", body);
         Assert.Empty(errors);
     }
 

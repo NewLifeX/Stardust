@@ -1,4 +1,4 @@
-﻿@model TraceViewModel
+@model TraceViewModel
 @using Stardust.Data.Monitors
 @using NewLife;
 @using NewLife.Web;
@@ -27,5 +27,12 @@
     @if (list.Count > 0)
     {
         await Html.RenderPartialAsync("_CallChain", list);
+    }
+    else
+    {
+        <div class="alert alert-warning text-center">
+            <i class="ace-icon fa fa-info-circle"></i> @L.T("No data")
+            <div><small>@L.T("Try adjusting the search conditions")</small></div>
+        </div>
     }
 </div>
