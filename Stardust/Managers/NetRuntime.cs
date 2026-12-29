@@ -239,10 +239,18 @@ public class NetRuntime
     {
         // macOS 官方安装位置
         var target = "/usr/local/share/dotnet";
-        if (!Directory.Exists(target)) Directory.CreateDirectory(target);
+        if (fullFile.EndsWithIgnoreCase(".pkg"))
+        {
+            WriteLog(L.TLog("Installing {0}", fullFile));
+            Process.Start(new ProcessStartInfo("installer", $"-pkg \"{fullFile}\" -target /") { UseShellExecute = true })?.WaitForExit(600_000);
+        }
+        else
+        {
+            if (!Directory.Exists(target)) Directory.CreateDirectory(target);
 
-        WriteLog(L.TLog("Extracting [{0}] to [{1}]", fullFile, target));
-        Process.Start(new ProcessStartInfo("tar", $"-xzf {fullFile} -C {target}") { UseShellExecute = true })?.WaitForExit(600_000);
+            WriteLog(L.TLog("Extracting [{0}] to [{1}]", fullFile, target));
+            Process.Start(new ProcessStartInfo("tar", $"-xzf {fullFile} -C {target}") { UseShellExecute = true })?.WaitForExit(600_000);
+        }
 
         // 建立链接
         var link = "/usr/local/bin/dotnet";
@@ -441,6 +449,7 @@ public class NetRuntime
 #else
         var is64 = Environment.Is64BitOperatingSystem;
 #endif
+        var arch = GetWindowsArchitecture();
 
         // win7需要vc2019运行时
         var osVer = Environment.OSVersion.Version;
@@ -465,17 +474,20 @@ public class NetRuntime
             switch (kind)
             {
                 case "aspnet":
-                    rs = Install($"dotnet-runtime-{target}-win-x64.exe", target);
-                    rs = Install($"aspnetcore-runtime-{target}-win-x64.exe", target);
+                    rs = Install($"dotnet-runtime-{target}-win-{arch}.exe", target);
+                    rs = Install($"aspnetcore-runtime-{target}-win-{arch}.exe", target);
                     break;
                 case "desktop":
-                    rs = Install($"windowsdesktop-runtime-{target}-win-x64.exe", target);
+                    rs = Install($"windowsdesktop-runtime-{target}-win-{arch}.exe", target);
                     break;
                 case "host":
                     rs = Install($"dotnet-hosting-{target}-win.exe", target);
                     break;
+                case "sdk":
+                    rs = Install($"dotnet-sdk-{target}-win-{arch}.exe", target);
+                    break;
                 default:
-                    rs = Install($"dotnet-runtime-{target}-win-x64.exe", target);
+                    rs = Install($"dotnet-runtime-{target}-win-{arch}.exe", target);
                     break;
             }
         }
@@ -484,17 +496,20 @@ public class NetRuntime
             switch (kind)
             {
                 case "aspnet":
-                    rs = Install($"dotnet-runtime-{target}-win-x86.exe", target);
-                    rs = Install($"aspnetcore-runtime-{target}-win-x86.exe", target);
+                    rs = Install($"dotnet-runtime-{target}-win-{arch}.exe", target);
+                    rs = Install($"aspnetcore-runtime-{target}-win-{arch}.exe", target);
                     break;
                 case "desktop":
-                    rs = Install($"windowsdesktop-runtime-{target}-win-x86.exe", target);
+                    rs = Install($"windowsdesktop-runtime-{target}-win-{arch}.exe", target);
                     break;
                 case "host":
                     rs = Install($"dotnet-hosting-{target}-win.exe", target);
                     break;
+                case "sdk":
+                    rs = Install($"dotnet-sdk-{target}-win-{arch}.exe", target);
+                    break;
                 default:
-                    rs = Install($"dotnet-runtime-{target}-win-x86.exe", target);
+                    rs = Install($"dotnet-runtime-{target}-win-{arch}.exe", target);
                     break;
             }
         }
@@ -535,6 +550,9 @@ public class NetRuntime
             case "aspnet":
                 Install($"aspnetcore-runtime-{target}-linux-{arch}.tar.gz");
                 break;
+            case "sdk":
+                Install($"dotnet-sdk-{target}-linux-{arch}.tar.gz");
+                break;
             default:
                 Install($"dotnet-runtime-{target}-linux-{arch}.tar.gz");
                 break;
@@ -567,11 +585,22 @@ public class NetRuntime
         var file = kind switch
         {
             "aspnet" => $"aspnetcore-runtime-{target}-osx-{arch}.tar.gz",
+            "sdk" => $"dotnet-sdk-{target}-osx-{arch}.pkg",
             _ => $"dotnet-runtime-{target}-osx-{arch}.tar.gz",
         };
 
         Install(file, "/dotnet/Runtime");
 #endif
+    }
+
+    /// <summary>获取 Windows 安装包使用的架构名称</summary>
+    private static String GetWindowsArchitecture()
+    {
+#if NETSTANDARD || NETCOREAPP
+        var arch = RuntimeInformation.OSArchitecture.ToString().ToLower();
+        if (arch == "x64" || arch == "x86" || arch == "arm64") return arch;
+#endif
+        return Environment.Is64BitOperatingSystem ? "x64" : "x86";
     }
 
     /// <summary>更新Linux中的libstdc++库</summary>
