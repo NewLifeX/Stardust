@@ -161,8 +161,7 @@ public partial class SampleData : Entity<SampleData>
         if (!key.IsNullOrEmpty()) exp &= _.Tag.Contains(key) | _.Error.Contains(key);
 
         // 时间区间倒序，为了从后往前查
-        return Meta.AutoShard(end.AddSeconds(1), start, () => FindAll(exp, page))
-            .FirstOrDefault(e => e.Count > 0) ?? [];
+        return SearchByDataId(exp, dataId, start, end, page);
     }
 
     /// <summary>高级查询</summary>
@@ -182,8 +181,7 @@ public partial class SampleData : Entity<SampleData>
         if (success != null) exp &= _.Success == success;
 
         // 时间区间倒序，为了从后往前查
-        return Meta.AutoShard(end.AddSeconds(1), start, () => FindAll(exp, page))
-            .FirstOrDefault(e => e.Count > 0) ?? [];
+        return SearchByDataId(exp, dataId, start, end, page);
     }
 
     public static IList<SampleData> Search(Int64 dataId, String[] traceIds, Boolean? success, DateTime start, DateTime end, PageParameter page)
@@ -195,8 +193,47 @@ public partial class SampleData : Entity<SampleData>
         if (success != null) exp &= _.Success == success;
 
         // 时间区间倒序，为了从后往前查
-        return Meta.AutoShard(end.AddSeconds(1), start, () => FindAll(exp, page))
-            .FirstOrDefault(e => e.Count > 0) ?? [];
+        return SearchByDataId(exp, dataId, start, end, page);
+    }
+
+    /// <summary>按数据编号查询样本所在分表。DataId 为跟踪数据的雪花编号，样本几乎同时写入；跨零点时可能落到次日分表</summary>
+    /// <param name="exp">查询条件</param>
+    /// <param name="dataId">数据编号</param>
+    /// <param name="start">未指定数据编号时的开始时间</param>
+    /// <param name="end">未指定数据编号时的结束时间</param>
+    /// <param name="page">分页参数</param>
+    /// <returns>实体列表</returns>
+    private static IList<SampleData> SearchByDataId(WhereExpression exp, Int64 dataId, DateTime start, DateTime end, PageParameter page)
+    {
+        if (dataId > 0 && Meta.Factory.Snow.TryParse(dataId, out var dataTime, out var workerId, out var sequence) && dataTime.Year >= 2000)
+        {
+            var date = dataTime.Date;
+            var list = SearchShards(exp, date, date, page);
+            if (list.Count > 0) return list;
+
+            return SearchShards(exp, date.AddDays(1), date.AddDays(1), page);
+        }
+
+        return SearchShards(exp, start, end, page);
+    }
+
+    /// <summary>按日期倒序逐日查询分表，命中即返回。逐日调用可避免 30 天窗口在 31 天分表回绕时把当天分表排到最后</summary>
+    /// <param name="exp">查询条件</param>
+    /// <param name="start">开始时间</param>
+    /// <param name="end">结束时间</param>
+    /// <param name="page">分页参数</param>
+    /// <returns>首个有数据的日期分表查询结果</returns>
+    private static IList<SampleData> SearchShards(WhereExpression exp, DateTime start, DateTime end, PageParameter page)
+    {
+        if (start.Year < 2000 || end.Year < 2000) return [];
+
+        for (var date = end.Date; date >= start.Date; date = date.AddDays(-1))
+        {
+            var list = Meta.AutoShard(date, date.AddDays(1), () => FindAll(exp, page)).FirstOrDefault(e => e.Count > 0);
+            if (list != null && list.Count > 0) return list;
+        }
+
+        return [];
     }
 
     /// <summary>高级查询</summary>
