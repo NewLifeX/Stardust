@@ -163,6 +163,9 @@ public partial class DotNetPackage : Entity<DotNetPackage>
     /// <summary>将节点具体的OSKinds映射为通用的OSKind</summary>
     private static OSKind GetOSKind(Stardust.Models.OSKinds os)
     {
+        // Alpine 的枚举值 90 落在 Windows 区间内，需优先识别为 musl Linux
+        if (os == OSKinds.Alpine) return OSKind.LinuxMusl;
+
         var v = (Int32)os;
         if (v >= 10 && v < 100 || v == 70) return OSKind.Windows;
         if (v >= 100 && v < 200) return OSKind.Linux;
@@ -382,14 +385,19 @@ public partial class DotNetPackage : Entity<DotNetPackage>
     /// <summary>检查节点操作系统是否兼容目标.NET版本。防止向过旧的操作系统推送不支持的.NET运行时</summary>
     /// <param name="node">节点</param>
     /// <param name="version">目标.NET版本号，如 10.0.9</param>
+    /// <remarks>Windows 7/8.1/Server 2008 已于 .NET 6 后停止支持，更高版本不再推荐或推送。</remarks>
     /// <returns>兼容返回true，不兼容返回false</returns>
     public static Boolean IsOSCompatible(Node node, String version)
     {
-        if (node.OS.IsNullOrEmpty() || version.IsNullOrEmpty()) return true;
+        if (version.IsNullOrEmpty()) return true;
         if (!System.Version.TryParse(version.TrimStart('v', 'V'), out var ver)) return true;
 
         var os = node.OS;
         var major = ver.Major;
+
+        // Windows 7/8.1/Server 2008 最后支持到 .NET 6
+        if (major >= 7 && node.OSKind is OSKinds.WinXP or OSKinds.Win7 or OSKinds.Win2008) return false;
+        if (os.IsNullOrEmpty()) return true;
 
         // 提取操作系统名称和版本号
         Double osVer = 0;
@@ -527,44 +535,179 @@ public partial class DotNetPackage : Entity<DotNetPackage>
         return currentMajorMinor >= minMajorMinor;
     }
 
-    /// <summary>获取节点的推荐升级列表。按版本从高到低排序，自动过滤不兼容项</summary>
+    /// <summary>获取节点的最新兼容推荐。运行时与 SDK 各只保留一个可安装版本</summary>
+    /// <param name="node">节点</param>
+    /// <returns>推荐结果，包含运行时类型、当前版本、最新兼容运行时与 SDK</returns>
+    public static FrameworkRecommendation GetRecommendation(Node node)
+    {
+        if (node == null) throw new ArgumentNullException(nameof(node));
+
+        var os = GetOSKind(node.OSKind);
+        var arch = GetCpuArch(node.Architecture);
+        var runtimeKind = GetKindForNode(node);
+        if (runtimeKind.IsNullOrEmpty()) runtimeKind = "runtime";
+
+        var currentVersions = GetCurrentRuntimeVersions(node);
+        var current = currentVersions.Count > 0 ? currentVersions[0] : null;
+
+        // 只从发布通道挑选，避免推荐了测试通道中启用但无法按自动版本安装的包
+        var packages = Meta.Cache.FindAll(e => e.Enable && e.Channel == NodeChannels.Release)
+            .Where(e => e.OSKind == os || e.OSKind == 0)
+            .Where(e => e.Architecture == arch || e.Architecture == 0)
+            .ToList();
+
+        var runtimeKinds = new List<String> { runtimeKind };
+        foreach (var kind in new[] { "runtime", "aspnet", "desktop", "host" })
+        {
+            if (!runtimeKinds.Contains(kind)) runtimeKinds.Add(kind);
+        }
+
+        var runtime = FindLatestCompatible(node, packages, runtimeKinds, os, arch, false, out var actualRuntimeKind, out var runtimeReason);
+        var sdk = FindLatestCompatible(node, packages, new[] { "sdk" }, os, arch, true, out var ignoredKind, out var sdkReason);
+
+        var runtimeVersion = runtime == null ? null : GetPackageVersion(runtime);
+        var sdkVersion = sdk == null ? null : GetPackageVersion(sdk);
+
+        return new FrameworkRecommendation
+        {
+            Runtime = runtime,
+            Sdk = sdk,
+            RuntimeKind = actualRuntimeKind ?? runtimeKind,
+            CurrentRuntimeVersions = currentVersions,
+            CurrentRuntimeVersion = current,
+            RuntimeVersion = runtimeVersion,
+            SdkVersion = sdkVersion,
+            RuntimeUpdateAvailable = runtime != null && runtimeVersion != null && (current == null || runtimeVersion > current),
+            RuntimeReason = runtime == null ? runtimeReason : null,
+            SdkReason = sdk == null ? sdkReason : null,
+            OperatingSystem = os,
+            Architecture = arch,
+        };
+    }
+
+    /// <summary>获取节点的推荐升级列表。运行时与 SDK 各最多一条，保持旧接口兼容</summary>
     /// <param name="node">节点</param>
     /// <returns>推荐列表，每项包含安装包和显示标签</returns>
     public static IList<(DotNetPackage Package, String Label)> GetRecommendations(Node node)
     {
+        var recommendation = GetRecommendation(node);
         var result = new List<(DotNetPackage, String)>();
 
-        var current = node.Framework;
-        System.Version.TryParse(current?.TrimStart('v', 'V'), out var currentVer);
-
-        var os = GetOSKind(node.OSKind);
-        var arch = GetCpuArch(node.Architecture);
-
-        var packages = Meta.Cache.FindAll(e => e.Enable)
-            .Where(e => e.OSKind == os || e.OSKind == 0)
-            .Where(e => e.Architecture == arch || e.Architecture == 0)
-            .OrderByDescending(e => e.Id)
-            .ToList();
-
-        // 去重：同 (Version, Kind) 只保留一条（最高匹配度那条已在上面排序）
-        var seen = new HashSet<String>();
-        foreach (var pkg in packages)
-        {
-            var key = $"{pkg.Version}-{pkg.Kind}";
-            if (!seen.Add(key)) continue;
-
-            // 检查版本是否高于当前已安装版本
-            if (currentVer != null)
-            {
-                if (!System.Version.TryParse(pkg.Version.TrimStart('v', 'V'), out var pkgVer)) continue;
-                if (pkgVer <= currentVer) continue;
-            }
-
-            var label = $"{pkg.Version} {pkg.Kind} ({pkg.OSKind} {pkg.Architecture})";
-            result.Add((pkg, label));
-        }
+        if (recommendation.Runtime != null && recommendation.RuntimeUpdateAvailable)
+            result.Add((recommendation.Runtime, BuildRecommendationLabel(recommendation.Runtime)));
+        if (recommendation.Sdk != null)
+            result.Add((recommendation.Sdk, BuildRecommendationLabel(recommendation.Sdk)));
 
         return result;
+    }
+
+    /// <summary>按版本从高到低查找指定类型的最新兼容安装包</summary>
+    private static DotNetPackage FindLatestCompatible(Node node, IList<DotNetPackage> packages, IList<String> kinds,
+        OSKind os, CpuArch arch, Boolean sdk, out String actualKind, out String reason)
+    {
+        actualKind = null;
+        reason = null;
+
+        var kindOrder = new Dictionary<String, Int32>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < kinds.Count; i++) kindOrder[kinds[i]] = i;
+
+        var candidates = packages
+            .Where(e => e.Kind != null && kindOrder.ContainsKey(e.Kind))
+            .OrderBy(e => kindOrder[e.Kind])
+            .ThenByDescending(e => (sdk ? GetPackageVersion(e) : ParseVersion(e.Version)) ?? new System.Version())
+            .ThenByDescending(e => e.OSKind == os ? 1 : 0)
+            .ThenByDescending(e => e.Architecture == arch ? 1 : 0)
+            .ThenByDescending(e => e.Id)
+            .ToList();
+
+        // 同一版本号可能同时存在多种系统或架构的记录，解析时由 ResolveForPush 选最精确的一条
+        var tried = new HashSet<String>(StringComparer.OrdinalIgnoreCase);
+        foreach (var pkg in candidates)
+        {
+            if (!tried.Add($"{pkg.Version}|{pkg.Kind}")) continue;
+
+            var matched = ResolveForPush(node, pkg.Version, pkg.Kind, out var msg);
+            if (matched != null)
+            {
+                actualKind = matched.Kind;
+                return matched;
+            }
+
+            if (reason.IsNullOrEmpty()) reason = msg;
+        }
+
+        if (reason.IsNullOrEmpty()) reason = L.T("No matching package was found.");
+
+        return null;
+    }
+
+    /// <summary>解析节点已上报的 .NET 运行时版本，按版本从高到低返回</summary>
+    private static IList<Version> GetCurrentRuntimeVersions(Node node)
+    {
+        var list = new List<Version>();
+
+        void AddVersions(String value)
+        {
+            if (value.IsNullOrEmpty()) return;
+
+            foreach (var part in value.Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var ver = ParseVersion(part);
+                if (ver != null && !list.Contains(ver)) list.Add(ver);
+            }
+        }
+
+        AddVersions(node.Framework);
+        AddVersions(node.Frameworks);
+        AddVersions(node.Runtime);
+        list.Sort((a, b) => b.CompareTo(a));
+
+        return list;
+    }
+
+    /// <summary>获取安装包用于比较和展示的版本。SDK 优先取文件名中的真实 SDK 版本</summary>
+    private static Version GetPackageVersion(DotNetPackage pkg)
+    {
+        if (pkg == null) return null;
+
+        if (pkg.Kind.EqualIgnoreCase("sdk") && !pkg.FileName.IsNullOrEmpty())
+        {
+            const String prefix = "dotnet-sdk-";
+            var start = pkg.FileName.IndexOf(prefix, StringComparison.OrdinalIgnoreCase);
+            if (start >= 0)
+            {
+                start += prefix.Length;
+                var end = start;
+                while (end < pkg.FileName.Length && (Char.IsDigit(pkg.FileName[end]) || pkg.FileName[end] == '.')) end++;
+
+                var ver = ParseVersion(pkg.FileName.Substring(start, end - start));
+                if (ver != null) return ver;
+            }
+        }
+
+        return ParseVersion(pkg.Version);
+    }
+
+    /// <summary>解析版本号，忽略前缀 v 与预发布后缀</summary>
+    private static Version ParseVersion(String value)
+    {
+        if (value.IsNullOrEmpty()) return null;
+
+        var text = value.Trim();
+        if (text.StartsWith("v", StringComparison.OrdinalIgnoreCase)) text = text.Substring(1);
+
+        var p = text.IndexOf('-');
+        if (p > 0) text = text.Substring(0, p);
+
+        return System.Version.TryParse(text, out var ver) ? ver : null;
+    }
+
+    /// <summary>构造推荐列表使用的显示标签</summary>
+    private static String BuildRecommendationLabel(DotNetPackage pkg)
+    {
+        var version = GetPackageVersion(pkg);
+        var ver = version != null ? version.ToString() : pkg.Version;
+        return $"{ver} {pkg.Kind} ({pkg.OSKind} {pkg.Architecture})";
     }
     #endregion
 
