@@ -1,57 +1,724 @@
 @using Stardust.Data.Nodes
+@using Stardust.Models
 @using NewLife.Cube
 @using NewLife.Web
 @using XCode.Membership
 @{
     var node = ViewBag.Node as Node;
-    var recs = ViewBag.Recs as IList<(DotNetPackage Package, String Label)>;
-    var page = ViewBag.Page as Pager;
+    var rec = ViewBag.Recommendation as FrameworkRecommendation;
+
+    var osText = node?.OS;
+    if (osText.IsNullOrEmpty()) osText = node?.OSKind == OSKinds.Unknown ? L.T("未知") : node?.OSKind.ToString();
+    var archText = (node?.Architecture ?? "").ToLowerInvariant() switch
+    {
+        "x64" => "x64",
+        "x86" => "x86",
+        "arm64" => "arm64",
+        "arm" => "arm",
+        "la64" => "LoongArch64",
+        "riscv64" => "RISC-V 64",
+        "mips64" => "MIPS64",
+        "" => L.T("未知"),
+        var other => other,
+    };
+    var currentVersions = rec?.CurrentRuntimeVersions;
+    var currentText = rec?.CurrentRuntimeVersion?.ToString() ?? L.T("未知");
+    var currentTitle = currentVersions != null && currentVersions.Count > 0 ? String.Join(", ", currentVersions) : null;
+    var clibText = node?.CLibVersion.IsNullOrEmpty() == false ? node.CLibVersion : L.T("未知");
+
+    var runtime = rec?.Runtime;
+    var sdk = rec?.Sdk;
+    var runtimeVersion = rec?.RuntimeVersion?.ToString() ?? rec?.Runtime?.Version;
+    var sdkVersion = rec?.SdkVersion?.ToString() ?? rec?.Sdk?.Version;
+    var runtimeKindName = rec?.RuntimeKind switch
+    {
+        "aspnet" => L.T("ASP.NET Core 运行时"),
+        "desktop" => L.T(".NET 桌面运行时"),
+        "host" => L.T("ASP.NET Core 托管捆绑包"),
+        "runtime" => L.T(".NET 运行时"),
+        "sdk" => L.T(".NET SDK"),
+        _ => L.T("运行时"),
+    };
+    var runtimeStatus = runtime == null ? L.T("无法匹配") : !rec.RuntimeUpdateAvailable ? L.T("已是最新") : rec.CurrentRuntimeVersion == null ? L.T("推荐安装") : L.T("建议升级");
+    var runtimeStatusClass = runtime == null ? "is-empty" : !rec.RuntimeUpdateAvailable ? "is-current" : "is-upgrade";
+    var sdkStatus = sdk == null ? L.T("无法匹配") : L.T("推荐安装");
+    var sdkStatusClass = sdk == null ? "is-empty" : "is-upgrade";
+
+    String SizeText(Int64 size)
+    {
+        if (size <= 0) return null;
+        if (size >= 1024L * 1024 * 1024) return (size / 1024D / 1024 / 1024).ToString("0.##") + " GB";
+        if (size >= 1024 * 1024) return (size / 1024D / 1024).ToString("0.#") + " MB";
+        return (size / 1024D).ToString("0.#") + " KB";
+    }
 }
-<div class="panel panel-default">
-    <div class="panel-heading">
-        <strong>@L.T("框架推荐")</strong>
-        <span class="pull-right text-muted" style="font-weight:normal;font-size:12px">@L.T("当前框架：")<strong>@(node?.Framework ?? L.T("未知"))</strong>&nbsp; @L.T("操作系统：")<strong>@(node?.OSKind)</strong>&nbsp; @L.T("架构：")<strong>@(node?.Architecture)</strong>
-        </span>
-    </div>
-    <div class="panel-body">
-        @if (recs == null || recs.Count == 0)
-        {
-            <div class="alert alert-success" role="alert">@L.T("当前已是最新版本，无需升级。")</div>
+@if (node != null && rec != null)
+{
+    <style>
+        .fwrec-page {
+            --fw-ink: #172033;
+            --fw-text: #334155;
+            --fw-muted: #667085;
+            --fw-card: #ffffff;
+            --fw-line: #e5e9f2;
+            --fw-soft: #f6f8fc;
+            --fw-blue: #4f5bd5;
+            --fw-violet: #7c63e6;
+            --fw-cyan: #2bb8cc;
+            --fw-green: #16855b;
+            --fw-green-bg: #eaf8f1;
+            --fw-amber: #b45309;
+            --fw-amber-bg: #fff4e5;
+            --fw-red: #b42318;
+            --fw-shadow: 0 18px 44px rgba(29, 43, 86, .10), 0 3px 10px rgba(29, 43, 86, .05);
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 6px 4px 28px;
+            color: var(--fw-text);
+            font-family: "Inter", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+            box-sizing: border-box;
         }
-        else
-        {
-            <table class="table table-bordered table-hover">
-                <thead>
-                    <tr>
-                        <th>@L.T("版本")</th>
-                        <th>@L.T("安装类型")</th>
-                        <th>@L.T("目标系统")</th>
-                        <th>@L.T("架构")</th>
-                        <th>@L.T("操作")</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var (pkg, label) in recs)
+        .fwrec-page *, .fwrec-page *::before, .fwrec-page *::after { box-sizing: border-box; }
+        .fwrec-hero {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 28px;
+            min-height: 190px;
+            padding: 30px 32px 54px;
+            overflow: hidden;
+            border-radius: 22px;
+            color: #fff;
+            background: linear-gradient(120deg, #18224f 0%, #2c3a86 52%, #4b4cb4 100%);
+            box-shadow: 0 18px 38px rgba(26, 38, 98, .22);
+        }
+        .fwrec-hero::after {
+            content: "";
+            position: absolute;
+            width: 360px;
+            height: 360px;
+            right: -100px;
+            top: -180px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(107, 210, 255, .32) 0%, rgba(107, 210, 255, 0) 68%);
+            pointer-events: none;
+        }
+        .fwrec-hero__constellation {
+            position: absolute;
+            right: 220px;
+            top: 0;
+            width: 430px;
+            height: 100%;
+            opacity: .34;
+            pointer-events: none;
+        }
+        .fwrec-hero__content { position: relative; z-index: 1; min-width: 0; }
+        .fwrec-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            color: #b9c6ff;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+        }
+        .fwrec-eyebrow__dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #6fe3ec;
+            box-shadow: 0 0 0 4px rgba(111, 227, 236, .14);
+        }
+        .fwrec-hero h1 {
+            margin: 0 0 10px;
+            padding: 0;
+            border: 0;
+            color: #fff;
+            font-size: 30px;
+            line-height: 1.2;
+            font-weight: 700;
+            letter-spacing: -.02em;
+        }
+        .fwrec-hero p {
+            max-width: 560px;
+            margin: 0;
+            color: #d3dcff;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+        .fwrec-node {
+            position: relative;
+            z-index: 1;
+            flex: 0 0 auto;
+            width: 248px;
+            padding: 15px 17px;
+            border: 1px solid rgba(255, 255, 255, .18);
+            border-radius: 14px;
+            background: rgba(10, 18, 54, .32);
+        }
+        .fwrec-node__label {
+            margin-bottom: 6px;
+            color: #aebcf2;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .08em;
+        }
+        .fwrec-node__name {
+            overflow: hidden;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 650;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .fwrec-node__meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 10px;
+            margin-top: 7px;
+            color: #bdc9f4;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+            font-size: 11px;
+        }
+        .fwrec-env {
+            position: relative;
+            z-index: 2;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0;
+            margin: -30px 18px 0;
+            border: 1px solid rgba(226, 232, 245, .95);
+            border-radius: 16px;
+            background: var(--fw-card);
+            box-shadow: 0 10px 30px rgba(29, 43, 86, .10);
+        }
+        .fwrec-env__item {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            min-width: 0;
+            padding: 17px 18px;
+            border-right: 1px solid var(--fw-line);
+        }
+        .fwrec-env__item:last-child { border-right: 0; }
+        .fwrec-env__icon {
+            display: inline-flex;
+            flex: 0 0 auto;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            color: var(--fw-blue);
+            background: #eef0ff;
+        }
+        .fwrec-env__icon svg { width: 18px; height: 18px; }
+        .fwrec-env__body { min-width: 0; }
+        .fwrec-env__label {
+            margin-bottom: 4px;
+            color: var(--fw-muted);
+            font-size: 11px;
+            line-height: 1.3;
+        }
+        .fwrec-env__value {
+            overflow: hidden;
+            color: var(--fw-ink);
+            font-size: 13px;
+            font-weight: 650;
+            line-height: 1.45;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .fwrec-env__value--mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+        .fwrec-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+            margin-top: 20px;
+        }
+        .fwrec-card {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            padding: 22px 22px 20px;
+            border: 1px solid var(--fw-line);
+            border-radius: 18px;
+            background: var(--fw-card);
+            box-shadow: var(--fw-shadow);
+            transition: transform .18s ease, box-shadow .18s ease;
+        }
+        .fwrec-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 22px 48px rgba(29, 43, 86, .13), 0 4px 12px rgba(29, 43, 86, .06);
+        }
+        .fwrec-card--runtime { border-top: 3px solid #5865e8; }
+        .fwrec-card--sdk { border-top: 3px solid #2bb8cc; }
+        .fwrec-card__head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .fwrec-card__id { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .fwrec-card__icon {
+            display: inline-flex;
+            flex: 0 0 auto;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            border-radius: 13px;
+        }
+        .fwrec-card--runtime .fwrec-card__icon { color: var(--fw-blue); background: #eef0ff; }
+        .fwrec-card--sdk .fwrec-card__icon { color: #148a9d; background: #e7f8fb; }
+        .fwrec-card__icon svg { width: 22px; height: 22px; }
+        .fwrec-card__eyebrow {
+            margin-bottom: 2px;
+            color: var(--fw-muted);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .06em;
+        }
+        .fwrec-card h2 {
+            margin: 0;
+            padding: 0;
+            border: 0;
+            color: var(--fw-ink);
+            font-size: 17px;
+            line-height: 1.35;
+            font-weight: 700;
+        }
+        .fwrec-status {
+            display: inline-flex;
+            flex: 0 0 auto;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 650;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+        .fwrec-status__dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+        .fwrec-status.is-upgrade { color: var(--fw-amber); background: var(--fw-amber-bg); }
+        .fwrec-status.is-current { color: var(--fw-green); background: var(--fw-green-bg); }
+        .fwrec-status.is-empty { color: var(--fw-red); background: #fef0ef; }
+        .fwrec-card__body {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            min-height: 0;
+            margin-top: 20px;
+        }
+        .fwrec-version { min-width: 0; }
+        .fwrec-version__label {
+            margin-bottom: 3px;
+            color: var(--fw-muted);
+            font-size: 11px;
+        }
+        .fwrec-version__value {
+            overflow: hidden;
+            color: var(--fw-ink);
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+            font-size: 34px;
+            font-weight: 700;
+            letter-spacing: -.04em;
+            line-height: 1.18;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .fwrec-compare {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+            color: var(--fw-muted);
+            font-size: 12px;
+        }
+        .fwrec-compare b {
+            color: var(--fw-ink);
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+            font-weight: 650;
+        }
+        .fwrec-compare__to {
+            color: var(--fw-blue);
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+            font-weight: 700;
+        }
+        .fwrec-compare__arrow { width: 14px; height: 14px; color: #98a2b3; }
+        .fwrec-note {
+            display: flex;
+            align-items: flex-start;
+            gap: 7px;
+            margin-top: 10px;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+        .fwrec-note svg { flex: 0 0 auto; width: 15px; height: 15px; margin-top: 2px; }
+        .fwrec-note--ok { color: var(--fw-green); }
+        .fwrec-note--info { color: var(--fw-muted); }
+        .fwrec-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 26px;
+            margin-top: 18px;
+            padding-top: 15px;
+            border-top: 1px solid var(--fw-line);
+        }
+        .fwrec-meta__item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+            font-size: 11px;
+            color: var(--fw-muted);
+        }
+        .fwrec-meta__item b {
+            overflow-wrap: anywhere;
+            color: var(--fw-text);
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .fwrec-card__foot { margin-top: auto; padding-top: 18px; }
+        .fwrec-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 9px 16px;
+            border: 0;
+            border-radius: 10px;
+            color: #fff;
+            background: linear-gradient(120deg, #4f5bd5, #6f5edb);
+            box-shadow: 0 6px 14px rgba(79, 91, 213, .27);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 650;
+            line-height: 1.2;
+            cursor: pointer;
+            transition: filter .15s ease, transform .15s ease;
+        }
+        .fwrec-card--sdk .fwrec-btn { background: linear-gradient(120deg, #178ca2, #2aa9ba); box-shadow: 0 6px 14px rgba(23, 140, 162, .24); }
+        .fwrec-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+        .fwrec-btn:active { transform: translateY(0); }
+        .fwrec-btn:focus-visible { outline: 3px solid rgba(111, 227, 236, .55); outline-offset: 2px; }
+        .fwrec-btn:disabled { cursor: wait; opacity: .65; transform: none; }
+        .fwrec-btn svg { width: 16px; height: 16px; }
+        .fwrec-empty {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            justify-content: center;
+            min-height: 150px;
+            padding: 16px;
+            border: 1px dashed #d5dced;
+            border-radius: 12px;
+            background: var(--fw-soft);
+        }
+        .fwrec-empty__title {
+            margin-bottom: 6px;
+            color: var(--fw-ink);
+            font-size: 15px;
+            font-weight: 650;
+        }
+        .fwrec-empty p { margin: 0; color: var(--fw-muted); font-size: 12px; line-height: 1.7; }
+        .fwrec-tip {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            margin: 16px 4px 0;
+            color: var(--fw-muted);
+            font-size: 12px;
+            line-height: 1.7;
+        }
+        .fwrec-tip svg { flex: 0 0 auto; width: 15px; height: 15px; margin-top: 3px; color: #98a2b3; }
+        .fwrec-tip code {
+            padding: 1px 5px;
+            border-radius: 4px;
+            color: #4b55c8;
+            background: #eef0ff;
+            font-size: 11px;
+        }
+        body.dark .fwrec-page, .dark .fwrec-page {
+            --fw-ink: #e6edf3;
+            --fw-text: #c7d0da;
+            --fw-muted: #8a97a6;
+            --fw-card: #1f2a33;
+            --fw-line: #33414e;
+            --fw-soft: #18222c;
+            --fw-green-bg: rgba(67, 232, 163, .12);
+            --fw-amber-bg: rgba(255, 194, 8, .12);
+            --fw-shadow: 0 18px 44px rgba(0, 0, 0, .22), 0 3px 10px rgba(0, 0, 0, .18);
+        }
+        body.dark .fwrec-env, .dark .fwrec-env { border-color: #33414e; box-shadow: 0 10px 30px rgba(0, 0, 0, .22); }
+        body.dark .fwrec-env__icon, .dark .fwrec-env__icon { background: rgba(102, 115, 255, .16); color: #aab4ff; }
+        body.dark .fwrec-card--runtime .fwrec-card__icon, .dark .fwrec-card--runtime .fwrec-card__icon { background: rgba(102, 115, 255, .16); color: #aab4ff; }
+        body.dark .fwrec-card--sdk .fwrec-card__icon, .dark .fwrec-card--sdk .fwrec-card__icon { background: rgba(111, 227, 236, .12); color: #79e0ec; }
+        body.dark .fwrec-status.is-empty, .dark .fwrec-status.is-empty { background: rgba(255, 69, 69, .12); }
+        body.dark .fwrec-empty, .dark .fwrec-empty { border-color: #3a4a5a; }
+        body.dark .fwrec-tip code, .dark .fwrec-tip code { background: rgba(102, 115, 255, .16); color: #aab4ff; }
+        @@media (max-width: 900px) {
+            .fwrec-hero { padding: 26px 26px 50px; }
+            .fwrec-hero__constellation { display: none; }
+            .fwrec-env { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-left: 12px; margin-right: 12px; }
+            .fwrec-env__item:nth-child(2) { border-right: 0; }
+            .fwrec-env__item:nth-child(-n+2) { border-bottom: 1px solid var(--fw-line); }
+        }
+        @@media (max-width: 760px) {
+            .fwrec-hero { align-items: flex-start; flex-direction: column; gap: 20px; padding: 24px 22px 48px; }
+            .fwrec-hero h1 { font-size: 26px; }
+            .fwrec-node { width: 100%; }
+            .fwrec-grid { grid-template-columns: minmax(0, 1fr); }
+            .fwrec-version__value { font-size: 30px; }
+        }
+        @@media (max-width: 480px) {
+            .fwrec-env { grid-template-columns: minmax(0, 1fr); margin-left: 8px; margin-right: 8px; }
+            .fwrec-env__item { border-right: 0; border-bottom: 1px solid var(--fw-line); }
+            .fwrec-env__item:nth-child(3) { border-bottom: 1px solid var(--fw-line); }
+            .fwrec-env__item:last-child { border-bottom: 0; }
+            .fwrec-card { padding: 18px 17px 17px; }
+            .fwrec-card__head { flex-direction: column; }
+        }
+        @@media (prefers-reduced-motion: reduce) {
+            .fwrec-card, .fwrec-btn { transition: none; }
+            .fwrec-card:hover, .fwrec-btn:hover { transform: none; }
+        }
+    </style>
+
+    <div class="fwrec-page">
+        <section class="fwrec-hero">
+            <svg class="fwrec-hero__constellation" viewBox="0 0 430 190" fill="none" aria-hidden="true">
+                <g stroke="#9fb3ff" stroke-width="1">
+                    <path d="M42 36L116 72L188 42L254 88L330 54L392 104" />
+                    <path d="M76 150L152 120L214 152L292 124L366 160" />
+                    <path d="M116 72L152 120M254 88L214 152M330 54L292 124" />
+                </g>
+                <g fill="#a9dfff">
+                    <circle cx="42" cy="36" r="3" /><circle cx="116" cy="72" r="4" /><circle cx="188" cy="42" r="2.5" />
+                    <circle cx="254" cy="88" r="4.5" /><circle cx="330" cy="54" r="2.5" /><circle cx="392" cy="104" r="3" />
+                    <circle cx="76" cy="150" r="2.5" /><circle cx="152" cy="120" r="3" /><circle cx="214" cy="152" r="3.5" />
+                    <circle cx="292" cy="124" r="2.5" /><circle cx="366" cy="160" r="3" />
+                </g>
+            </svg>
+            <div class="fwrec-hero__content">
+                <div class="fwrec-eyebrow"><span class="fwrec-eyebrow__dot"></span>Stardust · Node</div>
+                <h1>@L.T("框架推荐")</h1>
+                <p>@L.T("按节点环境，只推荐最新且兼容的 .NET 运行时与 SDK。")</p>
+            </div>
+            <div class="fwrec-node">
+                <div class="fwrec-node__label">@L.T("当前节点")</div>
+                <div class="fwrec-node__name" title="@node.Name">@(node.Name ?? node.Code)</div>
+                <div class="fwrec-node__meta">
+                    <span>@node.Code</span>
+                    <span>#@node.ID</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="fwrec-env" aria-label="@L.T("运行环境")">
+            <div class="fwrec-env__item">
+                <span class="fwrec-env__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" />
+                    </svg>
+                </span>
+                <div class="fwrec-env__body">
+                    <div class="fwrec-env__label">@L.T("操作系统")</div>
+                    <div class="fwrec-env__value" title="@osText">@osText</div>
+                </div>
+            </div>
+            <div class="fwrec-env__item">
+                <span class="fwrec-env__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="7" y="7" width="10" height="10" rx="2" /><path d="M9 4v3M15 4v3M9 17v3M15 17v3M4 9h3M4 15h3M17 9h3M17 15h3" />
+                    </svg>
+                </span>
+                <div class="fwrec-env__body">
+                    <div class="fwrec-env__label">@L.T("指令集")</div>
+                    <div class="fwrec-env__value fwrec-env__value--mono" title="@archText">@archText</div>
+                </div>
+            </div>
+            <div class="fwrec-env__item">
+                <span class="fwrec-env__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M8 6l-5 6 5 6M16 6l5 6-5 6M13.5 4l-3 16" />
+                    </svg>
+                </span>
+                <div class="fwrec-env__body">
+                    <div class="fwrec-env__label">@L.T("当前 .NET 版本")</div>
+                    <div class="fwrec-env__value fwrec-env__value--mono" title="@currentTitle">@currentText</div>
+                </div>
+            </div>
+            <div class="fwrec-env__item">
+                <span class="fwrec-env__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="16" rx="3" /><path d="M7 9l3 3-3 3M13 15h4" />
+                    </svg>
+                </span>
+                <div class="fwrec-env__body">
+                    <div class="fwrec-env__label">@L.T("C 运行时")</div>
+                    <div class="fwrec-env__value" title="@clibText">@clibText</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="fwrec-grid">
+            <article class="fwrec-card fwrec-card--runtime">
+                <div class="fwrec-card__head">
+                    <div class="fwrec-card__id">
+                        <span class="fwrec-card__icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 3l9 5-9 5-9-5 9-5z" /><path d="M3 12l9 5 9-5M3 16l9 5 9-5" />
+                            </svg>
+                        </span>
+                        <div>
+                            <div class="fwrec-card__eyebrow">@L.T("运行时")</div>
+                            <h2>@runtimeKindName</h2>
+                        </div>
+                    </div>
+                    <span class="fwrec-status @runtimeStatusClass"><span class="fwrec-status__dot"></span>@runtimeStatus</span>
+                </div>
+                <div class="fwrec-card__body">
+                    @if (runtime != null)
                     {
-                        <tr>
-                            <td>@pkg.Version</td>
-                            <td>@pkg.Kind</td>
-                            <td>@pkg.OSKind</td>
-                            <td>@pkg.Architecture</td>
-                            <td>
-                                <form method="post" action="@Url.Action("InstallFramework", "NodeFramework", new { Area = "Nodes" })" style="display:inline">
-                                    @* 传入当前节点作为选中 key *@
-                                    <input type="hidden" name="keys" value="@node?.ID" />
-                                    <input type="hidden" name="ver" value="@pkg.Version" />
-                                    <input type="hidden" name="kind" value="@pkg.Kind" />
-                                    <button type="submit" class="btn btn-success btn-xs">@L.T("安装")</button>
+                        <div class="fwrec-version">
+                            <div class="fwrec-version__label">@L.T("最新兼容版本")</div>
+                            <div class="fwrec-version__value" title="@runtimeVersion">@runtimeVersion</div>
+                        </div>
+                        @if (rec.RuntimeUpdateAvailable)
+                        {
+                            if (rec.CurrentRuntimeVersion == null)
+                            {
+                                <div class="fwrec-note fwrec-note--info">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
+                                    <span>@L.T("节点尚未上报 .NET 版本")</span>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="fwrec-compare">
+                                    <span>@L.T("当前") <b>@rec.CurrentRuntimeVersion</b></span>
+                                    <svg class="fwrec-compare__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                                    <span class="fwrec-compare__to">@runtimeVersion</span>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="fwrec-note fwrec-note--ok">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4L19 6" /></svg>
+                                <span>@L.T("当前已是最新版本")</span>
+                            </div>
+                        }
+                        <div class="fwrec-meta">
+                            <div class="fwrec-meta__item">
+                                <span>@L.T("目标平台")</span>
+                                <b>@osText · @archText</b>
+                            </div>
+                            @if (runtime.Size > 0)
+                            {
+                                <div class="fwrec-meta__item">
+                                    <span>@L.T("安装包大小")</span>
+                                    <b>@SizeText(runtime.Size)</b>
+                                </div>
+                            }
+                        </div>
+                        @if (rec.RuntimeUpdateAvailable)
+                        {
+                            <div class="fwrec-card__foot">
+                                <form method="post" action="@Url.Action("InstallFramework", "NodeFramework", new { Area = "Nodes" })">
+                                    <input type="hidden" name="keys" value="@node.ID" />
+                                    <input type="hidden" name="ver" value="@runtime.Version" />
+                                    <input type="hidden" name="kind" value="@runtime.Kind" />
+                                    <button type="submit" class="fwrec-btn">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>
+                                        <span>@(rec.CurrentRuntimeVersion == null ? L.T("安装运行时") : L.T("升级运行时"))</span>
+                                    </button>
                                 </form>
-                            </td>
-                        </tr>
+                            </div>
+                        }
                     }
-                </tbody>
-            </table>
-            <div class="text-muted" style="font-size:12px">@L.T("提示：安装将向节点下发") <code>framework/install</code> @L.T("指令，节点在线时会立即执行。")</div>
-        }
+                    else
+                    {
+                        <div class="fwrec-empty">
+                            <div class="fwrec-empty__title">@L.T("暂无可用安装包")</div>
+                            <p>@rec.RuntimeReason</p>
+                        </div>
+                    }
+                </div>
+            </article>
+
+            <article class="fwrec-card fwrec-card--sdk">
+                <div class="fwrec-card__head">
+                    <div class="fwrec-card__id">
+                        <span class="fwrec-card__icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M8 6l-5 6 5 6M16 6l5 6-5 6M13.5 4l-3 16" />
+                            </svg>
+                        </span>
+                        <div>
+                            <div class="fwrec-card__eyebrow">SDK</div>
+                            <h2>@L.T(".NET SDK")</h2>
+                        </div>
+                    </div>
+                    <span class="fwrec-status @sdkStatusClass"><span class="fwrec-status__dot"></span>@sdkStatus</span>
+                </div>
+                <div class="fwrec-card__body">
+                    @if (sdk != null)
+                    {
+                        <div class="fwrec-version">
+                            <div class="fwrec-version__label">@L.T("最新兼容版本")</div>
+                            <div class="fwrec-version__value" title="@sdkVersion">@sdkVersion</div>
+                        </div>
+                        <div class="fwrec-note fwrec-note--info">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
+                            <span>@L.T("用于编译、发布和运行 .NET 工具。")</span>
+                        </div>
+                        <div class="fwrec-meta">
+                            <div class="fwrec-meta__item">
+                                <span>@L.T("目标平台")</span>
+                                <b>@osText · @archText</b>
+                            </div>
+                            @if (sdk.Size > 0)
+                            {
+                                <div class="fwrec-meta__item">
+                                    <span>@L.T("安装包大小")</span>
+                                    <b>@SizeText(sdk.Size)</b>
+                                </div>
+                            }
+                        </div>
+                        <div class="fwrec-card__foot">
+                            <form method="post" action="@Url.Action("InstallFramework", "NodeFramework", new { Area = "Nodes" })">
+                                <input type="hidden" name="keys" value="@node.ID" />
+                                <input type="hidden" name="ver" value="@sdk.Version" />
+                                <input type="hidden" name="kind" value="@sdk.Kind" />
+                                <button type="submit" class="fwrec-btn">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>
+                                    <span>@L.T("安装 SDK")</span>
+                                </button>
+                            </form>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="fwrec-empty">
+                            <div class="fwrec-empty__title">@L.T("暂无可用安装包")</div>
+                            <p>@rec.SdkReason</p>
+                        </div>
+                    }
+                </div>
+            </article>
+        </section>
+
+        <p class="fwrec-tip">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
+            <span>@L.T("提示：安装将向节点下发") <code>framework/install</code> @L.T("指令，节点在线时会立即执行。")</span>
+        </p>
     </div>
-</div>
+}

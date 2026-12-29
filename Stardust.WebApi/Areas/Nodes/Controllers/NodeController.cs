@@ -289,7 +289,7 @@ public class NodeController : NodesEntityController<Node>
         return JsonRefresh("操作成功！");
     }
 
-    /// <summary>框架推荐。按节点环境推荐 .NET 运行时，安装走 NodeFramework/InstallFramework</summary>
+    /// <summary>框架推荐。按节点环境推荐最新兼容的 .NET 运行时与 SDK，安装走 NodeFramework/InstallFramework</summary>
     /// <param name="id">节点ID</param>
     /// <returns></returns>
     [EntityAuthorize(PermissionFlags.Update)]
@@ -298,11 +298,69 @@ public class NodeController : NodesEntityController<Node>
         var node = ProjectScopeRules.FilterVisible(Node.FindByID(id));
         if (node == null) return Json(500, L.T("Node does not exist."));
 
+        var recommendation = DotNetPackage.GetRecommendation(node);
         var recs = DotNetPackage.GetRecommendations(node);
+
+        Object runtime = null;
+        if (recommendation.Runtime != null)
+        {
+            runtime = new
+            {
+                recommendation.Runtime.Version,
+                displayVersion = recommendation.RuntimeVersion?.ToString(),
+                recommendation.Runtime.Kind,
+                recommendation.Runtime.OSKind,
+                recommendation.Runtime.Architecture,
+                recommendation.Runtime.FileName,
+                recommendation.Runtime.Size,
+                updateAvailable = recommendation.RuntimeUpdateAvailable,
+            };
+        }
+
+        Object sdk = null;
+        if (recommendation.Sdk != null)
+        {
+            sdk = new
+            {
+                recommendation.Sdk.Version,
+                displayVersion = recommendation.SdkVersion?.ToString(),
+                recommendation.Sdk.Kind,
+                recommendation.Sdk.OSKind,
+                recommendation.Sdk.Architecture,
+                recommendation.Sdk.FileName,
+                recommendation.Sdk.Size,
+            };
+        }
 
         return Json(0, null, new
         {
-            node = new { node.ID, node.Name, node.Code, node.Framework, node.OSKind, node.Architecture },
+            node = new
+            {
+                node.ID,
+                node.Name,
+                node.Code,
+                node.Framework,
+                node.Frameworks,
+                node.Runtime,
+                node.OS,
+                node.OSVersion,
+                node.OSKind,
+                node.Architecture,
+                node.CLibVersion,
+            },
+            runtime,
+            sdk,
+            runtimeKind = recommendation.RuntimeKind,
+            currentRuntimeVersion = recommendation.CurrentRuntimeVersion?.ToString(),
+            currentRuntimeVersions = recommendation.CurrentRuntimeVersions.Select(e => e.ToString()).ToArray(),
+            runtimeUpdateAvailable = recommendation.RuntimeUpdateAvailable,
+            runtimeReason = recommendation.RuntimeReason,
+            sdkReason = recommendation.SdkReason,
+            environment = new
+            {
+                operatingSystem = recommendation.OperatingSystem,
+                architecture = recommendation.Architecture,
+            },
             recommendations = recs.Select(e => new
             {
                 e.Package.Version,

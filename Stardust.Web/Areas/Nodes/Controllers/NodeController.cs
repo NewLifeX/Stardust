@@ -311,7 +311,7 @@ public class NodeController : NodesEntityController<Node>
         return JsonRefresh("操作成功！");
     }
 
-    /// <summary>框架推荐。获取当前节点的.NET运行时推荐升级列表</summary>
+    /// <summary>框架推荐。按节点环境推荐最新兼容的 .NET 运行时与 SDK</summary>
     /// <param name="id">节点ID</param>
     /// <returns></returns>
     [EntityAuthorize(PermissionFlags.Update)]
@@ -320,8 +320,9 @@ public class NodeController : NodesEntityController<Node>
         var node = ProjectScopeRules.FilterVisible(Node.FindByID(id));
         if (node == null) return Content(L.T("Node does not exist."));
 
+        ViewBag.Title = L.T("框架推荐");
         ViewBag.Node = node;
-        ViewBag.Recs = DotNetPackage.GetRecommendations(node);
+        ViewBag.Recommendation = DotNetPackage.GetRecommendation(node);
         return View("_Node_FrameworkRec");
     }
 
