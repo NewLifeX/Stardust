@@ -84,8 +84,8 @@
 | F16 | 点击项目名打开星系项目 | 列表项目列 | GET `/Platform/GalaxyProject?projectId={ProjectId}` | `ProjectId` | `_frame` 内打开 | `NodeController.cs:46-48` |
 | F17 | 打开节点管理日志 | 列表「日志」列 | GET `/Admin/Log?category=节点&linkId={ID}` | `linkId` | `_frame` 内打开 | `NodeController.cs:76-79` |
 | F18 | 带节点上下文时切换导航 | 请求带 `Id` | GET 各 Node 相关页 | `Id` | `OnActionExecuting` 设 `NavView=_Node_Nav`、`EnableNavbar=false`（`NodeController.cs:97-102`） | `Id <= 0` 时不生效 |
-| F19 | 打开框架推荐 | 节点导航「框架推荐」 | GET `/Nodes/Node/FrameworkRecommend?id={id}` | `id` | 渲染 `_Node_FrameworkRec`，展示当前框架/OS/架构与推荐表（`NodeController.cs:279-286`、`_Node_FrameworkRec.cshtml:10-63`） | 需 `[EntityAuthorize(PermissionFlags.Update)]`（`NodeController.cs:278`）；节点不存在返回纯文本 `Node does not exist.`（`NodeController.cs:282`） |
-| F20 | 在框架推荐页安装运行时 | 表内按钮「安装」 | POST `/Nodes/NodeFramework/InstallFramework` | `keys`（节点 ID）、`ver`、`kind` | 提交至 `NodeFramework` 控制器（非本 Action） | `_Node_FrameworkRec.cshtml:47-52`；无推荐时显示「当前已是最新版本」（`20-24`） |
+| F19 | 打开框架推荐 | 节点导航「框架推荐」 | GET `/Nodes/Node/FrameworkRecommend?id={id}` | `id` | 渲染 `_Node_FrameworkRec`，展示节点环境概览，以及最新兼容的运行时和 SDK 各一张卡片；无可用包时显示原因（`DotNetPackage.GetRecommendation`） | 需 `[EntityAuthorize(PermissionFlags.Update)]`；节点不存在返回纯文本 `Node does not exist.` |
+| F20 | 在框架推荐页安装或升级运行时/SDK | 双卡主按钮（安装/升级运行时、安装 SDK） | POST `/Nodes/NodeFramework/InstallFramework` | `keys`（节点 ID）、`ver`、`kind` | 提交至 `NodeFramework` 控制器（非本 Action）；运行时不高于当前版本或无可用包时不显示运行时按钮 | `_Node_FrameworkRec.cshtml`；SDK 是否已安装节点未上报，卡片固定提供最新兼容 SDK 的安装入口 |
 | F21 | 勾选一行或多行 | Cube 列表复选框 | — | `keys` | 供批量按钮 | 批量区在 `PageSetting.EnableSelect` 内（`_List_Toolbar_Batch.cshtml:6`）；本控制器未赋值 `EnableSelect`，默认是否开启：未在源码确认 |
 | F22 | 批量启用下线告警 | 「启用告警」 | 未在源码确认 HTTP 动词；`/Nodes/Node/SetAlarm?enable=true` | `keys` | 选中节点 `AlarmOnOffline = true` 并 `Save`（`NodeController.cs:216-223`） | `[EntityAuthorize(PermissionFlags.Update)]`（`213`）；按钮默认 `disabled`（`_List_Toolbar_Batch.cshtml:8-9`） |
 | F23 | 批量禁用下线告警 | 「禁用告警」 | 同上；`enable=false` | `keys` | `AlarmOnOffline = false`（`NodeController.cs:216-223`） | `_List_Toolbar_Batch.cshtml:11-12` |
@@ -207,6 +207,14 @@ URL 查询参数（搜索区无控件，由 `Search` 读取）：`Id`、`project
 
 
 
+### 2026-12-30 框架推荐重构
+
+- 推荐数据改由 `DotNetPackage.GetRecommendation(node)` 生成：运行时按系统场景选 `aspnet`/`desktop`/`host`/`runtime`，SDK 单独选择；只从发布通道取各类别最新兼容包，按系统版本、架构和 GLIBC 校验，不兼容时回退到最近兼容版本。
+- 页面 `_Node_FrameworkRec.cshtml` 只保留环境概览与运行时、SDK 双卡，不再铺开版本表；已是最新时不提供运行时升级按钮，SDK 始终给出最新兼容版本。
+- WebApi `FrameworkRecommend` 新增 `runtime`、`sdk`、`runtimeKind`、`currentRuntimeVersion`、`currentRuntimeVersions`、`runtimeUpdateAvailable`、`runtimeReason`、`sdkReason`、`environment`；旧 `recommendations` 字段保留，但每类最多一条。
+- 节点侧 `NetRuntime` 补齐 `sdk` 包类型：Windows 安装 `dotnet-sdk-*-win-{arch}.exe`，Linux 解压 `dotnet-sdk-*-linux-{arch}.tar.gz`，macOS 通过 `installer` 安装 `dotnet-sdk-*-osx-{arch}.pkg`。安装仍走 `NodeFramework/InstallFramework`。
+- 修复 Alpine 枚举值 90 被误归为 Windows 的问题，现映射为 `LinuxMusl`；Windows 7/8.1/Server 2008 不再推荐或推送 .NET 7+。
+
 ### 2026-11-04 WebApi 补齐记录
 
 - **新增** `GET /Nodes/Node/FrameworkRecommend?id=`（`Stardust.WebApi/.../NodeController.cs:235-258`，`[EntityAuthorize(PermissionFlags.Update)]` 对齐 MVC `278`）：按 `DotNetPackage.GetRecommendations(node)` 返回 JSON `{ node: { id, name, code, framework, osKind, architecture }, recommendations: [ { version, kind, osKind, architecture, label } ] }`（camelCase）。前端安装沿用已有 `POST /Nodes/NodeFramework/InstallFramework`（`keys`=节点ID、`ver`、`kind`，与 MVC `_Node_FrameworkRec.cshtml:44-47` 表单同参）。
@@ -225,7 +233,7 @@ URL 查询参数（搜索区无控件，由 `Search` 读取）：`Id`、`project
 - [ ] URL 筛选：`Id` 单节点、`projectId`、`areaId`、`runtime`、`framework`、`arch`、`enable`、`Q`
 - [ ] 列表列：与 `allows` + 日志列一致（含链接：名称→Detail、项目→GalaxyProject、日志→Admin/Log）
 - [ ] 请求带 `Id` 时使用节点导航（等价 `NavView=_Node_Nav`）
-- [ ] 框架推荐页：当前框架/OS/架构、推荐表或「已是最新」、安装跳转 `NodeFramework/InstallFramework`
+- [ ] 框架推荐页：环境概览、最新兼容运行时与 SDK 双卡、当前版本对比/「已是最新」/无可用包原因、安装跳转 `NodeFramework/InstallFramework`
 - [ ] 行多选 + 批量启用/禁用告警、重置阈值（默认 80）、修正 OS/框架
 - [ ] `NodeSearch` Lov（优先本项目节点排序语义，`NodeController.cs:176-178`）
 - [ ] `Trace`：截屏 + 抓日志命令

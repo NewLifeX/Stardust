@@ -32,7 +32,7 @@
 | GET | `/Agent` | 代理安装页数据（下载目录 JSON） | 节点代理/Agent下载页.md | AgentServerUrl 非本站重定向保留；[AllowAnonymous]；目录与 MVC GetAgentData() 同构 |
 | GET | `/Agent/Probe` | 本机 StarAgent 探测（localhost:5500/info，3s 超时） | 同上 | MVC 为浏览器探测用户本机，API 由宿主代为执行（文档已注明差异） |
 | GET | `/api/Nodes/AgentDeploy/Index` | 部署面板首屏默认值（serverUrl/downloadUrl） | 节点代理/AgentDeploy.md | 对齐 MVC ViewBag |
-| GET | `/api/Nodes/Node/FrameworkRecommend?id=` | 框架推荐 JSON（按节点环境推荐 .NET 运行时） | 节点代理/Node.md | [EntityAuthorize(Update)]；复用 DotNetPackage.GetRecommendations；安装走已有 NodeFramework/InstallFramework |
+| GET | `/api/Nodes/Node/FrameworkRecommend?id=` | 框架推荐 JSON（按节点环境只推荐最新兼容的 .NET 运行时与 SDK） | 节点代理/Node.md | [EntityAuthorize(Update)]；复用 DotNetPackage.GetRecommendation，并保留 GetRecommendations 兼容字段；安装走已有 NodeFramework/InstallFramework |
 | GET | `/api/trace/graph?id=&layout=&pageIndex=&pageSize=` | 调用链关系图节点边数据（force/circular） | 监控调用链/调用链详情.md | 私有 Search 逐行移植 MVC 401 行（SampleData2 备份回查/边界补前一天/archive 写 Backup+TraceItem.TraceId/DFS 排序）；鉴权等价 TraceAuthorize（登录通过→TraceAnonymous 只读放行→401 结构化响应） |
 
 ## 3. 行为级对齐（不新增路由，逻辑与 MVC 对齐）

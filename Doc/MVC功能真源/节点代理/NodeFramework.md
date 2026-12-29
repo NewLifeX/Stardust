@@ -146,6 +146,12 @@ MVC **未**暴露 `GetVersionList` / `GetKindList` HTTP Action；批量下拉在
 
 
 
+### 2026-12-30 框架推荐重构
+
+- 框架推荐页改为环境概览 + 最新兼容运行时和 SDK 双卡，安装仍提交到本控制器 `InstallFramework`（单节点 `keys` + 指定 `ver`/`kind`）。
+- 节点侧 `NetRuntime` 补齐 `sdk` 安装类型（Windows exe、Linux tar.gz、macOS pkg），避免推荐 SDK 后仍按运行时文件处理。
+- 推荐选择与兼容性过滤见 `Node.md` 的「2026-12-30 框架推荐重构」。
+
 ### 2026-11-04 WebApi 补齐记录
 
 - 本页 2026-11-04 复核：`Search` / `InstallFramework` / `UninstallFramework` 逐行 diff 对照，逻辑一致，**无需改动**；`GetVersionList` / `GetKindList` 为 WebApi 独有 JSON（MVC 仅 Razor 渲染），不补 MVC。
