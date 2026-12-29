@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>netstandard2.1</TargetFrameworks>
+    <TargetFrameworks>netstandard2.1;net10.0</TargetFrameworks>
     <AssemblyTitle>Stardust Data</AssemblyTitle>
     <Description>Data layer of the Stardust distributed service framework. Defines entity models and statistics jobs based on XCode ORM, supporting persistence and computation for node management, application management, configuration center, registry, monitoring center, and release center, compatible with multiple databases.</Description>
     <Company>新生命开发团队</Company>
@@ -43,7 +43,7 @@
   <ItemGroup Condition="'$(UseLocalNewLifeSource)' != 'true'">
     <!-- 12.3.2026.1127 起实体过滤器统一为 EntityFilters（Meta.Filters），需配套 NewLife.Cube 6.16.2026.1128 及以上版本，
          旧版 Cube 仍引用 Meta.Interceptors 返回 EntityInterceptors，运行期会抛 MissingMethodException -->
-    <PackageReference Include="NewLife.XCode" Version="12.4.2026.1227-beta0343" />
+    <PackageReference Include="NewLife.XCode" Version="12.4.2026.1228-beta1315" />
   </ItemGroup>
 
   <!-- 本地联调：NewLife 源码仓库与本仓库同处一个根目录（默认 C:\X）时，

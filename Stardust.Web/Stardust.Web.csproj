@@ -57,7 +57,7 @@
 
   <ItemGroup Condition="'$(UseLocalNewLifeSource)' != 'true'">
     <!-- Cube 已内置 AddConfigSync 配置同步扩展；调试上游改动时可加 -p:UseLocalNewLifeSource=true 改用项目引用 -->
-    <PackageReference Include="NewLife.Cube.Core" Version="6.17.2026.1227-beta0351" />
+    <PackageReference Include="NewLife.Cube.Core" Version="6.17.2026.1229-beta1420" />
   </ItemGroup>
 
   <!-- 本地联调：NewLife 源码仓库与本仓库同处一个根目录（默认 C:\X）时，
@@ -114,4 +114,8 @@
     <AdditionalFiles Include="$(MSBuildProjectDirectory)\Locales\*.yml" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- NewLife.Core 12.1.2026.1228 起本地化入口 L 生成在程序集同名命名空间（本工程程序集名为 StarWeb） -->
+    <Using Include="StarWeb" />
+  </ItemGroup>
 </Project>

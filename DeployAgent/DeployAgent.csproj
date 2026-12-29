@@ -58,4 +58,8 @@ Stardust build and deployment tool. Automatically downloads repositories, builds
     <AdditionalFiles Include="$(MSBuildProjectDirectory)\Locales\*.yml" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- NewLife.Core 12.1.2026.1228 起本地化入口 L 生成在程序集同名命名空间（本工程程序集名为 stardeploy） -->
+    <Using Include="stardeploy" />
+  </ItemGroup>
 </Project>

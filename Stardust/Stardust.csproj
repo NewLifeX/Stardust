@@ -98,7 +98,7 @@ Stardust distributed core client library. One-line integration for configuration
   </ItemGroup>
   <ItemGroup Condition="'$(UseLocalNewLifeSource)' != 'true'">
     <PackageReference Include="NewLife.Remoting" Version="4.1.2026.1219-beta0234" />
-    <PackageReference Include="NewLife.Core" Version="12.1.2026.1209-beta0232" />
+    <PackageReference Include="NewLife.Core" Version="12.1.2026.1228-beta0409" />
   </ItemGroup>
 
 </Project>

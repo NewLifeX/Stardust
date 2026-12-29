@@ -71,4 +71,8 @@
     <EmbeddedResource Include="..\SDK\JavaScript\src\browser.js" LogicalName="sdk.browser.js" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- NewLife.Core 12.1.2026.1228 起本地化入口 L 生成在程序集同名命名空间（本工程程序集名为 StarServer） -->
+    <Using Include="StarServer" />
+  </ItemGroup>
 </Project>
