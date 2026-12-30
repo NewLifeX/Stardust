@@ -22,6 +22,7 @@
         --mono: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", monospace;
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     html { scroll-behavior: smooth; }
     body {
         margin: 0;
@@ -83,6 +84,7 @@
         background: rgba(148, 163, 184, .10); padding: 3px 10px; border-radius: 999px;
     }
     .server-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .server-info { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .server-row .label { font-size: 11.5px; color: #8fa0b8; letter-spacing: .04em; }
     .hero-link {
         display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: #c7d2fe;
@@ -219,18 +221,18 @@
     .dl:hover { background: #eef2ff; border-color: #c7d2fe; transform: translateY(-1px); }
     .empty { color: var(--muted); font-size: 13px; padding: 22px 4px; text-align: center; }
 
-    /* 运行时磁贴 */
-    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(248px, 1fr)); gap: 12px; margin-top: 18px; }
-    .tile {
+    /* 运行时平台卡片 */
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(238px, 1fr)); gap: 12px; margin-top: 18px; }
+    .rt-group {
         border: 1px solid var(--line); border-radius: 14px; padding: 14px 15px; background: #fcfdff;
-        display: flex; flex-direction: column; gap: 8px; transition: .18s;
+        display: flex; flex-direction: column; gap: 10px; transition: .18s;
     }
-    .tile:hover { border-color: #cfd8e6; box-shadow: var(--shadow); transform: translateY(-2px); }
-    .tile .v { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .tile .v b { font-family: var(--mono); font-size: 14px; letter-spacing: -.01em; }
-    .tile .meta { display: flex; gap: 6px; flex-wrap: wrap; }
-    .tile .fname { font-family: var(--mono); font-size: 11.5px; color: #7a889c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .tile .foot { display: flex; align-items: center; justify-content: space-between; margin-top: 2px; }
+    .rt-group:hover { border-color: #cfd8e6; box-shadow: var(--shadow); transform: translateY(-2px); }
+    .rt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .rt-target { font-size: 13px; font-weight: 640; color: var(--ink-2); }
+    .rt-latest { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .rt-latest .ver { font-family: var(--mono); font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
+    .rt-fname { font-family: var(--mono); font-size: 11px; color: #7a889c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: -5px; }
 
     /* 说明 */
     .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 18px; }
@@ -314,15 +316,17 @@
                 <span class="chip" data-i18n="modTrace">链路监控</span>
             </div>
             <div class="server-row">
-                <span class="label" data-i18n="server">服务端</span>
-                <span class="server-chip"><span id="server">-</span><button id="copyServer" data-i18n="copy">复制</button></span>
-                <span class="chip" id="versionChip">-</span>
-                <span class="chip" id="uptimeChip">-</span>
+                <span class="server-info" id="serverInfo">
+                    <span class="label" data-i18n="server">服务端</span>
+                    <span class="server-chip"><span id="server">-</span><button id="copyServer" data-i18n="copy">复制</button></span>
+                    <span class="chip" id="versionChip">-</span>
+                    <span class="chip" id="uptimeChip">-</span>
+                </span>
                 <a class="hero-link" id="consoleBtn" hidden target="_blank" rel="noopener"></a>
             </div>
         </div>
 
-        <div class="cmd">
+        <div class="cmd" id="installCmd">
             <div class="cmd-head">
                 <span class="cmd-label" data-i18n="command">一键安装</span>
                 <div class="tabs" id="osTabs">
@@ -364,7 +368,7 @@
         </div>
     </section>
 
-    <section class="card">
+    <section class="card" id="agentCard">
         <div class="card-head">
             <h2><span class="sub" data-i18n="packages">安装包</span><span class="sub" data-i18n="packagesHint">StarAgent 客户端</span></h2>
             <div class="tools">
@@ -412,11 +416,11 @@
 
     <details class="card runtime-box" id="runtimeBox">
         <summary class="card-head">
-            <h2><span class="sub" data-i18n="runtime">.NET 运行时</span><span class="sub" data-i18n="runtimeHint">缺少运行时的机器先装这个</span></h2>
+            <h2><span class="sub" data-i18n="runtime">.NET 运行时</span><span class="sub" data-i18n="runtimeHint">每个平台只列最新 1 个版本，自动读取后台安装包</span></h2>
             <span class="pill grey" id="runtimeCount">-</span>
         </summary>
         <div class="tiles" id="runtimeTiles"></div>
-        <div class="empty" id="runtimeEmpty" hidden data-i18n="empty">该版本暂未发布安装包</div>
+        <div class="empty" id="runtimeEmpty" hidden data-i18n="emptyRuntime">后台暂未同步到可用的 .NET 运行时安装包</div>
     </details>
 
     <details class="mirror" id="mirrorBox">
@@ -498,7 +502,7 @@ const I18N = {
         modTrace: "链路监控",
         errorRate: "错误率",
         uptime: "已稳定运行",
-        packagesHint: "StarAgent 客户端",
+        packagesHint: "首次安装：Linux/macOS 用 tar.gz，Windows 用 zip；各平台更新统一用 zip",
         server: "服务端",
         command: "一键安装",
         copy: "复制",
@@ -510,13 +514,15 @@ const I18N = {
         native: "原生 Agent",
         nativeHint: "Go / Rust / C++ 轻量版本",
         runtime: ".NET 运行时",
-        runtimeHint: "缺少运行时的机器先装这个",
+        runtimeHint: "每个平台只列最新 1 个版本，自动读取后台安装包",
+        emptyRuntime: "后台暂未同步到可用的 .NET 运行时安装包",
+        platformsUnit: "个平台",
         items: "个安装包",
         mirror: "公共镜像（服务端未维护安装包时兜底）",
-        mirrorHint: "6/8/10 为通用包，Linux 取 tar.gz、Windows 取 zip；只有 net45 限 Windows",
+        mirrorHint: "6/8/10 为通用包：首次安装 Linux/macOS 取 tar.gz、Windows 取 zip；各平台更新统一用 zip。net45 仅支持 Windows",
         colOS: "平台", colArch: "架构", colRuntime: "运行时", colFile: "文件",
         colSize: "大小", colAction: "下载",
-        download: "下载", empty: "该版本暂未发布安装包", emptyAgent: "该版本暂未发布安装包，可先用下方公共镜像", suggest: "推荐",
+        download: "下载", empty: "该版本暂未发布安装包", emptyAgent: "该版本暂无当前平台安装包", suggest: "推荐",
         footer: "StarServer 安装引导",
         note1t: "需要管理员权限",
         note1: "脚本会安装 .NET 运行时与 StarAgent 系统服务，Linux 用 sudo、Windows 用管理员 PowerShell。",
@@ -548,7 +554,7 @@ const I18N = {
         modTrace: "Tracing",
         errorRate: "error rate",
         uptime: "Uptime",
-        packagesHint: "StarAgent client",
+        packagesHint: "First install: tar.gz on Linux/macOS, zip on Windows; updates on every platform use zip",
         server: "Server",
         command: "One-line install",
         copy: "Copy",
@@ -560,13 +566,15 @@ const I18N = {
         native: "Native agents",
         nativeHint: "Go / Rust / C++ builds",
         runtime: ".NET runtime",
-        runtimeHint: "Install first when the runtime is missing",
+        runtimeHint: "One latest version per platform, generated from the server package table",
+        emptyRuntime: "No .NET runtime packages have been synced on the server yet.",
+        platformsUnit: "platforms",
         items: "packages",
         mirror: "Public mirror (fallback when nothing is published here)",
-        mirrorHint: "6/8/10 are portable packages: tar.gz for Linux, zip for Windows. Only net45 is Windows-only.",
+        mirrorHint: "6/8/10 are portable packages: first install uses tar.gz on Linux/macOS and zip on Windows; updates on every platform use zip. net45 is Windows-only.",
         colOS: "Platform", colArch: "Arch", colRuntime: "Runtime", colFile: "File",
         colSize: "Size", colAction: "Download",
-        download: "Download", empty: "No package published for this version", emptyAgent: "No packages for this version yet — use the public mirror below", suggest: "Latest",
+        download: "Download", empty: "No package published for this version", emptyAgent: "No package for this platform in this version", suggest: "Latest",
         footer: "StarServer install guide",
         note1t: "Administrator required",
         note1: "The script installs the .NET runtime and the StarAgent service. Use sudo on Linux or an elevated PowerShell on Windows.",
@@ -657,55 +665,60 @@ function fill(tbodyId, emptyId, list, withVersion) {
     if (emptyId) $(emptyId).hidden = (list || []).length > 0;
 }
 
-function renderTiles(list) {
+function runtimeTargetName(os, arch) {
+    const osName = { Windows: "Windows", Linux: "Linux", LinuxMusl: "Linux (musl)", OSX: "macOS" }[os] || os || "Any";
+    const archName = { X64: "x64", Arm64: "arm64", Arm: "arm", X86: "x86", LA64: "loongarch64", RiscV64: "riscv64", Mips64: "mips64" }[arch] || arch || "Any";
+    return osName + " " + archName;
+}
+
+/** 运行时按平台展示：每个平台只保留最新 1 个版本 */
+function renderRuntimes(list) {
     const box = $("runtimeTiles");
     box.innerHTML = "";
-    $("runtimeCount").textContent = (list || []).length + " " + t("items");
+    const latest = [];
+    const seen = {};
     (list || []).forEach(pkg => {
-        const tile = document.createElement("div");
-        tile.className = "tile";
+        const key = (pkg.os || "Any") + "/" + (pkg.arch || "Any");
+        if (seen[key]) return;
+        seen[key] = true;
+        latest.push(pkg);
+    });
+
+    $("runtimeCount").textContent = latest.length + " " + t("platformsUnit");
+    latest.forEach(pkg => {
+        const card = document.createElement("div");
+        card.className = "rt-group";
 
         const head = document.createElement("div");
-        head.className = "v";
-        const ver = document.createElement("b");
-        ver.textContent = pkg.version || "-";
-        head.appendChild(ver);
-        if (pkg.size > 0) {
-            const badge = document.createElement("span");
-            badge.className = "pill grey";
-            badge.textContent = sizeText(pkg.size);
-            head.appendChild(badge);
-        }
-        tile.appendChild(head);
+        head.className = "rt-head";
+        const target = document.createElement("span");
+        target.className = "rt-target";
+        target.textContent = runtimeTargetName(pkg.os, pkg.arch);
+        head.appendChild(target);
+        card.appendChild(head);
 
-        const meta = document.createElement("div");
-        meta.className = "meta";
-        [pkg.os !== "Any" ? pkg.os : "Any", pkg.arch].forEach(text => {
-            const s = document.createElement("span");
-            s.className = "pill grey";
-            s.textContent = text;
-            meta.appendChild(s);
-        });
-        tile.appendChild(meta);
+        const latestRow = document.createElement("div");
+        latestRow.className = "rt-latest";
+        const ver = document.createElement("span");
+        ver.className = "ver";
+        ver.textContent = pkg.version || "-";
+        latestRow.appendChild(ver);
+        const latestLink = document.createElement("a");
+        latestLink.className = "dl";
+        latestLink.href = abs(pkg.url);
+        latestLink.textContent = t("download");
+        latestRow.appendChild(latestLink);
+        card.appendChild(latestRow);
 
         const fname = document.createElement("div");
-        fname.className = "fname";
+        fname.className = "rt-fname";
         fname.textContent = pkg.fileName || "-";
         fname.title = pkg.fileName || "";
-        tile.appendChild(fname);
+        card.appendChild(fname);
 
-        const foot = document.createElement("div");
-        foot.className = "foot";
-        const a = document.createElement("a");
-        a.className = "dl";
-        a.href = abs(pkg.url);
-        a.textContent = t("download");
-        foot.appendChild(a);
-        tile.appendChild(foot);
-
-        box.appendChild(tile);
+        box.appendChild(card);
     });
-    $("runtimeEmpty").hidden = (list || []).length > 0;
+    $("runtimeEmpty").hidden = latest.length > 0;
 }
 
 function currentVersion() {
@@ -752,6 +765,19 @@ function renderCommand() {
     }
 }
 
+function isZipFile(pkg) {
+    return /\.zip$/i.test((pkg && pkg.fileName) || "");
+}
+
+function isTarGzFile(pkg) {
+    return /\.tar\.gz$/i.test((pkg && pkg.fileName) || "");
+}
+
+/** 首次安装格式：Linux/macOS 取 tar.gz，Windows 取 zip；各平台更新由节点自动取 zip */
+function selectInstallPackages(list) {
+    return (list || []).filter(pkg => os === "windows" ? isZipFile(pkg) : isTarGzFile(pkg));
+}
+
 function renderAutoHint() {
     if (!detected) return;
     const name = os === "windows" ? "Windows" : "Linux / macOS";
@@ -769,31 +795,43 @@ function matchOS(pkg) {
 
 function render() {
     if (!manifest) return;
+    const sections = manifest.sections || {};
+    const showCommand = sections.installCommand !== false;
+    const showAgents = sections.agentPackages !== false;
+    const showNative = sections.nativePackages !== false;
+    const showRuntimes = sections.runtimes !== false;
+    const showMirror = sections.mirror !== false;
+    $("serverInfo").hidden = sections.serverInfo === false;
+    if (sections.consoleLink === false) $("consoleBtn").hidden = true;
+
     $("server").textContent = manifest.server || "-";
     $("updateTime").textContent = manifest.updateTime ? " · " + manifest.updateTime : "";
     renderVersions();
 
     const ver = currentVersion();
     const packages = (ver && ver.packages) || [];
-    const agent = packages.filter(e => (!e.kind || e.kind === "agent") && matchOS(e));
-    const native = packages.filter(e => e.kind === "native" && matchOS(e));
+    const agent = showAgents ? selectInstallPackages(packages.filter(e => (!e.kind || e.kind === "agent") && matchOS(e))) : [];
+    const native = showNative ? packages.filter(e => e.kind === "native" && matchOS(e)) : [];
 
+    $("installCmd").hidden = !showCommand;
+    if (showCommand) renderCommand();
+
+    $("agentCard").hidden = !showAgents;
     fill("agentTable", "agentEmpty", agent, false);
 
     $("nativeCard").hidden = native.length === 0;
     if (native.length > 0) fill("nativeTable", null, native, false);
 
-    renderTiles((manifest.runtimes || []).filter(matchOS));
-    fill("mirrorTable", null, (manifest.mirror || []).filter(matchOS), false);
+    $("runtimeBox").hidden = !showRuntimes;
+    renderRuntimes(showRuntimes ? manifest.runtimes || [] : []);
 
-    // 当前版本没有安装包时，把公共镜像展开放在眼前，避免用户在这里卡住
-    $("mirrorBox").open = agent.length === 0;
-
-    // 服务端未维护任何发布版本时，直接展开公共镜像，避免用户面对空表
-    const mirrorBox = document.querySelector("details.mirror");
-    if (mirrorBox) mirrorBox.open = (manifest.versions || []).length === 0;
-
-    renderCommand();
+    // 优先使用本站产品版本表中的安装包；只有当前平台没有可用发布包时才展示公共镜像兜底
+    const mirror = showMirror && showAgents ? selectInstallPackages((manifest.mirror || []).filter(matchOS)) : [];
+    const mirrorBox = $("mirrorBox");
+    const showMirrorBox = showMirror && showAgents && agent.length === 0 && mirror.length > 0;
+    mirrorBox.hidden = !showMirrorBox;
+    mirrorBox.open = showMirrorBox;
+    fill("mirrorTable", null, mirror, false);
 }
 
 async function detectPlatform() {
@@ -898,6 +936,10 @@ function renderTrend(values) {
 
 function renderSummary() {
     if (!summary) return;
+    const sections = (manifest && manifest.sections) || {};
+    const showConsole = sections.consoleLink !== false;
+    const showServerInfo = sections.serverInfo !== false;
+    $("serverInfo").hidden = !showServerInfo;
 
     // 服务端按配置决定展示模式：hidden 不返回统计，页面同时隐藏统计块
     const mode = summary.mode || "exact";
@@ -930,7 +972,7 @@ function renderSummary() {
     // 统计卡跳转到控制台对应列表，未配置控制台地址时保持纯展示
     document.querySelectorAll(".stat").forEach(el => {
         const path = el.dataset.path;
-        if (summary.webUrl && path) {
+        if (summary.webUrl && showConsole && path) {
             el.href = summary.webUrl.replace(/\/+$/, "") + path;
             el.target = "_blank";
             el.rel = "noopener";
@@ -939,11 +981,15 @@ function renderSummary() {
         }
     });
 
-    if (summary.webUrl) {
+    if (summary.webUrl && showConsole) {
         const btn = $("consoleBtn");
         btn.href = summary.webUrl;
         btn.textContent = t("console") + " →";
         btn.hidden = false;
+    } else {
+        const btn = $("consoleBtn");
+        btn.removeAttribute("href");
+        btn.hidden = true;
     }
 }
 

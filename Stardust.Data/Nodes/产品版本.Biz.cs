@@ -172,17 +172,21 @@ public partial class ProductRelease : Entity<ProductRelease>
         var list = packages
             .Where(e => e.OSKind == OSKind.Any || e.OSKind == osKind)
             .Where(e => e.Architecture == CpuArch.Any || e.Architecture == arch)
-            // 精确匹配优先于通用包，同优先级保持原有顺序
-            .OrderByDescending(e => osKind != OSKind.Any && e.OSKind == osKind)
-            .ThenByDescending(e => arch != CpuArch.Any && e.Architecture == arch)
             .ToList();
         if (list.Count == 0) return null;
+
+        // 各平台在线更新统一使用 zip；同格式下再优先精确匹配系统与架构
+        ProductPackage? Pick(IEnumerable<ProductPackage> candidates) => candidates
+            .OrderByDescending(e => e.FileName != null && e.FileName.EndsWithIgnoreCase(".zip"))
+            .ThenByDescending(e => osKind != OSKind.Any && e.OSKind == osKind)
+            .ThenByDescending(e => arch != CpuArch.Any && e.Architecture == arch)
+            .FirstOrDefault();
 
         // 第二步：匹配目标运行时。原生Agent使用 go/rust/cpp，.NET使用主版本号
         var nativeRuntime = GetNativeRuntime(node.Runtime);
         if (nativeRuntime != null)
         {
-            var pkg = list.FirstOrDefault(e => e.TargetRuntime.EqualIgnoreCase(nativeRuntime));
+            var pkg = Pick(list.Where(e => e.TargetRuntime.EqualIgnoreCase(nativeRuntime)));
             if (pkg != null) return pkg;
         }
         else
@@ -199,20 +203,20 @@ public partial class ProductRelease : Entity<ProductRelease>
             // 精确匹配 TargetRuntime
             if (!runtimeMajor.IsNullOrEmpty())
             {
-                var pkg = list.FirstOrDefault(e => e.TargetRuntime == runtimeMajor);
+                var pkg = Pick(list.Where(e => e.TargetRuntime == runtimeMajor));
                 if (pkg != null) return pkg;
             }
 
             // net45 特殊处理（Runtime为空时尝试匹配"4"）
             if (runtimeMajor.IsNullOrEmpty() || runtimeMajor == "4")
             {
-                var pkg = list.FirstOrDefault(e => e.TargetRuntime == "4");
+                var pkg = Pick(list.Where(e => e.TargetRuntime == "4"));
                 if (pkg != null) return pkg;
             }
         }
 
         // 第三步：匹配万能包（TargetRuntime="*"的跨版本升级包）
-        return list.FirstOrDefault(e => e.TargetRuntime == "*");
+        return Pick(list.Where(e => e.TargetRuntime == "*"));
     }
 
     /// <summary>将节点的系统种类映射为通用操作系统类型</summary>

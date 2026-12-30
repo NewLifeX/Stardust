@@ -18,14 +18,17 @@ public class InstallController : ControllerBase
 {
     private readonly StarServerSetting _setting;
     private readonly InstallService _installService;
+    private readonly HomeDownloadLimiter _downloadLimiter;
 
     /// <summary>实例化安装引导接口</summary>
     /// <param name="setting">服务端配置</param>
     /// <param name="installService">安装引导服务</param>
-    public InstallController(StarServerSetting setting, InstallService installService)
+    /// <param name="downloadLimiter">下载限流</param>
+    public InstallController(StarServerSetting setting, InstallService installService, HomeDownloadLimiter downloadLimiter)
     {
         _setting = setting;
         _installService = installService;
+        _downloadLimiter = downloadLimiter;
     }
 
     /// <summary>安装清单。页面、脚本与工具统一从这里取包</summary>
@@ -45,6 +48,8 @@ public class InstallController : ControllerBase
     [HttpGet("/install.sh")]
     public ActionResult Shell(String? arch, String? runtime, String? version)
     {
+        if (!_setting.HomeShowInstallCommand) return NotFound();
+
         try
         {
             var script = _installService.BuildScript("linux", arch, runtime, version, InstallService.GetServerUrl(Request, _setting));
@@ -66,6 +71,8 @@ public class InstallController : ControllerBase
     [HttpGet("/install.ps1")]
     public ActionResult PowerShell(String? arch, String? runtime, String? version)
     {
+        if (!_setting.HomeShowInstallCommand) return NotFound();
+
         try
         {
             var script = _installService.BuildScript("windows", arch, runtime, version, InstallService.GetServerUrl(Request, _setting));
@@ -94,13 +101,15 @@ public class InstallController : ControllerBase
     }
 
     /// <summary>安装包下载。现场签发短时令牌后重定向到实际地址</summary>
-    /// <param name="kind">包类型。agent/runtime</param>
-    /// <param name="id">包编号</param>
+    /// <param name="key">统一下载码，或可读文件名（staragent-win-x64.zip、staragent-linux.tar.gz、StarServer.zip）</param>
     /// <returns>302 跳转到下载地址</returns>
-    [HttpGet("/install/download/{kind}/{id}")]
-    public ActionResult Download(String kind, Int32 id)
+    [HttpGet("/d/{key}")]
+    public ActionResult Download(String key)
     {
-        var url = _installService.ResolveDownloadUrl(kind, id, InstallService.GetServerUrl(Request, _setting));
+        if (_downloadLimiter.IsLimited(HttpContext, "issue"))
+            return StatusCode(StatusCodes.Status429TooManyRequests, new { code = 429, message = L.T("Too many requests; please try again later.") });
+
+        var url = _installService.ResolveDownloadUrl(key, InstallService.GetServerUrl(Request, _setting));
         if (url.IsNullOrEmpty()) return NotFound();
 
         return Redirect(url);

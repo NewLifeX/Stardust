@@ -22,6 +22,34 @@ public class InstallManifest
 
     /// <summary>公共镜像中的历史安装包。服务端未维护对应包时兜底</summary>
     public IList<InstallPackage> Mirror { get; set; } = [];
+
+    /// <summary>首页各功能开关。旧客户端没有该字段时按全部开启处理</summary>
+    public HomeSections Sections { get; set; } = new();
+}
+
+/// <summary>首页各功能开关</summary>
+public class HomeSections
+{
+    /// <summary>是否显示一键安装命令</summary>
+    public Boolean InstallCommand { get; set; } = true;
+
+    /// <summary>是否显示 StarAgent 安装包列表</summary>
+    public Boolean AgentPackages { get; set; } = true;
+
+    /// <summary>是否显示原生 Agent 安装包列表</summary>
+    public Boolean NativePackages { get; set; } = true;
+
+    /// <summary>是否显示 .NET 运行时列表</summary>
+    public Boolean Runtimes { get; set; } = true;
+
+    /// <summary>是否显示公共镜像兜底</summary>
+    public Boolean Mirror { get; set; } = true;
+
+    /// <summary>是否显示管理控制台入口</summary>
+    public Boolean ConsoleLink { get; set; } = true;
+
+    /// <summary>是否显示服务端地址、版本与运行时间</summary>
+    public Boolean ServerInfo { get; set; } = true;
 }
 
 /// <summary>安装引导清单中的一个发布版本</summary>

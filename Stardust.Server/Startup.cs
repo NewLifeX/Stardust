@@ -111,6 +111,7 @@ public class Startup
         services.AddSingleton<AIService>();
         services.AddSingleton<DownloadTokenService>();
         services.AddSingleton<InstallService>();
+        services.AddSingleton<HomeDownloadLimiter>();
         services.AddSingleton<HomeService>();
         services.AddSingleton<BrowserTokenService>();
         services.AddSingleton<RelayService>();

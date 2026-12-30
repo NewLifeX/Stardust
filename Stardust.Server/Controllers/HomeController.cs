@@ -57,7 +57,7 @@ public class HomeController : ControllerBase
     public HomeSummary Summary()
     {
         var server = InstallService.GetServerUrl(Request, _setting);
-        return _homeService.GetSummary(server, FirstWebUrl());
+        return _homeService.GetSummary(server, _setting.HomeShowConsoleLink ? FirstWebUrl() : null);
     }
 
     /// <summary>取第一个可用的管理控制台地址</summary>
@@ -91,4 +91,3 @@ public class HomeController : ControllerBase
         });
     }
 }
-

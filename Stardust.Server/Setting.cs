@@ -249,6 +249,38 @@ public class StarServerSetting : Config<StarServerSetting>, ITokenSetting
     [Description("Home summary display mode. Magnitude hides exact figures, Exact shows real numbers, Hidden hides the summary.")]
     public HomeSummaryModes HomeSummaryMode { get; set; } = HomeSummaryModes.Magnitude;
 
+    /// <summary>首页显示一键安装命令。关闭后隐藏命令，/install.sh 与 /install.ps1 返回 404；不影响节点内部引导安装</summary>
+    [Description("Show the one-click install command on the homepage. When disabled, /install.sh and /install.ps1 return 404. Internal node bootstrap is not affected.")]
+    public Boolean HomeShowInstallCommand { get; set; } = true;
+
+    /// <summary>首页显示 StarAgent 安装包列表。关闭后隐藏列表；一键安装也关闭时，直接下载入口一并禁用</summary>
+    [Description("Show StarAgent installer packages on the homepage. When disabled, the list is hidden and direct downloads are disabled when the one-click install command is also off.")]
+    public Boolean HomeShowAgentPackages { get; set; } = true;
+
+    /// <summary>首页显示原生 Agent 安装包列表。关闭后隐藏列表并禁用原生包下载入口</summary>
+    [Description("Show native Agent packages on the homepage. When disabled, the list is hidden and native package downloads are disabled.")]
+    public Boolean HomeShowNativePackages { get; set; } = true;
+
+    /// <summary>首页显示 .NET 运行时列表。关闭后隐藏列表；一键安装也关闭时，运行时下载入口一并禁用</summary>
+    [Description("Show .NET runtime packages on the homepage. When disabled, the list is hidden and runtime downloads are disabled when the one-click install command is also off.")]
+    public Boolean HomeShowRuntimes { get; set; } = true;
+
+    /// <summary>首页显示公共镜像兜底。关闭后隐藏镜像列表；不影响一键安装脚本使用镜像</summary>
+    [Description("Show the public mirror fallback on the homepage. When disabled, the mirror list is hidden; install scripts may still use the mirror.")]
+    public Boolean HomeShowMirror { get; set; } = true;
+
+    /// <summary>首页显示管理控制台入口</summary>
+    [Description("Show the management console link on the homepage.")]
+    public Boolean HomeShowConsoleLink { get; set; } = true;
+
+    /// <summary>首页显示服务端地址、版本与运行时间</summary>
+    [Description("Show the server address, version and uptime on the homepage.")]
+    public Boolean HomeShowServerInfo { get; set; } = true;
+
+    /// <summary>首页安装包下载限流。每IP每分钟允许的下载签发次数和实际文件下载次数，0表示关闭，默认10</summary>
+    [Description("Homepage install package download limit per IP per minute for redirect issuance and actual file downloads; 0 disables, default 10.")]
+    public Int32 HomeDownloadLimit { get; set; } = 10;
+
     ///// <summary>新服务器。节点自动迁移到新的服务器地址</summary>
     //[Description("新服务器。节点自动迁移到新的服务器地址")]
     //public String NewServer { get; set; }

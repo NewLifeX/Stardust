@@ -181,4 +181,22 @@ public class ProductReleaseMatchPackageTests
 
         Assert.Null(scope.Release.MatchPackage(NewNode(runtime: "8.0.6")));
     }
+
+    /// <summary>节点更新在所有平台优先取 zip；没有 zip 时才退回 tar.gz。</summary>
+    [Fact]
+    [Trait("Category", "Nodes")]
+    public void UpdatePackage_PrefersZipOnAllPlatforms()
+    {
+        using var scope = new ReleaseScope("StarAgent");
+        scope.AddPackage("10", OSKind.Linux, CpuArch.X64, "staragent10-linux-x64-aot.tar.gz");
+        var genericZip = scope.AddPackage("10", OSKind.Any, CpuArch.Any, "staragent10.zip");
+        var winZip = scope.AddPackage("10", OSKind.Windows, CpuArch.X64, "staragent10-win-x64-aot.zip");
+
+        AssertPackage(genericZip, scope.Release.MatchPackage(NewNode(runtime: "10.0.10", osKind: OSKinds.Ubuntu, arch: "X64")));
+        AssertPackage(winZip, scope.Release.MatchPackage(NewNode(runtime: "10.0.10", osKind: OSKinds.Win10, arch: "X64")));
+
+        using var tarOnly = new ReleaseScope("StarAgent");
+        var tar = tarOnly.AddPackage("10", OSKind.Linux, CpuArch.X64, "staragent10-linux-x64-aot.tar.gz");
+        AssertPackage(tar, tarOnly.Release.MatchPackage(NewNode(runtime: "10.0.10", osKind: OSKinds.Ubuntu, arch: "X64")));
+    }
 }

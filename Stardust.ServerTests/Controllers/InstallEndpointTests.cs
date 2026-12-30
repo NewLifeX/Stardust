@@ -10,7 +10,7 @@ using Xunit;
 
 namespace ServerTest.Controllers;
 
-/// <summary>安装引导接口（/、/install、/install.sh、/install/download）端到端测试。
+/// <summary>安装引导接口（/、/install、/install.sh、/d）端到端测试。
 /// 语义：根路径返回安装页面；清单匿名可取且带服务端地址；脚本可直接执行；
 /// 下载接口只放行启用版本下的安装包并现场签发令牌。</summary>
 [Collection(StarTestServerCollection.Name)]
@@ -148,12 +148,26 @@ public class InstallEndpointTests : StarTestBase
 
     [Fact]
     [Trait("Category", "Install")]
-    public async Task Download_EnabledPackage_RedirectsWithToken()
+    public async Task Download_LegacyRoutes_ReturnNotFound()
     {
         using var scope = new PackageScope();
         var client = _server.CreateClient();
 
-        var resp = await client.GetAsync($"/install/download/agent/{scope.Package.Id}");
+        var oldPath = await client.GetAsync($"/install/download/agent/{scope.Package.Id}");
+        Assert.Equal(HttpStatusCode.NotFound, oldPath.StatusCode);
+
+        var oldKindPath = await client.GetAsync($"/d/a/{scope.Package.Id}");
+        Assert.Equal(HttpStatusCode.NotFound, oldKindPath.StatusCode);
+    }
+
+    [Fact]
+    [Trait("Category", "Install")]
+    public async Task Download_ShortRoute_RedirectsWithToken()
+    {
+        using var scope = new PackageScope();
+        var client = _server.CreateClient();
+
+        var resp = await client.GetAsync($"/d/{scope.Package.Id * 2L}");
 
         Assert.Equal(HttpStatusCode.Redirect, resp.StatusCode);
         var location = resp.Headers.Location + "";
@@ -167,7 +181,7 @@ public class InstallEndpointTests : StarTestBase
     {
         var client = _server.CreateClient();
 
-        var resp = await client.GetAsync("/install/download/agent/999999");
+        var resp = await client.GetAsync("/d/1999998");
 
         Assert.Equal(HttpStatusCode.NotFound, resp.StatusCode);
     }

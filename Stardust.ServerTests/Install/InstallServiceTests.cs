@@ -64,12 +64,12 @@ public class InstallServiceTests
 
         public ProductRelease Release { get; }
 
-        public CatalogScope(String version, Boolean enable = true)
+        public CatalogScope(String version, Boolean enable = true, String productCode = "StarAgent")
         {
             Release = new ProductRelease
             {
                 Version = version,
-                ProductCode = "StarAgent",
+                ProductCode = productCode,
                 Enable = enable,
                 Force = false,
                 Channel = NodeChannels.Release,
@@ -77,7 +77,7 @@ public class InstallServiceTests
             Release.Insert();
         }
 
-        public ProductPackage AddPackage(OSKind os, CpuArch arch, String runtime = "*", String source = "/cube/file?id=123.zip")
+        public ProductPackage AddPackage(OSKind os, CpuArch arch, String runtime = "*", String source = "/cube/file?id=123.zip", String fileName = null)
         {
             var pkg = new ProductPackage
             {
@@ -85,7 +85,7 @@ public class InstallServiceTests
                 OSKind = os,
                 Architecture = arch,
                 TargetRuntime = runtime,
-                FileName = $"staragent-{Guid.NewGuid():n}.tar.gz",
+                FileName = fileName ?? $"staragent-{Guid.NewGuid():n}.tar.gz",
                 Source = source,
                 Size = 2048,
                 FileHash = "0123456789abcdef0123456789abcdef",
@@ -126,12 +126,12 @@ public class InstallServiceTests
         }
     }
 
-    private static (InstallService Service, DownloadTokenService Tokens) CreateService()
+    private static (InstallService Service, DownloadTokenService Tokens) CreateService(StarServerSetting setting = null)
     {
         // CacheProvider 默认取全局共享缓存，测试内换成独立实例，避免用例之间互相污染清单缓存
         var provider = new CacheProvider { Cache = new MemoryCache(), InnerCache = new MemoryCache() };
         var tokens = new DownloadTokenService(provider);
-        return (new InstallService(StarServerSetting.Current, provider, tokens), tokens);
+        return (new InstallService(setting ?? StarServerSetting.Current, provider, tokens), tokens);
     }
 
     [Fact]
@@ -159,7 +159,7 @@ public class InstallServiceTests
         Assert.Equal("Linux", package.OS);
         Assert.Equal("Arm64", package.Arch);
         Assert.Equal("10", package.Runtime);
-        Assert.Equal($"/install/download/agent/{agentPkg.Id}", package.Url);
+        Assert.Equal($"/d/{agentPkg.Id * 2L}", package.Url);
         Assert.Equal("db", package.Origin);
 
         Assert.Contains(manifest.Runtimes, e => e.Version == "10.0.9" && e.Kind == "runtime");
@@ -183,7 +183,7 @@ public class InstallServiceTests
         }));
     }
 
-    /// <summary>运行时清单随后台表自动挑选重要平台、最近三个主版本与每个主版本的最新补丁。</summary>
+    /// <summary>运行时清单随后台表自动挑选重要平台，每个平台只取最新 1 个版本。</summary>
     [Fact]
     [Trait("Category", "Install")]
     public void Manifest_RuntimesFollowTableTargetsAndLatestVersions()
@@ -250,6 +250,153 @@ public class InstallServiceTests
         Assert.All(manifest.Mirror.Where(e => e.Runtime == "4"), e => Assert.Equal("Windows", e.OS));
     }
 
+    /// <summary>Linux/macOS 首次安装取 tar.gz，Windows 首次安装取 zip，不能互相串用。</summary>
+    [Fact]
+    [Trait("Category", "Install")]
+    public void BuildScript_FirstInstallUsesPlatformFormat()
+    {
+        using var isolation = new CatalogIsolation();
+        using var scope = new CatalogScope("9.9.9999." + Guid.NewGuid().ToString("n")[..8]);
+
+        var tar = scope.AddPackage(OSKind.Any, CpuArch.Any, "10", "/cube/file?id=123.tar.gz", "staragent10.tar.gz");
+        var zip = scope.AddPackage(OSKind.Any, CpuArch.Any, "10", "/cube/file?id=123.zip", "staragent10.zip");
+        var (service, _) = CreateService();
+
+        var linux = service.BuildScript("linux", "x64", "10", null, BaseUri);
+        Assert.NotNull(linux);
+        Assert.Contains($"{BaseUri}/d/{tar.Id * 2L}", linux);
+        Assert.DoesNotContain($"{BaseUri}/d/{zip.Id * 2L}", linux);
+
+        var win = service.BuildScript("windows", "x64", "10", null, BaseUri);
+        Assert.NotNull(win);
+        Assert.Contains($"{BaseUri}/d/{zip.Id * 2L}", win);
+        Assert.DoesNotContain($"{BaseUri}/d/{tar.Id * 2L}", win);
+    }
+
+    /// <summary>关闭首页模块后，清单不再下发对应内容，直接下载入口也同步拒绝；一键安装开启时仍可下载必需包。</summary>
+    [Fact]
+    [Trait("Category", "Install")]
+    public void FeatureSwitches_FilterManifestAndBlockDownloads()
+    {
+        using var isolation = new CatalogIsolation();
+        using var scope = new CatalogScope("9.9.9999." + Guid.NewGuid().ToString("n")[..8]);
+
+        var agent = scope.AddPackage(OSKind.Any, CpuArch.Any, "10", "/cube/file?id=123.tar.gz", "staragent10.tar.gz");
+        var native = scope.AddPackage(OSKind.Any, CpuArch.Any, "go", "/cube/file?id=125.zip", "staragent-go-linux-amd64.zip");
+        var runtime = scope.AddRuntime("10.0.10", OSKind.Linux, CpuArch.X64);
+
+        var hidden = new StarServerSetting
+        {
+            HomeShowInstallCommand = false,
+            HomeShowAgentPackages = false,
+            HomeShowNativePackages = false,
+            HomeShowRuntimes = false,
+            HomeShowMirror = false,
+            HomeShowConsoleLink = false,
+            HomeShowServerInfo = false,
+        };
+        var (service, _) = CreateService(hidden);
+        var manifest = service.GetManifest(BaseUri);
+
+        Assert.Empty(manifest.Versions);
+        Assert.Empty(manifest.Runtimes);
+        Assert.Empty(manifest.Mirror);
+        Assert.False(manifest.Sections.InstallCommand);
+        Assert.False(manifest.Sections.AgentPackages);
+        Assert.False(manifest.Sections.NativePackages);
+        Assert.False(manifest.Sections.Runtimes);
+        Assert.False(manifest.Sections.Mirror);
+        Assert.False(manifest.Sections.ConsoleLink);
+        Assert.False(manifest.Sections.ServerInfo);
+        Assert.Null(service.ResolveDownloadUrl($"{agent.Id * 2L}", BaseUri));
+        Assert.Null(service.ResolveDownloadUrl($"{native.Id * 2L}", BaseUri));
+        Assert.Null(service.ResolveDownloadUrl($"{runtime.Id * 2L + 1}", BaseUri));
+        Assert.Null(service.BuildScript("linux", "x64", "10", null, BaseUri));
+
+        // 只隐藏列表、保留一键安装时，脚本仍可拿到代理和运行时包
+        var commandOnly = new StarServerSetting
+        {
+            HomeShowInstallCommand = true,
+            HomeShowAgentPackages = false,
+            HomeShowNativePackages = false,
+            HomeShowRuntimes = false,
+            HomeShowMirror = false,
+        };
+        var (service2, _) = CreateService(commandOnly);
+        var manifest2 = service2.GetManifest(BaseUri);
+        Assert.Empty(manifest2.Versions);
+        Assert.Empty(manifest2.Runtimes);
+        Assert.NotNull(service2.ResolveDownloadUrl($"{agent.Id * 2L}", BaseUri));
+        Assert.NotNull(service2.ResolveDownloadUrl($"{runtime.Id * 2L + 1}", BaseUri));
+        Assert.NotNull(service2.BuildScript("linux", "x64", "10", null, BaseUri));
+    }
+
+    /// <summary>可读文件名入口按最新版本匹配平台与格式；不写架构时只匹配通用包。</summary>
+    [Fact]
+    [Trait("Category", "Install")]
+    public void ResolveNamedDownloadUrl_SelectsPlatformAndUniversalPackages()
+    {
+        using var isolation = new CatalogIsolation();
+        using var scope = new CatalogScope("9.9.9999." + Guid.NewGuid().ToString("n")[..8]);
+
+        scope.AddPackage(OSKind.Windows, CpuArch.X64, "10", "/cube/file?id=201.zip", "staragent10-win-x64-aot.zip");
+        scope.AddPackage(OSKind.Linux, CpuArch.X64, "10", "/cube/file?id=202.tar.gz", "staragent10-linux-x64-aot.tar.gz");
+        scope.AddPackage(OSKind.Any, CpuArch.Any, "10", "/cube/file?id=203.tar.gz", "staragent10.tar.gz");
+        scope.AddPackage(OSKind.Any, CpuArch.Any, "8", "/cube/file?id=204.tar.gz", "staragent80.tar.gz");
+
+        var (service, _) = CreateService();
+
+        var win = service.ResolveDownloadUrl("staragent-win-x64.zip", BaseUri);
+        Assert.NotNull(win);
+        Assert.StartsWith($"{BaseUri}/cube/file?id=201.zip", win);
+        Assert.Contains("token=", win);
+        var winLower = service.ResolveDownloadUrl("StarAgent-Win-X64.ZIP", BaseUri);
+        Assert.NotNull(winLower);
+        Assert.StartsWith($"{BaseUri}/cube/file?id=201.zip", winLower);
+
+        // 不写架构只取通用包，并优先同一通用目标下最新的运行时版本
+        var linuxUniversal = service.ResolveDownloadUrl("staragent-linux.tar.gz", BaseUri);
+        Assert.NotNull(linuxUniversal);
+        Assert.StartsWith($"{BaseUri}/cube/file?id=203.tar.gz", linuxUniversal);
+
+        var linuxX64 = service.ResolveDownloadUrl("staragent-linux-x64.tar.gz", BaseUri);
+        Assert.NotNull(linuxX64);
+        Assert.StartsWith($"{BaseUri}/cube/file?id=202.tar.gz", linuxX64);
+
+        Assert.Null(service.ResolveDownloadUrl("staragent-linux.zip", BaseUri));
+        Assert.Null(service.ResolveDownloadUrl("staragent-win-x64.tar.gz", BaseUri));
+        Assert.Null(service.ResolveDownloadUrl("staragent-missing.zip", BaseUri));
+    }
+
+    /// <summary>可读文件名入口取最新启用版本；也支持实际文件名精确匹配已启用的其它产品包。</summary>
+    [Fact]
+    [Trait("Category", "Install")]
+    public void ResolveNamedDownloadUrl_UsesNewestReleaseAndOtherProducts()
+    {
+        using var isolation = new CatalogIsolation();
+        var suffix = Guid.NewGuid().ToString("n")[..8];
+        using var oldScope = new CatalogScope("9.9.9999.old" + suffix);
+        oldScope.AddPackage(OSKind.Windows, CpuArch.X64, "10", "/cube/file?id=301.zip", "staragent10-win-x64-aot.zip");
+        using var newScope = new CatalogScope("9.9.9999.new" + suffix);
+        newScope.AddPackage(OSKind.Windows, CpuArch.X64, "10", "/cube/file?id=302.zip", "staragent10-win-x64-aot.zip");
+        using var serverScope = new CatalogScope("9.9.9999.srv" + suffix, true, "StarServer");
+        serverScope.AddPackage(OSKind.Any, CpuArch.Any, "*", "/cube/file?id=401.zip", "StarServer.zip");
+
+        var (service, _) = CreateService();
+
+        var win = service.ResolveDownloadUrl("staragent-win-x64.zip", BaseUri);
+        Assert.NotNull(win);
+        Assert.StartsWith($"{BaseUri}/cube/file?id=302.zip", win);
+
+        var server = service.ResolveDownloadUrl("StarServer.zip", BaseUri);
+        Assert.NotNull(server);
+        Assert.StartsWith($"{BaseUri}/cube/file?id=401.zip", server);
+        Assert.Contains("token=", server);
+        var serverLower = service.ResolveDownloadUrl("starserver.zip", BaseUri);
+        Assert.NotNull(serverLower);
+        Assert.StartsWith($"{BaseUri}/cube/file?id=401.zip", serverLower);
+    }
+
     /// <summary>下载地址指向本站下载入口，访问时才签发短时令牌。</summary>
     [Fact]
     [Trait("Category", "Install")]
@@ -260,7 +407,7 @@ public class InstallServiceTests
         var pkg = scope.AddPackage(OSKind.Linux, CpuArch.X64, "10", "/cube/file?id=123.zip");
 
         var (service, tokens) = CreateService();
-        var url = service.ResolveDownloadUrl("agent", pkg.Id, BaseUri);
+        var url = service.ResolveDownloadUrl($"{pkg.Id * 2L}", BaseUri);
 
         Assert.NotNull(url);
         Assert.StartsWith($"{BaseUri}/cube/file?id=123.zip", url);
@@ -281,9 +428,10 @@ public class InstallServiceTests
 
         var (service, _) = CreateService();
 
-        Assert.Null(service.ResolveDownloadUrl("agent", pkg.Id, BaseUri));
-        Assert.Null(service.ResolveDownloadUrl("agent", 0, BaseUri));
-        Assert.Null(service.ResolveDownloadUrl("unknown", pkg.Id, BaseUri));
+        Assert.Null(service.ResolveDownloadUrl($"{pkg.Id * 2L}", BaseUri));
+        Assert.Null(service.ResolveDownloadUrl("0", BaseUri));
+        Assert.Null(service.ResolveDownloadUrl("agent", BaseUri));
+        Assert.Null(service.ResolveDownloadUrl("unknown", BaseUri));
     }
 
     [Fact]
@@ -300,8 +448,8 @@ public class InstallServiceTests
 
         Assert.NotNull(script);
         Assert.Contains($"SERVER=\"{BaseUri}\"", script);
-        Assert.Contains($"{BaseUri}/install/download/agent/{pkg.Id}", script);
-        Assert.Contains($"{BaseUri}/install/download/runtime/{runtime.Id}", script);
+        Assert.Contains($"{BaseUri}/d/{pkg.Id * 2L}", script);
+        Assert.Contains($"{BaseUri}/d/{runtime.Id * 2L + 1}", script);
         Assert.Contains("StarAgent.dll -install -server", script);
 
         // 脚本里不允许出现会过期的签名地址

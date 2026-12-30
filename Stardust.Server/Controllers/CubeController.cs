@@ -18,7 +18,7 @@ namespace Stardust.Server.Controllers;
 [ApiController]
 [ApiFilter]
 [Route("{controller}/{action}")]
-public class CubeController(IFileStorage fileStorage, StarServerSetting setting, DownloadTokenService downloadTokenService) : ControllerBase
+public class CubeController(IFileStorage fileStorage, StarServerSetting setting, DownloadTokenService downloadTokenService, HomeDownloadLimiter downloadLimiter) : ControllerBase
 {
     #region 附件
     /// <summary>校验附件访问。ValidateAttachment开启时，公开分类可匿名，其余需携带短时下载令牌（安全V-11）</summary>
@@ -119,6 +119,8 @@ public class CubeController(IFileStorage fileStorage, StarServerSetting setting,
         try
         {
             var (att, filePath) = await GetFile(id);
+            if (att.Category.EqualIgnoreCase("ProductPackage", "DotNetPackage") && downloadLimiter.IsLimited(HttpContext, "file"))
+                return StatusCode(StatusCodes.Status429TooManyRequests, new { code = 429, message = L.T("Too many requests; please try again later.") });
 
             att.Downloads++;
             att.LastDownload = DateTime.Now;

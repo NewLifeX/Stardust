@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using Microsoft.AspNetCore.Http;
 using NewLife;
 using NewLife.Caching;
@@ -12,7 +12,7 @@ namespace Stardust.Server.Services;
 /// <remarks>
 /// 安装页面、安装脚本与 node/bootstrap 共用同一套选包逻辑：先取后台维护的产品版本与发布包，
 /// 服务端未维护对应包时回退公共镜像（AgentDownloadBaseUrl），保证页面与引导安装开箱可用。
-/// 对外的下载地址统一指回本站 /install/download/{kind}/{id}，
+/// 对外的下载地址统一指回本站短链 /d/{kind}/{id}（kind 为 a/r），
 /// 由服务端在用户点击或脚本执行时现场签发短时令牌，因此界面与脚本里不会出现会过期的签名地址。
 /// </remarks>
 public class InstallService
@@ -22,9 +22,6 @@ public class InstallService
 
     /// <summary>清单缓存时间（秒）。安装包变更不频繁，短时缓存避免公开页面频繁查库</summary>
     private const Int32 CatalogExpire = 60;
-
-    /// <summary>页面展示的运行时每个平台只保留最新 1 个主版本</summary>
-    private const Int32 RuntimeMajorKeep = 1;
 
     private readonly StarServerSetting _setting;
     private readonly ICacheProvider _cacheProvider;
@@ -50,16 +47,50 @@ public class InstallService
     public InstallManifest GetManifest(String server)
     {
         var catalog = GetCatalog();
+        var sections = GetSections();
+        var versions = new List<InstallVersion>();
+        if (sections.AgentPackages || sections.NativePackages)
+        {
+            foreach (var release in catalog.Versions)
+            {
+                var packages = release.Packages
+                    .Where(e => e.Kind.EqualIgnoreCase("native") ? sections.NativePackages : sections.AgentPackages)
+                    .ToList();
+                if (packages.Count == 0) continue;
+
+                versions.Add(new InstallVersion
+                {
+                    Id = release.Id,
+                    Version = release.Version,
+                    Force = release.Force,
+                    Packages = packages,
+                });
+            }
+        }
 
         return new InstallManifest
         {
             Server = server,
             UpdateTime = catalog.UpdateTime,
-            Versions = catalog.Versions,
-            Runtimes = catalog.Runtimes,
-            Mirror = catalog.Mirror,
+            Versions = versions,
+            Runtimes = sections.Runtimes ? catalog.Runtimes : [],
+            Mirror = sections.AgentPackages && sections.Mirror ? catalog.Mirror : [],
+            Sections = sections,
         };
     }
+
+    /// <summary>取得首页当前允许展示的功能模块</summary>
+    /// <returns>功能开关</returns>
+    private HomeSections GetSections() => new()
+    {
+        InstallCommand = _setting.HomeShowInstallCommand,
+        AgentPackages = _setting.HomeShowAgentPackages,
+        NativePackages = _setting.HomeShowNativePackages,
+        Runtimes = _setting.HomeShowRuntimes,
+        Mirror = _setting.HomeShowMirror,
+        ConsoleLink = _setting.HomeShowConsoleLink,
+        ServerInfo = _setting.HomeShowServerInfo,
+    };
 
     /// <summary>获取安装引导页面内容</summary>
     /// <returns>页面HTML，读取失败时返回空</returns>
@@ -86,7 +117,7 @@ public class InstallService
             if (packages == null || packages.Count == 0) continue;
 
             var models = packages.Select(e => ToPackage(e, release.Version)).ToList();
-            var pkg = SelectPackage(models, os, arch, null, null);
+            var pkg = SelectPackage(models, os, arch, null, os == OSKind.Windows);
             if (pkg == null) continue;
 
             var agent = packages.FirstOrDefault(e => e.Id == pkg.Id);
@@ -110,16 +141,37 @@ public class InstallService
 
     #region 下载
     /// <summary>解析安装包下载地址。相对地址补全为绝对地址并附加短时令牌</summary>
-    /// <param name="kind">包类型。agent/runtime</param>
-    /// <param name="id">包编号</param>
+    /// <param name="key">统一下载码（数字），或可读文件名（如 staragent-win-x64.zip、staragent-linux.tar.gz、StarServer.zip）</param>
     /// <param name="server">服务端基础地址</param>
     /// <returns>可直接302跳转的下载地址；包不存在、未启用或没有下载源时返回null</returns>
-    public String? ResolveDownloadUrl(String? kind, Int32 id, String server)
+    public String? ResolveDownloadUrl(String? key, String server)
+    {
+        if (key.IsNullOrEmpty()) return null;
+
+        // 数字下载码：Agent 包为 id×2，运行时包为 id×2+1。两张表主键各自编号，不能直接混用
+        if (Int64.TryParse(key, out var code) && code > 0)
+        {
+            var id = (Int32)(code / 2);
+            if (id <= 0 || code > (Int64)Int32.MaxValue * 2 + 1) return null;
+
+            return ResolvePackageDownloadUrl((code & 1) == 0 ? "a" : "r", id, server, false);
+        }
+
+        return ResolveNamedDownloadUrl(key, server);
+    }
+
+    /// <summary>按编号解析单个安装包。allowOtherProducts 为 true 时允许启用的非 StarAgent 产品包</summary>
+    /// <param name="kind">包类型。a 为产品发布包，r 为运行时包</param>
+    /// <param name="id">包编号</param>
+    /// <param name="server">服务端基础地址</param>
+    /// <param name="allowOtherProducts">是否允许 StarAgent 系列之外的产品包</param>
+    /// <returns>可直接跳转的下载地址</returns>
+    private String? ResolvePackageDownloadUrl(String kind, Int32 id, String server, Boolean allowOtherProducts)
     {
         if (id <= 0) return null;
 
         var source = "";
-        if (kind.EqualIgnoreCase("agent"))
+        if (kind.EqualIgnoreCase("a"))
         {
             var pkg = ProductPackage.FindById(id);
             if (pkg == null) return null;
@@ -127,14 +179,24 @@ public class InstallService
             // 只放行启用版本下的包，避免匿名下载入口被用来枚举附件
             var release = ProductRelease.FindById(pkg.ReleaseId);
             if (release == null || !release.Enable) return null;
-            if (!release.ProductCode.IsNullOrEmpty() && !release.ProductCode.EqualIgnoreCase(AgentProductCode)) return null;
+            var agentFamily = IsAgentFamily(release.ProductCode);
+            if (!allowOtherProducts && !agentFamily) return null;
+            if (agentFamily && IsNative(pkg.TargetRuntime))
+            {
+                if (!_setting.HomeShowNativePackages) return null;
+            }
+            else if (agentFamily && !_setting.HomeShowAgentPackages && !_setting.HomeShowInstallCommand)
+            {
+                return null;
+            }
 
             source = pkg.Source;
         }
-        else if (kind.EqualIgnoreCase("runtime"))
+        else if (kind.EqualIgnoreCase("r"))
         {
             var pkg = DotNetPackage.FindById(id);
             if (pkg == null || !pkg.Enable) return null;
+            if (!_setting.HomeShowRuntimes && !_setting.HomeShowInstallCommand) return null;
 
             source = pkg.Source;
         }
@@ -147,6 +209,164 @@ public class InstallService
 
         return DownloadSourceHelper.Absolutize(source, server, url => _tokenService.AppendToken(url, _setting.AttachmentTokenExpire));
     }
+
+    /// <summary>按可读文件名解析下载地址。优先取最新启用版本中的同名包，否则按 product-os[-arch].ext 匹配</summary>
+    /// <param name="key">可读文件名，如 staragent-win-x64.zip、staragent-linux.tar.gz、StarServer.zip</param>
+    /// <param name="server">服务端基础地址</param>
+    /// <returns>可直接跳转的下载地址</returns>
+    private String? ResolveNamedDownloadUrl(String key, String server)
+    {
+        var name = key.Trim();
+        if (name.Length == 0 || name.Contains('/') || name.Contains('\\')) return null;
+
+        var isTarGz = name.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase);
+        if (!isTarGz && !name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return null;
+        if (name.Length <= (isTarGz ? ".tar.gz".Length : ".zip".Length)) return null;
+
+        var stem = name[..^(isTarGz ? ".tar.gz".Length : ".zip".Length)];
+        var parts = stem.Split('-', StringSplitOptions.RemoveEmptyEntries).ToList();
+        if (parts.Count == 0) return null;
+
+        // 从右侧解析可选的架构与系统。staragent-linux.tar.gz 只声明系统、不声明架构，表示通用包
+        var hasArch = false;
+        var arch = CpuArch.Any;
+        var hasOS = false;
+        var os = OSKind.Any;
+        if (parts.Count >= 3 && TryParseArch(parts[^1], out arch))
+        {
+            if (parts[^2].EqualIgnoreCase("musl") && parts.Count >= 4 && parts[^3].EqualIgnoreCase("linux"))
+            {
+                os = OSKind.LinuxMusl;
+                hasOS = true;
+                parts.RemoveRange(parts.Count - 3, 3);
+            }
+            else if (TryParseOS(parts[^2], out os))
+            {
+                hasOS = true;
+                parts.RemoveRange(parts.Count - 2, 2);
+            }
+            else
+            {
+                arch = CpuArch.Any;
+            }
+            hasArch = hasOS;
+        }
+        if (!hasOS && parts.Count >= 3 && parts[^1].EqualIgnoreCase("musl") && parts[^2].EqualIgnoreCase("linux"))
+        {
+            os = OSKind.LinuxMusl;
+            hasOS = true;
+            parts.RemoveRange(parts.Count - 2, 2);
+        }
+        else if (!hasOS && parts.Count >= 2 && TryParseOS(parts[^1], out os))
+        {
+            hasOS = true;
+            parts.RemoveAt(parts.Count - 1);
+        }
+        if (parts.Count == 0) return null;
+
+        var productName = String.Join("-", parts);
+        foreach (var release in ProductRelease.FindAll().Where(e => e.Enable).OrderByDescending(e => e.Id))
+        {
+            var packages = ProductPackage.FindAllByReleaseId(release.Id);
+            if (packages == null || packages.Count == 0) continue;
+
+            // 同名发布包优先，保证 StarServer.zip 这类实际文件名入口可用
+            var exact = packages.FirstOrDefault(e => e.FileName.EqualIgnoreCase(name));
+            if (exact != null) return ResolvePackageDownloadUrl("a", exact.Id, server, true);
+
+            if (release.ProductCode.IsNullOrEmpty() || !release.ProductCode.EqualIgnoreCase(productName)) continue;
+
+            var selected = packages
+                .Where(e => e.FileName != null && e.FileName.EndsWith(isTarGz ? ".tar.gz" : ".zip", StringComparison.OrdinalIgnoreCase))
+                .Where(e => IsPlatformMatch(e, hasOS, os, hasArch, arch))
+                .OrderByDescending(e => hasArch && e.Architecture == arch)
+                .ThenByDescending(e => hasOS && e.OSKind == os)
+                .ThenByDescending(e => e.TargetRuntime.ToInt(-1))
+                .ThenByDescending(e => e.Id)
+                .FirstOrDefault();
+            if (selected != null) return ResolvePackageDownloadUrl("a", selected.Id, server, true);
+        }
+
+        return null;
+    }
+
+    private static Boolean IsPlatformMatch(ProductPackage pkg, Boolean hasOS, OSKind os, Boolean hasArch, CpuArch arch)
+    {
+        if (!hasOS) return pkg.OSKind == OSKind.Any && pkg.Architecture == CpuArch.Any;
+        if (pkg.OSKind != OSKind.Any && pkg.OSKind != os) return false;
+        if (!hasArch) return pkg.Architecture == CpuArch.Any;
+
+        return pkg.Architecture == arch;
+    }
+
+    private static Boolean TryParseOS(String token, out OSKind os)
+    {
+        switch (token.ToLowerInvariant())
+        {
+            case "win":
+            case "windows":
+                os = OSKind.Windows;
+                return true;
+            case "linux":
+                os = OSKind.Linux;
+                return true;
+            case "linuxmusl":
+            case "linux-musl":
+            case "musl":
+            case "alpine":
+                os = OSKind.LinuxMusl;
+                return true;
+            case "osx":
+            case "macos":
+            case "mac":
+            case "darwin":
+                os = OSKind.OSX;
+                return true;
+            default:
+                os = OSKind.Any;
+                return false;
+        }
+    }
+
+    private static Boolean TryParseArch(String token, out CpuArch arch)
+    {
+        switch (token.ToLowerInvariant())
+        {
+            case "x64":
+            case "amd64":
+            case "x86_64":
+                arch = CpuArch.X64;
+                return true;
+            case "arm64":
+            case "aarch64":
+                arch = CpuArch.Arm64;
+                return true;
+            case "x86":
+            case "i386":
+                arch = CpuArch.X86;
+                return true;
+            case "arm":
+            case "armv7":
+                arch = CpuArch.Arm;
+                return true;
+            case "loongarch64":
+            case "la64":
+                arch = CpuArch.LA64;
+                return true;
+            case "riscv64":
+                arch = CpuArch.RiscV64;
+                return true;
+            case "mips64":
+                arch = CpuArch.Mips64;
+                return true;
+            default:
+                arch = CpuArch.Any;
+                return false;
+        }
+    }
+
+    private static Boolean IsAgentFamily(String? productCode) =>
+        productCode.IsNullOrEmpty() || productCode.EqualIgnoreCase(AgentProductCode, "StarAgent-Go", "StarAgent-Rust", "StarAgent-Cpp");
     #endregion
 
     #region 安装脚本
@@ -159,6 +379,7 @@ public class InstallService
     /// <returns>脚本内容；没有可用安装包时返回null</returns>
     public String? BuildScript(String? os, String? arch, String? runtime, String? version, String server)
     {
+        if (!_setting.HomeShowInstallCommand) return null;
         if (server.IsNullOrEmpty()) throw new ArgumentException("server is required");
         if (server.Contains('\'') || server.Contains('"') || server.Contains('\n') || server.Contains('\r'))
             throw new ArgumentException("Invalid server address");
@@ -320,7 +541,7 @@ fi
         _ => CpuArch.Any,
     };
 
-    /// <summary>按系统架构与运行时挑选安装包。精确匹配优先于通用包</summary>
+    /// <summary>按系统架构与运行时挑选首次安装包。Linux/macOS 取 tar.gz，Windows 取 zip，再精确匹配系统架构与运行时</summary>
     /// <param name="packages">候选包</param>
     /// <param name="os">目标系统</param>
     /// <param name="arch">目标架构</param>
@@ -336,9 +557,9 @@ fi
             .Where(e => e.Kind.IsNullOrEmpty() || e.Kind.EqualIgnoreCase("agent"))
             .Where(e => e.OS.IsNullOrEmpty() || e.OS.EqualIgnoreCase("Any") || e.OS.EqualIgnoreCase(osName))
             .Where(e => e.Arch.IsNullOrEmpty() || e.Arch.EqualIgnoreCase("Any") || e.Arch.EqualIgnoreCase(archName))
+            .Where(e => isWindows == null || IsZip(e.FileName) == isWindows)
             .OrderByDescending(e => os != OSKind.Any && e.OS.EqualIgnoreCase(osName))
             .ThenByDescending(e => arch != CpuArch.Any && e.Arch.EqualIgnoreCase(archName))
-            .ThenByDescending(e => isWindows != null && IsZip(e.FileName) == isWindows)
             .ThenByDescending(e => IsRuntimeMatch(e.Runtime, runtime))
             .FirstOrDefault();
     }
@@ -486,7 +707,7 @@ fi
         (OSKind.LinuxMusl, CpuArch.Arm64),
     ];
 
-    /// <summary>页面展示的运行时清单。按后台实际数据挑选重要平台，每个平台保留最近几个主版本的最新包</summary>
+    /// <summary>页面展示的运行时清单。按后台实际数据挑选重要平台，每个平台只保留最新版本</summary>
     /// <returns>运行时安装包</returns>
     private static List<InstallPackage> BuildRuntimeList()
     {
@@ -498,41 +719,18 @@ fi
 
         foreach (var group in packages)
         {
-            var majors = group
-                .GroupBy(e => MajorOf(e.Version))
-                .OrderByDescending(e => e.Key.ToInt(-1))
-                .Take(RuntimeMajorKeep);
-
-            foreach (var major in majors)
-            {
-                var newest = major
-                    .OrderByDescending(e => ParseVersion(e.Version))
-                    .ThenByDescending(e => e.Version)
-                    .ThenByDescending(e => e.Id)
-                    .First();
-                list.Add(ToPackage(newest));
-            }
+            var newest = group
+                .OrderByDescending(e => ParseVersion(e.Version))
+                .ThenByDescending(e => e.Version)
+                .ThenByDescending(e => e.Id)
+                .First();
+            list.Add(ToPackage(newest));
         }
 
         return list
             .OrderBy(e => TargetIndex(e.OS, e.Arch))
-            .ThenByDescending(e => MajorOf(e.Version).ToInt(-1))
             .ThenByDescending(e => ParseVersion(e.Version))
             .ToList();
-    }
-
-    /// <summary>取版本号的主版本段，如 10.0.9 → 10</summary>
-    /// <param name="version">版本号</param>
-    /// <returns>主版本段</returns>
-    private static String MajorOf(String? version)
-    {
-        if (version.IsNullOrEmpty()) return "";
-
-        var ver = ParseVersion(version);
-        if (ver.Major > 0) return ver.Major + "";
-
-        var p = version.IndexOf('.');
-        return p > 0 ? version[..p] : version;
     }
 
     /// <summary>解析版本号用于数值排序，忽略前缀 v 与预发布后缀</summary>
@@ -576,7 +774,7 @@ fi
         Arch = pkg.Architecture + "",
         Runtime = pkg.TargetRuntime,
         FileName = pkg.FileName,
-        Url = $"/install/download/agent/{pkg.Id}",
+        Url = $"/d/{pkg.Id * 2L}",
         Size = pkg.Size,
         FileHash = pkg.FileHash,
         Origin = "db",
@@ -594,7 +792,7 @@ fi
         Arch = pkg.Architecture + "",
         Runtime = null,
         FileName = pkg.FileName,
-        Url = $"/install/download/runtime/{pkg.Id}",
+        Url = $"/d/{pkg.Id * 2L + 1}",
         Size = pkg.Size,
         FileHash = pkg.FileHash,
         Origin = "db",
