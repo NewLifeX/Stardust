@@ -187,13 +187,21 @@ public class ShardTableService : IHostedService
                         // MySQL 等：Truncate 整表清空
                         var traceName = $"TraceData_{dd:00}";
                         var sampleName = $"SampleData_{dd:00}";
-                        using var showSql = dal.Session.SetShowSql(true);
                         try
                         {
-                            if (traceName.EqualIgnoreCase(tnames))
-                                rs += dal.Execute($"Truncate Table {traceName}");
-                            if (sampleName.EqualIgnoreCase(tnames))
-                                rs += dal.Execute($"Truncate Table {sampleName}");
+                            // 已排空的表不要再执行 DDL：清理每 10 分钟跑一轮，重复 TRUNCATE 会刷日志并占用元数据锁
+                            var tables = new List<String>();
+                            if (traceName.EqualIgnoreCase(tnames) && HasRows(dal, traceName))
+                                tables.Add(traceName);
+                            if (sampleName.EqualIgnoreCase(tnames) && HasRows(dal, sampleName))
+                                tables.Add(sampleName);
+
+                            if (tables.Count > 0)
+                            {
+                                using var showSql = dal.Session.SetShowSql(true);
+                                foreach (var tableName in tables)
+                                    rs += dal.Execute($"Truncate Table {tableName}");
+                            }
                         }
                         catch (Exception ex)
                         {
@@ -244,6 +252,17 @@ public class ShardTableService : IHostedService
                 return new DateTime(year, month, dd);
         }
         return DateTime.MinValue;
+    }
+
+    /// <summary>判断数据表是否存在数据。只读取一行，避免 Count 全表扫描</summary>
+    /// <param name="dal">数据库访问层</param>
+    /// <param name="tableName">表名</param>
+    /// <returns>存在数据时返回 true</returns>
+    internal static Boolean HasRows(DAL dal, String tableName)
+    {
+        if (dal == null || tableName.IsNullOrEmpty()) return false;
+
+        return dal.ExecuteScalar<Int32>($"Select 1 From {tableName} Limit 1") > 0;
     }
 
     /// <summary>SQLite 整库重建：删除数据库文件后重建两张分表</summary>

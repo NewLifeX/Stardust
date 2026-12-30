@@ -1,5 +1,8 @@
 using System;
+using System.IO;
 using System.Reflection;
+using Stardust.Server.Services;
+using XCode.DataAccessLayer;
 using Xunit;
 
 namespace ServerTest.Services;
@@ -70,6 +73,30 @@ public class ShardTableServiceTests
         Assert.Equal(DateTime.MinValue, result);
     }
 
+    [Fact(DisplayName = "空表不判定有数据，写入后判定有数据")]
+    public void HasRows_EmptyAndNonEmpty()
+    {
+        var name = "shard-" + Guid.NewGuid().ToString("n");
+        var file = Path.Combine(Path.GetTempPath(), name + ".db");
+        DAL.AddConnStr(name, $"Data Source={file}", null, "sqlite");
+        try
+        {
+            var dal = DAL.Create(name);
+            dal.Execute("Create Table TestShard (Id Integer)");
+
+            Assert.False(CallHasRows(dal, "TestShard"));
+
+            dal.Execute("Insert Into TestShard (Id) Values (1)");
+
+            Assert.True(CallHasRows(dal, "TestShard"));
+        }
+        finally
+        {
+            DAL.ConnStrs?.TryRemove(name, out _);
+            try { File.Delete(file); } catch { }
+        }
+    }
+
     // 非正数日序号（0/-1）会进入 dd < now.Day 分支，导致 new DateTime(year, month, dd) 抛出异常
     // 这是 DateTime 构造函数的校验行为，非业务逻辑，无需测试
 
@@ -83,5 +110,15 @@ public class ShardTableServiceTests
             throw new InvalidOperationException("GetMostRecentDate method not found");
 
         return (DateTime)method.Invoke(null, [now, dd])!;
+    }
+
+    private static Boolean CallHasRows(DAL dal, String tableName)
+    {
+        var method = typeof(ShardTableService).GetMethod("HasRows",
+            BindingFlags.NonPublic | BindingFlags.Static);
+        if (method == null)
+            throw new InvalidOperationException("HasRows method not found");
+
+        return (Boolean)method.Invoke(null, [dal, tableName])!;
     }
 }
