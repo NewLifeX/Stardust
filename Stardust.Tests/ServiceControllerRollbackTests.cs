@@ -172,6 +172,53 @@ public class ServiceControllerRollbackTests
         }
     }
 
+    [Fact(DisplayName = "回滚包哈希不匹配时只记录一次并停止重试")]
+    public void Stable_HashMismatch_LogsOnceAndStops()
+    {
+        var root = CreateTempDir();
+        var work = CreateTempDir();
+        var logs = new List<String>();
+        ServiceController? controller = null;
+        try
+        {
+            var name = "mismatch-app";
+            var zip = CreateZip(Path.Combine(work, "app.zip"), "readme.txt", "stable");
+            var hash = GetHash(zip);
+            var store = new DeployBackupStore(root);
+
+            controller = CreateController(name, work, zip, root, logs);
+            controller.DeployInfo = new DeployInfo { Name = name, Version = "1.0.0", Hash = hash };
+            controller.StableMinutes = 10;
+            controller.StartTime = DateTime.Now.AddMinutes(-11);
+            controller.Running = true;
+
+            var zipField = typeof(ServiceController).GetField("_runZip", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.NotNull(zipField);
+            zipField!.SetValue(controller, zip);
+
+            var hashField = typeof(ServiceController).GetField("_runHash", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.NotNull(hashField);
+            hashField!.SetValue(controller, hash);
+
+            // 模拟运行期间包文件已被新下载覆盖：记录过的运行哈希仍是旧值，但磁盘文件不再对应
+            CreateZip(zip, "readme.txt", "changed");
+
+            var method = typeof(ServiceController).GetMethod("TryMarkGood", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.NotNull(method);
+            method!.Invoke(controller, null);
+            method.Invoke(controller, null);
+
+            Assert.Single(logs.Where(e => e.Contains("hash mismatch")));
+            Assert.Null(store.GetBackupZip(name));
+        }
+        finally
+        {
+            controller?.TryDispose();
+            try { Directory.Delete(root, true); } catch { }
+            try { Directory.Delete(work, true); } catch { }
+        }
+    }
+
     [Fact(DisplayName = "当前包已经是上次可用包时不回滚")]
     public void Start_CurrentGood_DoesNotRollback()
     {

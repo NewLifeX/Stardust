@@ -108,6 +108,7 @@ public class ServiceController : DisposeBase
     private TimerX? _timer;
     private Int32 _error;
     private AppInfo? _appInfo;
+    private Int32 _appPinging;
     private Boolean _rollbackTried;
     private Boolean _goodMarked;
     private DateTime _goodRetryTime;
@@ -618,14 +619,29 @@ public class ServiceController : DisposeBase
 
         // 检测并上报性能
         p = Process;
-        if (p != null && EventProvider is StarClient client && !IsStarApp)
+        if (p != null && EventProvider is StarClient client && !IsStarApp && Interlocked.CompareExchange(ref _appPinging, 1, 0) == 0)
         {
             if (_appInfo == null || _appInfo.Id != p.Id)
                 _appInfo = new AppInfo(p) { AppName = DeployInfo?.Name ?? inf.Name };
             else
                 _appInfo.Refresh();
 
-            TaskEx.Run(() => client.AppPing(_appInfo));
+            var appInfo = _appInfo.Clone();
+            TaskEx.Run(async () =>
+            {
+                try
+                {
+                    await client.AppPing(appInfo).ConfigureAwait(false);
+                }
+                catch
+                {
+                    // 节点心跳已负责上报连通性；应用心跳失败不重复写错误日志，下一次检查自动重试
+                }
+                finally
+                {
+                    Interlocked.Exchange(ref _appPinging, 0);
+                }
+            });
         }
 
         return rs;
@@ -980,7 +996,20 @@ public class ServiceController : DisposeBase
                 if (deploy.Hash.IsNullOrEmpty()) deploy.Hash = DeployBackupStore.GetFileHash(zipFile);
             }
             if (deploy.Hash.IsNullOrEmpty()) return;
-            if (!_runHash.IsNullOrEmpty() && !deploy.Hash.EqualIgnoreCase(_runHash)) return;
+            if (!_runHash.IsNullOrEmpty() && !deploy.Hash.EqualIgnoreCase(_runHash))
+            {
+                _goodRetryTime = DateTime.MaxValue;
+                return;
+            }
+
+            // 当前 zip 与运行版本不一致时无法作为回滚包；只提示一次并停止重试，等新部署或重启后重新判断
+            var currentHash = DeployBackupStore.GetFileHash(zipFile);
+            if (currentHash.IsNullOrEmpty() || !deploy.Hash.EqualIgnoreCase(currentHash))
+            {
+                Log?.Warn("Skip saving deploy backup for [{0}]: hash mismatch {1} != {2}", Name, currentHash, deploy.Hash);
+                _goodRetryTime = DateTime.MaxValue;
+                return;
+            }
 
             var service = Info;
             if (service == null) return;

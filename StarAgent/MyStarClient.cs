@@ -243,12 +243,11 @@ public class MyStarClient(StarAgentSetting set) : StarClient(set)
         }
 
         var local = GetLocalVersion();
-        WriteLog("Upgrade check: local version={0}, channel={1}, querying the server...", local, channel);
-
+        Log?.Debug("Upgrade check: local version={0}, channel={1}, querying the server...", local, channel);
         var info = await base.UpgradeAsync(channel, cancellationToken);
         if (info == null || info.Version.IsNullOrEmpty())
         {
-            WriteLog("Upgrade check result: no update available on the server (local version={0}, channel={1}). If an update is expected, verify the product version/release package on the platform: enabled, channel matches, product code matches, and the release package target runtime matches the node runtime.", local, channel);
+            Log?.Debug("Upgrade check result: no update available on the server (local version={0}, channel={1}). If an update is expected, verify the product version/release package on the platform: enabled, channel matches, product code matches, and the release package target runtime matches the node runtime.", local, channel);
             return info;
         }
 
@@ -257,13 +256,24 @@ public class MyStarClient(StarAgentSetting set) : StarClient(set)
         if (info is UpgradeInfo ui)
             WriteLog("Upgrade check result: latest server version={0}, local version={1}, {2}. Source={3}, size={4}, MD5={5}, Force={6}",
                 info.Version, local, status,
-                info.Source, ui.FileSize, info.FileHash, ui.Force);
+                TrimUrlQuery(info.Source), ui.FileSize, info.FileHash, ui.Force);
         else
             WriteLog("Upgrade check result: latest server version={0}, local version={1}, {2}. Source={3}, MD5={4}",
                 info.Version, local, status,
-                info.Source, info.FileHash);
+                TrimUrlQuery(info.Source), info.FileHash);
 
         return info;
+    }
+
+    /// <summary>去掉下载地址中的查询串，避免把短时下载令牌写入日志</summary>
+    /// <param name="url">原始地址</param>
+    /// <returns>不含查询串的地址</returns>
+    private static String TrimUrlQuery(String? url)
+    {
+        if (url.IsNullOrEmpty()) return "";
+
+        var p = url.IndexOf('?');
+        return p >= 0 ? url[..p] : url;
     }
 
     private String? _localVersion;

@@ -519,7 +519,6 @@ public class ServiceManager : DisposeBase
         {
             WriteLog("Retrieved application services: {0}", rs.Join(",", e => e.Name));
             WriteLog("Available: {0}", rs.Where(e => e.Service != null && e.Service.Enable).Join(",", e => e.Service.Name));
-            WriteLog(rs.ToJson(true));
         }
 
         // 旧版服务
@@ -664,7 +663,7 @@ public class ServiceManager : DisposeBase
         {
             if (_client != null) url = _client.BuildUrl(url);
 
-            WriteLog("Download [{0}]: {1} {2}", svc.Name, info.Version, url);
+            WriteLog("Download [{0}]: {1} {2}", svc.Name, info.Version, TrimUrlQuery(url));
 
             // 先下载到临时目录，再整体拷贝，避免进程退出
             var tmp = Path.GetTempFileName();
@@ -753,6 +752,17 @@ public class ServiceManager : DisposeBase
                 catch { }
             }
         }
+    }
+
+    /// <summary>去掉下载地址中的查询串，避免把短时下载令牌写入日志</summary>
+    /// <param name="url">原始地址</param>
+    /// <returns>不含查询串的地址</returns>
+    private static String TrimUrlQuery(String? url)
+    {
+        if (url.IsNullOrEmpty()) return "";
+
+        var p = url.IndexOf('?');
+        return p >= 0 ? url[..p] : url;
     }
 
     Int32 _status;
