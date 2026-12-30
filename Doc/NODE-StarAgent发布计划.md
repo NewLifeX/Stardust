@@ -18,6 +18,7 @@
 | AOT | win-x64 | `staragent10-win-x64-aot.zip` | 无 | 单文件 `StarAgent.exe` |
 | AOT | linux-x64 | `staragent10-linux-x64-aot.zip` / `.tar.gz` | glibc | 单文件 `StarAgent` |
 | AOT | linux-arm64 | `staragent10-linux-arm64-aot.zip` / `.tar.gz` | glibc | 单文件 `StarAgent` |
+| any | net11.0 | `staragent11.zip` / `.tar.gz` | .NET 11 | 跨平台框架依赖包，含 Linux 启动 shim |
 | any | net10.0 | `staragent10.zip` / `.tar.gz` | .NET 10 | 跨平台框架依赖包，含 Linux 启动 shim |
 | any | net9.0 / net8.0 / net7.0 / net6.0 | `staragent90/80/70/60.zip` / `.tar.gz` | 对应 .NET | 旧目标继续可用 |
 | any | net461 / net45 | `staragent461/45.zip` | .NET Framework | Windows 旧系统 |
@@ -88,6 +89,8 @@ zip/tar.gz 与 `BUILD-INFO.json`（包名、形态、RID、OS/架构、目标运
 - 主 RID 节点：同时有 AOT 与 any 时，自动选 AOT。
 - 非主 RID 节点（win-arm64、osx、linux-arm、musl 等）：只命中 any。
 - **要回退到 any**：禁用/下架对应 RID 的 AOT 包，或调整节点通道；匹配不会主动从 AOT 降到 any。
+
+> 后台登记可在 StarWeb「产品版本」页使用「上传发布总包」：把上述 `staragent*.zip` / `staragent*.tar.gz` 一起放进一个外层 `.zip`，外层文件名带版本号（如 `StarAgent_v2.0.2026.1230.zip`）后一次上传；平台从文件名取版本号并生成该版本下的多条发布包，重复文件名再次上传会自动追加 B、C、D…，不覆盖旧版本；Go/Rust/C++ 原生包同样以总包文件名为版本并自动识别产品编码。首次安装 Linux/macOS 取 tar.gz、Windows 取 zip；各平台在线更新优先取 zip。
 
 ## 5. 跨形态升级
 

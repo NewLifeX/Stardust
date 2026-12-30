@@ -23,7 +23,7 @@
 | 编辑 | `/Nodes/ProductRelease/Edit?Id={id}` |
 | 详情 | `/Nodes/ProductRelease/Detail?id={id}` |
 
-视图目录 `Stardust.Web/Areas/Nodes/Views/ProductRelease/` **不存在**（仓库内 0 个 `.cshtml`）；列表与表单沿用 Cube 默认视图，无 `_List_Search.cshtml`、`_List_Toolbar_Custom.cshtml`、`_Form_*.cshtml` 等定制片段。
+视图目录 `Stardust.Web/Areas/Nodes/Views/ProductRelease/` 现有 `_List_Toolbar_Custom.cshtml`（上传发布总包入口）与 `UploadBundle.cshtml`（自定义上传页）；列表与常规新增/编辑仍沿用 Cube 默认视图，无 `_List_Search.cshtml`、`_Form_*.cshtml` 等定制片段。
 
 ### 谁链进来
 
@@ -59,7 +59,7 @@
 
 ### 搜索控件（以本页 cshtml 为准）
 
-视图目录不存在，**未画出**任何定制搜索控件。
+视图目录未提供定制搜索视图，**未画出**任何定制搜索控件。
 
 `ProductReleaseController.Search` 读取 `version`、`productCode`、`enable`、`force`、`channel`、`dtStart`、`dtEnd`、`q`（`ProductReleaseController.cs:53-60`），但无本控制器视图目录内 cshtml 作为 UI 证据；其中 `version` 读取后**未**参与 `ProductRelease.Search` 调用（`ProductReleaseController.cs:53`、`64`）。Cube 默认列表是否带与上述参数同名的控件，**未在源码确认**。
 
@@ -89,7 +89,7 @@
 
 ### 工具栏
 
-本目录无 `_List_Toolbar_Custom.cshtml`、`_List_Toolbar_Batch.cshtml`。Cube 默认「添加」等工具栏**未在源码确认**。
+本目录现有 `_List_Toolbar_Custom.cshtml`，仅提供「上传发布总包」入口；无 `_List_Toolbar_Batch.cshtml`。Cube 默认「添加」等工具栏**未在源码确认**。
 
 ### 图表
 
@@ -114,7 +114,7 @@
 | 类型 | 动词 | 路径 | 权限 | 返回 |
 |------|------|------|------|------|
 | 标准 CRUD | GET/POST | `/Nodes/ProductRelease`、`/Add`、`/Edit`、`/Detail`、`/Delete` 等 | Cube `[EntityAuthorize]` 默认 | 页面或 JSON |
-| 自定义 Action | — | **无** public 自定义 Action 方法 | — | — |
+| 自定义 Action | GET/POST | `/Nodes/ProductRelease/UploadBundle` | 需新增权限，POST 带防伪令牌 | 上传页或导入结果页；详见 §10 |
 
 `Search`、`OnDelete` 为受保护重写，经标准列表/删除入口触发，不单独暴露路径。
 
@@ -166,4 +166,12 @@ WebApi 侧标准 meta：`Nodes/ProductRelease/meta`（`Stardust.WebApiTests/Area
 - `Stardust.Data/Nodes/节点版本.Biz.cs`（`NodeChannels` 枚举）
 - `Stardust.WebApiTests/Areas/NodesTests.cs`
 
-（已确认：`Stardust.Web/Areas/Nodes/Views/ProductRelease/` 目录下无 `.cshtml` 文件。）
+（视图目录现有 `_List_Toolbar_Custom.cshtml` 与 `UploadBundle.cshtml`，见 §10。）
+
+## 10. 2026-12-30 发布总包上传
+
+- 列表工具栏新增「上传发布总包」，进入 `GET /Nodes/ProductRelease/UploadBundle`；表单提交 `POST /Nodes/ProductRelease/UploadBundle`（需新增权限，带防伪令牌）。
+- 表单填写升级通道、启用、强制升级、备注并上传外层 `.zip`；版本号不再手填，由 `ProductPackageBundle.ParseReleaseVersion` 从外层文件名读取（如 `StarAgent_v2.0.2026.1230.zip` → `v2.0.2026.1230`）。一个总包创建一个新 `ProductRelease`；版本已存在时由 `NextVersion` 自动追加 `B`、`C`、`D`…（`Z` 后 `AA`、`AB`…），不覆盖旧版本或旧发布包。
+- 平台用 `ProductPackageBundle.Parse` 识别内部 `staragent*.zip` / `staragent*.tar.gz`：支持 `staragent10.zip`、`staragent80.tar.gz` 等通用包、`staragent10-win-x64-aot.zip` 等 RID 包，以及 `staragent-go-linux-amd64.zip` 等原生包；产品编码按内部包自动识别（`StarAgent`/`StarAgent-Go`/`StarAgent-Rust`/`StarAgent-Cpp`），混放多个产品族时拒绝。直接包含 `StarAgent.dll` 等程序文件的 zip 会被识别为单个产品包，提示到「产品发布包」页上传；忽略说明文件与 macOS 元数据，重名、空包、无法识别时在写库前拒绝。
+- 每个内部包保存为 Cube 附件并生成一条新的 `ProductPackage`（同一 `ReleaseId`）；写库中途失败时回滚本次版本、发布包与附件。附件统一经 `/cube/file?id=...` 与安装页短链 `/d/{下载码}` 签发短时令牌下载。
+- 本次上传动作先只在 MVC 后台提供，WebApi 尚未同步。
