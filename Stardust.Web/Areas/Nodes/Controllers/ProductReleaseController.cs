@@ -36,7 +36,8 @@ public class ProductReleaseController : ProjectScopedEntityController<ProductRel
         }
 
         {
-            var df = ListFields.AddListField("Packages", "Remark");
+            // 产品发布包不单独占左侧菜单，统一从产品版本列表进入
+            var df = ListFields.AddListField("Packages", "Version");
             df.DisplayName = "发布包";
             df.Header = "发布包";
             df.Url = "ProductPackage?releaseId={Id}";

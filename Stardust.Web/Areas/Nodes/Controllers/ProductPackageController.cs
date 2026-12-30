@@ -13,7 +13,7 @@ using Attachment = NewLife.Cube.Entity.Attachment;
 namespace Stardust.Web.Areas.Nodes.Controllers;
 
 /// <summary>产品发布包。隶属于发布版本的安装包，面向不同.NET运行时目标</summary>
-[Menu(20, true, Icon = "fa-table")]
+[Menu(20, false, Icon = "fa-table", Searchable = false, LastUpdate = "20261230")]
 [NodesArea]
 public class ProductPackageController : ProjectScopedEntityController<ProductPackage>
 {
@@ -23,6 +23,10 @@ public class ProductPackageController : ProjectScopedEntityController<ProductPac
 
         //ListFields.RemoveField("Id", "Creator");
         ListFields.RemoveCreateField().RemoveRemarkField();
+        ListFields.RemoveField("Source", "FileHash");
+
+        if (ListFields.GetField("TargetRuntime") is ListField df)
+            df.GetValue = e => ProductPackage.GetRuntimeDisplayName((e as ProductPackage)?.TargetRuntime, (e as ProductPackage)?.FileName);
 
         //{
         //    var df = ListFields.GetField("Code") as ListField;

@@ -179,3 +179,10 @@ WebApi 侧标准 meta 路径：`Nodes/ProductPackage/meta`（`Stardust.WebApiTes
 - `Stardust.WebApiTests/Areas/NodesTests.cs`
 
 （已确认：`Stardust.Web/Areas/Nodes/Views/ProductPackage` 目录不存在，无 `.cshtml` 文件。）
+
+### 2026-12-30 入口与列表调整
+
+- 侧栏不再展示「产品发布包」：MVC/WebApi 控制器菜单改为 `[Menu(20, false, Searchable = false, LastUpdate = "20261230")]`，原有菜单记录会在启动扫描时隐藏；入口统一为产品版本列表的「发布包」列（已前移到版本号后），仍以 `_frame` 打开 `ProductPackage?releaseId={Id}`。
+- 列表隐藏升级源（`Source`）与文件哈希（`FileHash`），表单保留上传与生成逻辑。
+- 目标运行时仍存内部匹配码，列表改用与发布中心一致的小写短名称：`net4.5`、`net4.6.2`、`net4.8.1`（按包名还原）、`netcoreapp3.1`、`net10.0`、`net11.0` 等。
+- 总包识别时，无平台后缀的 StarAgent `tar.gz` 归为 Linux 通用架构，`zip` 保持通用；显式 OS/RID 后缀优先。后台修复服务会把旧规则登记的 StarAgent `tar.gz` 通用记录更新为 Linux。
