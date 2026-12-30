@@ -154,10 +154,11 @@ public partial class ProductRelease : Entity<ProductRelease>
 
     /// <summary>匹配节点，找到当前Release中适合指定节点的Package</summary>
     /// <param name="node">节点</param>
+    /// <param name="requireEnabled">是否要求版本已启用。自动升级必须启用；手动指定版本升级允许使用停用版本</param>
     /// <returns>匹配的Package，若无匹配返回null</returns>
-    public ProductPackage? MatchPackage(Node node)
+    public ProductPackage? MatchPackage(Node node, Boolean requireEnabled = true)
     {
-        if (!Enable || node == null) return null;
+        if (node == null || (requireEnabled && !Enable)) return null;
 
         // 产品编码不匹配时不得使用该版本的安装包，避免把 .NET 包发给原生 Agent
         if (!ProductCode.IsNullOrEmpty() && !ProductCode.EqualIgnoreCase(node.ProductCode)) return null;

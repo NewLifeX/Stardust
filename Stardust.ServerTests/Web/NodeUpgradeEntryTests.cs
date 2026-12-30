@@ -52,6 +52,35 @@ public class NodeUpgradeEntryTests
         Assert.Contains("releaseId", view);
     }
 
+    [Fact(DisplayName = "上传发布总包默认不启用自动升级")]
+    public void UploadBundle_EnableDefaultsOff()
+    {
+        var root = FindRepoRoot();
+        Assert.NotNull(root);
+
+        var view = File.ReadAllText(Path.Combine(root!, "Stardust.Web", "Areas", "Nodes", "Views", "ProductRelease", "UploadBundle.cshtml"));
+        var start = view.IndexOf("name=\"enable\"", StringComparison.Ordinal);
+        Assert.True(start > 0);
+        var end = view.IndexOf('>', start);
+        Assert.True(end > start);
+        Assert.DoesNotContain("checked", view[start..end], StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact(DisplayName = "手动升级到版本允许使用未启用的发布版本")]
+    public void ManualUpgrade_AllowsDisabledRelease()
+    {
+        var root = FindRepoRoot();
+        Assert.NotNull(root);
+
+        var web = File.ReadAllText(Path.Combine(root!, "Stardust.Web", "Areas", "Nodes", "Controllers", "NodeOnlineController.cs"));
+        var api = File.ReadAllText(Path.Combine(root!, "Stardust.WebApi", "Areas", "Nodes", "Controllers", "NodeOnlineController.cs"));
+        var server = File.ReadAllText(Path.Combine(root!, "Stardust.Server", "Services", "NodeService.cs"));
+
+        Assert.Contains("release.MatchPackage(online.Node, false)", web);
+        Assert.Contains("release.MatchPackage(online.Node, false)", api);
+        Assert.Contains("release.MatchPackage(node, false)", server);
+    }
+
     private static String? FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

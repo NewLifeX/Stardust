@@ -170,16 +170,18 @@ public class ProductReleaseMatchPackageTests
         Assert.NotNull(genericRelease.Release.MatchPackage(NewNode("StarAgent-Go", "go1.24.0")));
     }
 
-    /// <summary>停用的发布版本不参与匹配。</summary>
+    /// <summary>停用的发布版本不参与自动升级，但允许手动指定版本升级。</summary>
     [Fact]
     [Trait("Category", "Nodes")]
-    public void DisabledRelease_NoMatch()
+    public void DisabledRelease_OnlyManualMatch()
     {
         using var scope = new ReleaseScope("StarAgent");
-        scope.AddPackage("8");
+        var pkg = scope.AddPackage("8");
         scope.Release.Enable = false;
 
-        Assert.Null(scope.Release.MatchPackage(NewNode(runtime: "8.0.6")));
+        var node = NewNode(runtime: "8.0.6");
+        Assert.Null(scope.Release.MatchPackage(node));
+        AssertPackage(pkg, scope.Release.MatchPackage(node, false));
     }
 
     /// <summary>节点更新在所有平台优先取 zip；没有 zip 时才退回 tar.gz。</summary>

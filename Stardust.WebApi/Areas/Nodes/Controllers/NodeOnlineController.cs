@@ -142,7 +142,8 @@ public class NodeOnlineController : NodesEntityController<NodeOnline>
             var online = ProjectScopeRules.FilterVisible(NodeOnline.FindById(item.ToInt()));
             if (online?.Node != null)
             {
-                var pkg = release.MatchPackage(online.Node);
+                // 手动升级到指定版本，允许使用未启用自动升级的版本
+                var pkg = release.MatchPackage(online.Node, false);
                 if (pkg == null)
                 {
                     skipCount++;

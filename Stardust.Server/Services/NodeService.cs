@@ -825,7 +825,8 @@ public class NodeService : DefaultDeviceService<Node, NodeOnline>
         var release = releases.FirstOrDefault(e => e.ProductCode.IsNullOrEmpty() || e.ProductCode.EqualIgnoreCase(node.ProductCode));
         if (release == null) return null;
 
-        var pkg = release.MatchPackage(node);
+        // 手动指定版本不受启用状态限制，便于灰度验证、回退或重装同版本
+        var pkg = release.MatchPackage(node, false);
         if (pkg == null) return null;
 
         var key = BuildUpgradeKey(release, pkg);

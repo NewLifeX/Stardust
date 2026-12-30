@@ -94,7 +94,8 @@
                             </select>
                         </div>
                         <div class="col-sm-6">
-                            <label class="checkbox-inline"><input type="checkbox" name="enable" value="true" checked /> @L.T("启用")</label>
+                            @* 默认不启用自动升级：上传只登记版本，管理员再通过“升级到版本”选择节点灰度升级 *@
+                            <label class="checkbox-inline"><input type="checkbox" name="enable" value="true" /> @L.T("启用")</label>
                             <label class="checkbox-inline"><input type="checkbox" name="force" value="true" /> @L.T("强制升级")</label>
                         </div>
                     </div>
