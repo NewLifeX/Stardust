@@ -13,9 +13,11 @@ namespace Stardust.Server;
 public enum ClearModes
 {
     /// <summary>清空表。高效，不产生binlog日志，需要DDL权限</summary>
+    [Description("清空表")]
     Truncate = 1,
 
     /// <summary>删除数据。效率较低，产生binlog日志，无需DDL权限</summary>
+    [Description("删除数据")]
     Delete = 2,
 }
 
@@ -23,12 +25,15 @@ public enum ClearModes
 public enum HomeSummaryModes
 {
     /// <summary>不展示。隐藏规模数据，只保留安装引导</summary>
+    [Description("不展示")]
     Hidden = 1,
 
     /// <summary>量级。保留数量级（如 1,000+）足以体现规模，不泄露精确运营数据</summary>
+    [Description("量级")]
     Magnitude = 2,
 
     /// <summary>精确。内网或自有部署可直接展示真实数量</summary>
+    [Description("精确")]
     Exact = 3,
 }
 
