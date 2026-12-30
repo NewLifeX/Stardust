@@ -165,7 +165,7 @@ public class InstallServiceTests
         Assert.Contains(manifest.Runtimes, e => e.Version == "10.0.9" && e.Kind == "runtime");
     }
 
-    /// <summary>运行时只下发常用组合：win-x64 / linux-x64 / linux-arm64 / linux-arm。</summary>
+    /// <summary>运行时只下发重要平台，不下发 Android、iOS 等非桌面目标。</summary>
     [Fact]
     [Trait("Category", "Install")]
     public void Manifest_RuntimesLimitedToCommonTargets()
@@ -176,7 +176,54 @@ public class InstallServiceTests
         var manifest = service.GetManifest(BaseUri);
 
         var targets = manifest.Runtimes.Select(e => e.OS + "/" + e.Arch).Distinct().ToList();
-        Assert.All(targets, e => Assert.Contains(e, new[] { "Windows/X64", "Linux/X64", "Linux/Arm64", "Linux/Arm" }));
+        Assert.All(targets, e => Assert.Contains(e, new[]
+        {
+            "Windows/X64", "Linux/X64", "Linux/Arm64", "OSX/Arm64", "OSX/X64",
+            "Windows/Arm64", "Linux/Arm", "LinuxMusl/X64", "LinuxMusl/Arm64",
+        }));
+    }
+
+    /// <summary>运行时清单随后台表自动挑选重要平台、最近三个主版本与每个主版本的最新补丁。</summary>
+    [Fact]
+    [Trait("Category", "Install")]
+    public void Manifest_RuntimesFollowTableTargetsAndLatestVersions()
+    {
+        using var isolation = new CatalogIsolation();
+        using var scope = new CatalogScope("9.9.9999." + Guid.NewGuid().ToString("n")[..8]);
+
+        scope.AddRuntime("10.0.9", OSKind.OSX, CpuArch.Arm64);
+        var macLatest = scope.AddRuntime("10.0.10", OSKind.OSX, CpuArch.Arm64);
+        scope.AddRuntime("8.0.22", OSKind.OSX, CpuArch.Arm64);
+        scope.AddRuntime("7.0.20", OSKind.OSX, CpuArch.Arm64);
+        scope.AddRuntime("6.0.36", OSKind.OSX, CpuArch.Arm64);
+        var winX64 = scope.AddRuntime("10.0.10", OSKind.Windows, CpuArch.X64);
+        var linuxX64 = scope.AddRuntime("10.0.10", OSKind.Linux, CpuArch.X64);
+        var linuxArm64 = scope.AddRuntime("10.0.10", OSKind.Linux, CpuArch.Arm64);
+        var winArm64 = scope.AddRuntime("10.0.10", OSKind.Windows, CpuArch.Arm64);
+        var musl = scope.AddRuntime("10.0.10", OSKind.LinuxMusl, CpuArch.X64);
+        var android = scope.AddRuntime("10.0.10", OSKind.Android, CpuArch.X64);
+
+        var (service, _) = CreateService();
+        var manifest = service.GetManifest(BaseUri);
+
+        var ids = manifest.Runtimes.Select(e => e.Id).ToList();
+        Assert.Contains(macLatest.Id, ids);
+        Assert.DoesNotContain(manifest.Runtimes, e => e.Version == "8.0.22" || e.Version == "7.0.20");
+        Assert.Contains(winX64.Id, ids);
+        Assert.Contains(linuxX64.Id, ids);
+        Assert.Contains(linuxArm64.Id, ids);
+        Assert.Contains(winArm64.Id, ids);
+        Assert.Contains(musl.Id, ids);
+        Assert.DoesNotContain(android.Id, ids);
+
+        // 每个平台只留最新 1 个版本，按版本号数值取最大补丁包（10.0.10 大于 10.0.9）
+        var macVersions = manifest.Runtimes.Where(e => e.OS == "OSX" && e.Arch == "Arm64").Select(e => e.Version).ToList();
+        Assert.Equal(["10.0.10"], macVersions);
+        Assert.DoesNotContain(manifest.Runtimes, e => e.Version == "10.0.9" || e.Version == "6.0.36");
+
+        // 页面按常用平台顺序展示：win-x64、linux-x64、linux-arm64 在前，macOS 紧随其后
+        var targets = manifest.Runtimes.Select(e => e.OS + "/" + e.Arch).Distinct().ToList();
+        Assert.Equal(["Windows/X64", "Linux/X64", "Linux/Arm64", "OSX/Arm64", "Windows/Arm64", "LinuxMusl/X64"], targets);
     }
 
     /// <summary>后台没有任何安装包时，公共镜像兜底必须仍然可用，保证页面开箱不为空。</summary>

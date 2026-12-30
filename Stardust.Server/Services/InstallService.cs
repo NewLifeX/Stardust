@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using Microsoft.AspNetCore.Http;
 using NewLife;
 using NewLife.Caching;
@@ -23,8 +23,8 @@ public class InstallService
     /// <summary>清单缓存时间（秒）。安装包变更不频繁，短时缓存避免公开页面频繁查库</summary>
     private const Int32 CatalogExpire = 60;
 
-    /// <summary>页面展示的运行时保留的主版本数。只挑最近几个大版本，避免列表过长</summary>
-    private const Int32 RuntimeMajorKeep = 3;
+    /// <summary>页面展示的运行时每个平台只保留最新 1 个主版本</summary>
+    private const Int32 RuntimeMajorKeep = 1;
 
     private readonly StarServerSetting _setting;
     private readonly ICacheProvider _cacheProvider;
@@ -472,26 +472,27 @@ fi
         return model;
     }
 
-    /// <summary>页面展示的运行时主版本白名单。只保留常用的 10/8/4，避免列表过长与流量浪费</summary>
-    private static readonly String[] RuntimeMajors = ["10", "8", "4"];
-
-    /// <summary>页面展示的运行时系统架构白名单。常用 win-x64 / linux-x64 / linux-arm64 / linux-arm</summary>
+    /// <summary>页面展示的运行时平台优先级。常用平台在前，完整覆盖 Windows、Linux、musl Linux 与 macOS</summary>
     private static readonly (OSKind OS, CpuArch Arch)[] RuntimeTargets =
     [
         (OSKind.Windows, CpuArch.X64),
         (OSKind.Linux, CpuArch.X64),
         (OSKind.Linux, CpuArch.Arm64),
+        (OSKind.OSX, CpuArch.Arm64),
+        (OSKind.OSX, CpuArch.X64),
+        (OSKind.Windows, CpuArch.Arm64),
         (OSKind.Linux, CpuArch.Arm),
+        (OSKind.LinuxMusl, CpuArch.X64),
+        (OSKind.LinuxMusl, CpuArch.Arm64),
     ];
 
-    /// <summary>页面展示的运行时清单。每个系统架构只保留白名单内主版本的最新包</summary>
+    /// <summary>页面展示的运行时清单。按后台实际数据挑选重要平台，每个平台保留最近几个主版本的最新包</summary>
     /// <returns>运行时安装包</returns>
     private static List<InstallPackage> BuildRuntimeList()
     {
         var list = new List<InstallPackage>();
 
-        var packages = QueryRuntimes(200)
-            .Where(e => RuntimeMajors.Contains(MajorOf(e.Version)))
+        var packages = QueryRuntimes(500)
             .Where(e => RuntimeTargets.Contains((e.OSKind, e.Architecture)))
             .GroupBy(e => new { e.OSKind, e.Architecture });
 
@@ -505,7 +506,8 @@ fi
             foreach (var major in majors)
             {
                 var newest = major
-                    .OrderByDescending(e => e.Version)
+                    .OrderByDescending(e => ParseVersion(e.Version))
+                    .ThenByDescending(e => e.Version)
                     .ThenByDescending(e => e.Id)
                     .First();
                 list.Add(ToPackage(newest));
@@ -513,9 +515,9 @@ fi
         }
 
         return list
-            .OrderBy(e => e.OS)
+            .OrderBy(e => TargetIndex(e.OS, e.Arch))
             .ThenByDescending(e => MajorOf(e.Version).ToInt(-1))
-            .ThenByDescending(e => e.Version)
+            .ThenByDescending(e => ParseVersion(e.Version))
             .ToList();
     }
 
@@ -526,8 +528,39 @@ fi
     {
         if (version.IsNullOrEmpty()) return "";
 
+        var ver = ParseVersion(version);
+        if (ver.Major > 0) return ver.Major + "";
+
         var p = version.IndexOf('.');
         return p > 0 ? version[..p] : version;
+    }
+
+    /// <summary>解析版本号用于数值排序，忽略前缀 v 与预发布后缀</summary>
+    /// <param name="version">版本号</param>
+    /// <returns>可比较的版本；无法解析时返回零版本</returns>
+    private static Version ParseVersion(String? version)
+    {
+        if (version.IsNullOrEmpty()) return new Version();
+
+        var text = version.Trim().TrimStart('v', 'V');
+        var p = text.IndexOf('-');
+        if (p > 0) text = text[..p];
+
+        return Version.TryParse(text, out var ver) ? ver : new Version();
+    }
+
+    /// <summary>取平台在展示清单中的顺序，未配置的平台排在最后</summary>
+    /// <param name="os">操作系统名称</param>
+    /// <param name="arch">CPU架构名称</param>
+    /// <returns>平台顺序</returns>
+    private static Int32 TargetIndex(String? os, String? arch)
+    {
+        for (var i = 0; i < RuntimeTargets.Length; i++)
+        {
+            if (RuntimeTargets[i].OS.ToString().EqualIgnoreCase(os) && RuntimeTargets[i].Arch.ToString().EqualIgnoreCase(arch)) return i;
+        }
+
+        return RuntimeTargets.Length;
     }
 
     /// <summary>后台维护的安装包</summary>
