@@ -14,14 +14,14 @@ public class ProductPackageBundleTests
     [Theory]
     [InlineData("staragent10.zip", "10", OSKind.Any, CpuArch.Any)]
     [InlineData("staragent11.zip", "11", OSKind.Any, CpuArch.Any)]
-    [InlineData("staragent11.tar.gz", "11", OSKind.Any, CpuArch.Any)]
+    [InlineData("staragent11.tar.gz", "11", OSKind.Linux, CpuArch.Any)]
     [InlineData("staragent90.zip", "9", OSKind.Any, CpuArch.Any)]
-    [InlineData("staragent80.tar.gz", "8", OSKind.Any, CpuArch.Any)]
+    [InlineData("staragent80.tar.gz", "8", OSKind.Linux, CpuArch.Any)]
     [InlineData("staragent70.zip", "7", OSKind.Any, CpuArch.Any)]
-    [InlineData("staragent60.tar.gz", "6", OSKind.Any, CpuArch.Any)]
+    [InlineData("staragent60.tar.gz", "6", OSKind.Linux, CpuArch.Any)]
     [InlineData("staragent45.zip", "4", OSKind.Windows, CpuArch.Any)]
     [InlineData("staragent461.zip", "4", OSKind.Windows, CpuArch.Any)]
-    [InlineData("staragent31.tar.gz", "3", OSKind.Any, CpuArch.Any)]
+    [InlineData("staragent31.tar.gz", "3", OSKind.Linux, CpuArch.Any)]
     [InlineData("staragent10-win-x64-aot.zip", "10", OSKind.Windows, CpuArch.X64)]
     [InlineData("staragent10-linux-x64-aot.tar.gz", "10", OSKind.Linux, CpuArch.X64)]
     [InlineData("staragent10-linux-arm64-aot.zip", "10", OSKind.Linux, CpuArch.Arm64)]
@@ -73,6 +73,10 @@ public class ProductPackageBundleTests
         var arm = result.Packages.Single(e => e.FileName == "staragent10-linux-arm64-aot.tar.gz");
         Assert.Equal(OSKind.Linux, arm.OSKind);
         Assert.Equal(CpuArch.Arm64, arm.Architecture);
+
+        var net8 = result.Packages.Single(e => e.FileName == "staragent80.tar.gz");
+        Assert.Equal(OSKind.Linux, net8.OSKind);
+        Assert.Equal(CpuArch.Any, net8.Architecture);
 
         var win = result.Packages.Single(e => e.FileName == "staragent10-win-x64-aot.zip");
         Assert.Equal("notes/nested/staragent10-win-x64-aot.zip", win.EntryName);

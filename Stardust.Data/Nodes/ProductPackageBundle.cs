@@ -250,8 +250,9 @@ public static class ProductPackageBundle
         item.TargetRuntime = targetRuntime;
         if (tail.Length == 0)
         {
-            // 框架依赖包系统与架构都中立；net4x 只有 Windows 版本
-            item.OSKind = targetRuntime == "4" ? OSKind.Windows : OSKind.Any;
+            // 无平台后缀时按分发格式识别：net4x 仅 Windows，tar.gz 作为 Linux 分发格式，zip 保持通用。
+            // tar.gz 本身是压缩格式而非 Linux 专用，包内容可跨平台；带明确 OS/RID 的平台后缀仍以上面解析结果为准。
+            item.OSKind = targetRuntime == "4" ? OSKind.Windows : isTarGz ? OSKind.Linux : OSKind.Any;
             item.Architecture = CpuArch.Any;
             return item;
         }

@@ -50,6 +50,7 @@ public class FixDataHostedService : IHostedService
         FixDeploy();
 
         FixProject();
+        FixProductPackage();
     }
 
     void FixNode()
@@ -186,6 +187,32 @@ public class FixDataHostedService : IHostedService
             if (at != null) prj.Apps = at["total"].ToInt();
 
             prj.Update();
+        }
+    }
+
+    void FixProductPackage()
+    {
+        var p = 0;
+        while (true)
+        {
+            var list = ProductPackage.FindAll(null, null, null, p, 1000);
+            if (list.Count == 0) break;
+
+            // 修正历史总包数据：按旧规则登记的 StarAgent tar.gz 曾被标记为通用系统，现统一归入 Linux
+            foreach (var entity in list)
+            {
+                if (entity.OSKind != Stardust.Models.OSKind.Any || entity.Architecture != Stardust.Models.CpuArch.Any) continue;
+
+                var parsed = ProductPackageBundle.ParseFileName(entity.FileName);
+                if (parsed?.OSKind == Stardust.Models.OSKind.Linux && parsed.Architecture == Stardust.Models.CpuArch.Any)
+                {
+                    entity.OSKind = Stardust.Models.OSKind.Linux;
+                    entity.Update();
+                }
+            }
+
+            if (list.Count < 1000) break;
+            p += list.Count;
         }
     }
 }

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
@@ -155,7 +156,8 @@ public class ProductBundleUploadTests
         Assert.Equal("10", win.TargetRuntime);
 
         var net8 = packages.Single(e => e.FileName == "staragent80.tar.gz");
-        Assert.Equal(OSKind.Any, net8.OSKind);
+        Assert.Equal(OSKind.Linux, net8.OSKind);
+        Assert.Equal(CpuArch.Any, net8.Architecture);
         Assert.Equal("8", net8.TargetRuntime);
 
         var attachments = Attachment.FindAllByCategoryAndKey("ProductPackage", scope.Version);
@@ -167,6 +169,19 @@ public class ProductBundleUploadTests
             Assert.Equal(pkg.Size, att.Size);
             Assert.True(File.Exists(att.GetFilePath(scope.UploadPath)));
         }
+
+        // 兼容旧规则登记的历史数据：StarAgent 的无平台后缀 tar.gz 原为通用，后台修复服务应补成 Linux
+        net8.OSKind = OSKind.Any;
+        net8.Update();
+        Assert.Equal(OSKind.Any, ProductPackage.FindById(net8.Id).OSKind);
+
+        var service = new web::Stardust.Web.Services.FixDataHostedService(null, null);
+        var fix = service.GetType().GetMethod("FixProductPackage", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(fix);
+        fix!.Invoke(service, null);
+
+        Assert.Equal(OSKind.Linux, ProductPackage.FindById(net8.Id).OSKind);
+        Assert.Equal(CpuArch.Any, ProductPackage.FindById(net8.Id).Architecture);
     }
 
     [Fact]
