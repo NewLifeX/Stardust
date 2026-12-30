@@ -388,12 +388,6 @@ public class NetRuntime
             return false;
         }
 
-#if NET20
-        var is64 = IntPtr.Size == 8;
-#else
-        var is64 = Environment.Is64BitOperatingSystem;
-#endif
-
         var isWin7 = osVer.Major == 6 && osVer.Minor == 1;
         if (isWin7)
         {
@@ -444,11 +438,6 @@ public class NetRuntime
             return false;
         }
 
-#if NET20
-        var is64 = IntPtr.Size == 8;
-#else
-        var is64 = Environment.Is64BitOperatingSystem;
-#endif
         var arch = GetWindowsArchitecture();
 
         // win7需要vc2019运行时
@@ -456,62 +445,30 @@ public class NetRuntime
         var isWin7 = osVer.Major == 6 && osVer.Minor == 1;
         if (isWin7 && ver.Major < 6)
         {
-            if (is64)
-            {
-                Install("Windows6.1-KB3063858-x64.msu", "/win7", "/quiet /norestart");
-                Install("VC_redist.x64.exe", "/vc2019", "/passive");
-            }
-            else
-            {
-                Install("Windows6.1-KB3063858-x86.msu", "/win7", "/quiet /norestart");
-                Install("VC_redist.x86.exe", "/vc2019", "/passive");
-            }
+            var rid = arch == "x86" ? "x86" : "x64";
+            Install($"Windows6.1-KB3063858-{rid}.msu", "/win7", "/quiet /norestart");
+            Install($"VC_redist.{rid}.exe", "/vc2019", "/passive");
         }
 
         var rs = false;
-        if (is64)
+        switch (kind)
         {
-            switch (kind)
-            {
-                case "aspnet":
-                    rs = Install($"dotnet-runtime-{target}-win-{arch}.exe", target);
-                    rs = Install($"aspnetcore-runtime-{target}-win-{arch}.exe", target);
-                    break;
-                case "desktop":
-                    rs = Install($"windowsdesktop-runtime-{target}-win-{arch}.exe", target);
-                    break;
-                case "host":
-                    rs = Install($"dotnet-hosting-{target}-win.exe", target);
-                    break;
-                case "sdk":
-                    rs = Install($"dotnet-sdk-{target}-win-{arch}.exe", target);
-                    break;
-                default:
-                    rs = Install($"dotnet-runtime-{target}-win-{arch}.exe", target);
-                    break;
-            }
-        }
-        else
-        {
-            switch (kind)
-            {
-                case "aspnet":
-                    rs = Install($"dotnet-runtime-{target}-win-{arch}.exe", target);
-                    rs = Install($"aspnetcore-runtime-{target}-win-{arch}.exe", target);
-                    break;
-                case "desktop":
-                    rs = Install($"windowsdesktop-runtime-{target}-win-{arch}.exe", target);
-                    break;
-                case "host":
-                    rs = Install($"dotnet-hosting-{target}-win.exe", target);
-                    break;
-                case "sdk":
-                    rs = Install($"dotnet-sdk-{target}-win-{arch}.exe", target);
-                    break;
-                default:
-                    rs = Install($"dotnet-runtime-{target}-win-{arch}.exe", target);
-                    break;
-            }
+            case "aspnet":
+                rs = Install($"dotnet-runtime-{target}-win-{arch}.exe", target);
+                rs = Install($"aspnetcore-runtime-{target}-win-{arch}.exe", target);
+                break;
+            case "desktop":
+                rs = Install($"windowsdesktop-runtime-{target}-win-{arch}.exe", target);
+                break;
+            case "host":
+                rs = Install($"dotnet-hosting-{target}-win.exe", target);
+                break;
+            case "sdk":
+                rs = Install($"dotnet-sdk-{target}-win-{arch}.exe", target);
+                break;
+            default:
+                rs = Install($"dotnet-runtime-{target}-win-{arch}.exe", target);
+                break;
         }
 
         return rs;
@@ -537,7 +494,7 @@ public class NetRuntime
         }
 
 #if NETSTANDARD ||NETCOREAPP
-        var arch = RuntimeInformation.ProcessArchitecture.ToString().ToLower();
+        var arch = GetProcessArchitecture();
 
         // 在x64架构的centos系统中，需要检查更新libstdc++库
         if (arch == "x64") UpgradeLibStdCxx();
@@ -580,7 +537,7 @@ public class NetRuntime
         }
 
 #if NETSTANDARD || NETCOREAPP
-        var arch = RuntimeInformation.ProcessArchitecture.ToString().ToLower();
+        var arch = GetProcessArchitecture();
 
         var file = kind switch
         {
@@ -602,6 +559,11 @@ public class NetRuntime
 #endif
         return Environment.Is64BitOperatingSystem ? "x64" : "x86";
     }
+
+#if NETSTANDARD || NETCOREAPP
+    /// <summary>获取当前进程使用的架构名称</summary>
+    private static String GetProcessArchitecture() => RuntimeInformation.ProcessArchitecture.ToString().ToLower();
+#endif
 
     /// <summary>更新Linux中的libstdc++库</summary>
     public void UpgradeLibStdCxx()
