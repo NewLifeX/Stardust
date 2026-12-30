@@ -35,6 +35,11 @@ public class NodeHistoryController : NodesEntityController<NodeHistory>
             // 数据库只存英文规范键，列表按当前界面语言显示；链接仍使用原始值，保证筛选有效
             df.GetValue = e => e is NodeHistory entity ? HistoryAction.Localize(entity.Action) : null;
         }
+        {
+            var df = ListFields.GetField("Remark") as ListField;
+            // 设备下线备注是框架固定英文格式，列表按当前界面语言显示
+            df.GetValue = e => e is NodeHistory entity ? HistoryRemark.Localize(entity.Remark) : null;
+        }
     }
 
     /// <summary>高级搜索。按条件分页查询</summary>
@@ -72,6 +77,7 @@ public class NodeHistoryController : NodesEntityController<NodeHistory>
             // 克隆后再翻译，避免改动单对象缓存中的实体
             var clone = entity.CloneEntity();
             clone.Action = HistoryAction.Localize(clone.Action);
+            clone.Remark = HistoryRemark.Localize(clone.Remark);
             view.ViewData.Model = clone;
         }
 

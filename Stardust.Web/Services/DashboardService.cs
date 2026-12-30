@@ -547,7 +547,7 @@ public class DashboardService
                 Action = HistoryAction.Localize(item.Action),
                 Success = item.Success,
                 Time = item.CreateTime,
-                Remark = item.Remark,
+                Remark = HistoryRemark.Localize(item.Remark),
             });
         }
 
@@ -722,7 +722,7 @@ public class DashboardService
                 Success = item.Success,
                 Version = item.Version,
                 Time = item.CreateTime,
-                Remark = item.Remark,
+                Remark = HistoryRemark.Localize(item.Remark),
             });
         }
 
@@ -1499,7 +1499,7 @@ public class DashboardService
                     Time = item.CreateTime,
                     Level = item.Success ? "info" : "warn",
                     Title = $"节点 {item.Name} {HistoryAction.Localize(item.Action)}",
-                    Meta = item.Remark,
+                    Meta = HistoryRemark.Localize(item.Remark),
                     Url = $"/Dashboard/Node/{item.NodeID}",
                 });
             }
