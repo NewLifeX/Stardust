@@ -81,16 +81,16 @@ public class AppDayStatController : MonitorsEntityController<AppDayStat>
                 chart.AddDataZoom();
                 chart.Grid.Left = -5;
                 chart.Grid.Right = -5;
-                chart.AddLine(list2, __.Total, null, true);
+                chart.AddLineByField(list2, __.Total, null, true);
 
-                chart.Add(list2, __.Apis);
-                chart.Add(list2, __.Https);
-                chart.Add(list2, __.Dbs);
-                chart.Add(list2, __.Mqs);
-                chart.Add(list2, __.Redis);
-                chart.Add(list2, __.Others);
+                chart.AddByField(list2, __.Apis);
+                chart.AddByField(list2, __.Https);
+                chart.AddByField(list2, __.Dbs);
+                chart.AddByField(list2, __.Mqs);
+                chart.AddByField(list2, __.Redis);
+                chart.AddByField(list2, __.Others);
 
-                var line = chart.Add(list2, __.Errors);
+                var line = chart.AddByField(list2, __.Errors);
                 line.YAxisIndex = 1;
                 line["itemStyle"] = new { color = "rgba(255, 0, 0, 0.5)", };
 
@@ -110,10 +110,10 @@ public class AppDayStatController : MonitorsEntityController<AppDayStat>
                     new YAxis{ Name = "最大耗时（ms）", Type = "value" }
                 ];
                 chart.AddDataZoom();
-                chart.AddLine(list2, __.Cost, null, true);
-                chart.Add(list2, __.MinCost);
+                chart.AddLineByField(list2, __.Cost, null, true);
+                chart.AddByField(list2, __.MinCost);
 
-                var line = chart.Add(list2, __.MaxCost);
+                var line = chart.AddByField(list2, __.MaxCost);
                 line.YAxisIndex = 1;
 
                 chart.SetTooltip();

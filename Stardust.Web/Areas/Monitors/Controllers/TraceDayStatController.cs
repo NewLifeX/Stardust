@@ -70,14 +70,14 @@ public class TraceDayStatController : ProjectScopedReadOnlyEntityController<Trac
                 };
                 chart.SetX(list2, __.StatDate);
                 chart.AddDataZoom();
-                chart.AddLine(list2, __.Total, null, true);
+                chart.AddLineByField(list2, __.Total, null, true);
 
                 var idx = 1;
                 var ys = new List<String> { "调用次数" };
                 if (list2.Any(e => e.Errors > 0))
                 {
                     ys.Add("错误数");
-                    var line = chart.Add(list2, __.Errors);
+                    var line = chart.AddByField(list2, __.Errors);
                     line.YAxisIndex = idx++;
                     line["itemStyle"] = new { color = "rgba(255, 0, 0, 0.5)", };
                 }
@@ -85,7 +85,7 @@ public class TraceDayStatController : ProjectScopedReadOnlyEntityController<Trac
                 if (list2.Any(e => e.TotalValue > 0))
                 {
                     ys.Add("数值");
-                    var line = chart.Add(list2, __.TotalValue);
+                    var line = chart.AddByField(list2, __.TotalValue);
                     line.YAxisIndex = idx++;
                 }
 
@@ -107,10 +107,10 @@ public class TraceDayStatController : ProjectScopedReadOnlyEntityController<Trac
                 //    new { name = "最大耗时（ms）", type = "value" }
                 //};
                 chart.AddDataZoom();
-                chart.AddLine(list2, __.Cost, null, true);
-                chart.Add(list2, __.MinCost);
+                chart.AddLineByField(list2, __.Cost, null, true);
+                chart.AddByField(list2, __.MinCost);
 
-                var line = chart.Add(list2, __.MaxCost);
+                var line = chart.AddByField(list2, __.MaxCost);
                 line.YAxisIndex = 1;
 
                 chart.SetTooltip();

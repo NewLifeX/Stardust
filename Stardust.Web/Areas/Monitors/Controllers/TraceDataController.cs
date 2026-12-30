@@ -85,9 +85,9 @@ public class TraceDataController : ProjectScopedReadOnlyEntityController<TraceDa
                     new YAxis{ Name = "调用次数", Type = "value" },
                     new YAxis{ Name = "错误数", Type = "value" }
                 ];
-                chart.AddLine(list2, __.Total, null, true);
+                chart.AddLineByField(list2, __.Total, null, true);
 
-                var line = chart.Add(list2, __.Errors);
+                var line = chart.AddByField(list2, __.Errors);
                 line.YAxisIndex = 1;
                 line["itemStyle"] = new { color = "rgba(255, 0, 0, 0.5)", };
 
@@ -107,10 +107,10 @@ public class TraceDataController : ProjectScopedReadOnlyEntityController<TraceDa
                     new YAxis{ Name = "耗时（ms）", Type = "value" },
                     new YAxis{ Name = "最大耗时（ms）", Type = "value" }
                 ];
-                chart.AddLine(list2, __.Cost, null, true);
-                chart.Add(list2, __.MinCost);
+                chart.AddLineByField(list2, __.Cost, null, true);
+                chart.AddByField(list2, __.MinCost);
 
-                var line = chart.Add(list2, __.MaxCost);
+                var line = chart.AddByField(list2, __.MaxCost);
                 line.YAxisIndex = 1;
 
                 chart.SetTooltip();
