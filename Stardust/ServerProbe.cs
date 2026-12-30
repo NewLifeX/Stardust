@@ -70,6 +70,34 @@ public static class ServerProbe
         return rs;
     }
 
+    /// <summary>异步探测服务端。请求匿名 /api 并解析服务端信息，不可达或响应无效时返回 null</summary>
+    /// <param name="server">服务端地址，支持逗号分隔的多个地址</param>
+    /// <param name="timeout">超时时间，默认使用 <see cref="HttpTimeout"/></param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>服务端信息；探测失败返回 null</returns>
+    public static async Task<ServerInfo?> ProbeAsync(String? server, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
+    {
+        var url = GetApiUrl(server);
+        if (url.IsNullOrEmpty()) return null;
+
+        try
+        {
+            using var http = new HttpClient { Timeout = timeout ?? HttpTimeout };
+            using var response = await http.GetAsync(url, cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode) return null;
+
+            var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+            return Parse(json);
+        }
+        catch (Exception ex)
+        {
+            XTrace.WriteLine("Server probe failed: {0} {1}", url, ex.Message);
+
+            return null;
+        }
+    }
+
     private static ServerInfo? Fetch(String url)
     {
         try
@@ -113,6 +141,9 @@ public static class ServerProbe
         {
             var dic = JsonParser.Decode(json);
             if (dic == null) return null;
+
+            // 统一响应信封 { code, data }，解析真实数据体
+            if (dic.TryGetValue("data", out var body) && body is IDictionary<String, Object?> data) dic = data;
 
             var info = new ServerInfo();
             foreach (var item in dic)

@@ -839,6 +839,7 @@ internal class MyService : ServiceBase, IServiceProvider
 
         // 服务迁移
         client.OnMigration += OnMigration;
+        client.OnMigrated += OnMigrated;
 
         // APM埋点。独立应用名
         client.Tracer = _factory?.Tracer;
@@ -859,21 +860,28 @@ internal class MyService : ServiceBase, IServiceProvider
 
     private void OnMigration(Object? sender, MigrationEventArgs e)
     {
-        var setStar = StarSetting;
         var svr = e.NewServer;
-        if (!svr.IsNullOrEmpty() && !svr.EqualIgnoreCase(setStar.Server))
-        {
-            setStar.Server = svr;
-            setStar.Save();
-
-            _factory?.SetServer(svr);
-
-            e.Cancel = false;
-        }
-        else
+        // 迁移前只做校验，等新服务器登录成功后再持久化，避免新地址不可达时改坏本地配置
+        if (svr.IsNullOrEmpty() || svr.EqualIgnoreCase(StarSetting.Server))
         {
             e.Cancel = true;
         }
+        else
+        {
+            e.Cancel = false;
+        }
+    }
+
+    private void OnMigrated(Object? sender, MigrationEventArgs e)
+    {
+        var svr = e.NewServer;
+        if (svr.IsNullOrEmpty() || svr.EqualIgnoreCase(StarSetting.Server)) return;
+
+        var setStar = StarSetting;
+        setStar.Server = svr;
+        setStar.Save();
+
+        _factory?.SetServer(svr);
     }
 
     public void StartFactory()

@@ -7,4 +7,7 @@ public class MigrationEventArgs : CancelEventArgs
 {
     /// <summary>新服务器</summary>
     public String? NewServer { get; set; }
+
+    /// <summary>原服务器</summary>
+    public String? OldServer { get; set; }
 }

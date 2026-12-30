@@ -19,6 +19,7 @@ public class ServerTimeTests
     [InlineData("{\"serverTime\":1762790400000}", 1762790400000L, null)]
     [InlineData("{\"ServerTime\":1762790400000,\"DefaultLanguage\":\"zh-Hans\"}", 1762790400000L, "zh-Hans")]
     [InlineData("{\"name\":\"StarServer\",\"time\":\"2026-11-11 00:00:00\",\"serverTime\":1762790400000,\"defaultLanguage\":\"auto\"}", 1762790400000L, "auto")]
+    [InlineData("{\"code\":0,\"data\":{\"name\":\"StarServer\",\"serverTime\":1762790400000,\"defaultLanguage\":\"auto\"}}", 1762790400000L, "auto")]
     [InlineData("{\"defaultLanguage\":\"en\"}", 0L, "en")]
     [InlineData("{\"name\":\"StarServer\"}", 0L, null)]
     [InlineData("not-json", 0L, null)]
@@ -119,6 +120,28 @@ public class ServerTimeTests
             var again = ServerProbe.GetServerInfo($"http://127.0.0.1:{port}");
             Assert.NotNull(again);
             Assert.True(sw.Elapsed < TimeSpan.FromMilliseconds(200), $"命中缓存应秒返回，实际 {sw.Elapsed}");
+        }
+        finally
+        {
+            listener.Stop();
+        }
+    }
+
+    [Fact(DisplayName = "异步探测支持统一响应信封")]
+    public async Task ProbeAsync_FromWrappedEnvelope_ReturnsInfo()
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        try
+        {
+            var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            _ = Task.Run(() => Respond(listener, "{\"code\":0,\"data\":{\"serverTime\":1762790400000,\"defaultLanguage\":\"zh-Hans\"}}"));
+
+            var info = await ServerProbe.ProbeAsync($"http://127.0.0.1:{port}", TimeSpan.FromSeconds(5));
+
+            Assert.NotNull(info);
+            Assert.Equal(1762790400000L, info!.ServerTime);
+            Assert.Equal("zh-Hans", info.DefaultLanguage);
         }
         finally
         {

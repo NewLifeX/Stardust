@@ -27,8 +27,11 @@ public partial class StarClient : ClientBase, ICommandClient, IEventProvider
     /// <summary>产品编码</summary>
     public String? ProductCode { get; set; }
 
-    /// <summary>服务迁移</summary>
+    /// <summary>服务迁移前事件。新地址探测通过后才触发，可设置 Cancel 取消迁移</summary>
     public event EventHandler<MigrationEventArgs>? OnMigration;
+
+    /// <summary>服务迁移成功事件。新服务器登录成功后再持久化地址</summary>
+    public event EventHandler<MigrationEventArgs>? OnMigrated;
 
     /// <summary>插件列表</summary>
     public String[]? Plugins { get; set; }
@@ -525,26 +528,93 @@ public partial class StarClient : ClientBase, ICommandClient, IEventProvider
         if (rs != null)
         {
             // 迁移到新服务器
-            if (rs is IPingResponse2 prs && !prs.NewServer.IsNullOrEmpty() && prs.NewServer != Server)
-            {
-                var arg = new MigrationEventArgs { NewServer = prs.NewServer };
-
-                OnMigration?.Invoke(this, arg);
-                if (!arg.Cancel)
-                {
-                    await Logout($"切换新服务器：{prs.NewServer}，原服务器：{Server}", cancellationToken).ConfigureAwait(false);
-
-                    // 清空原有链接，添加新链接
-                    Server = prs.NewServer;
-                    Client = null;
-                    Status = LoginStatus.Ready;
-
-                    await Login("切换新服务器", cancellationToken).ConfigureAwait(false);
-                }
-            }
+            if (rs is IPingResponse2 prs && !prs.NewServer.IsNullOrEmpty() && !prs.NewServer.EqualIgnoreCase(Server))
+                await MigrateServerAsync(prs.NewServer, cancellationToken).ConfigureAwait(false);
         }
 
         return rs;
+    }
+
+    /// <summary>切换到新服务器。先探测新地址，探测失败保持原地址；登录失败则回退原地址</summary>
+    /// <param name="newServer">新服务器地址</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>是否切换成功</returns>
+    protected virtual async Task<Boolean> MigrateServerAsync(String newServer, CancellationToken cancellationToken = default)
+    {
+        var oldServer = Server;
+        if (oldServer.IsNullOrEmpty() || newServer.IsNullOrEmpty() || newServer.EqualIgnoreCase(oldServer)) return false;
+
+        // 切换前先探测，避免把不可达地址写进配置
+        if (!await ProbeServerAsync(newServer, cancellationToken).ConfigureAwait(false))
+        {
+            WriteLog("Probe of new server {0} failed; keeping old server {1}", newServer, oldServer);
+            return false;
+        }
+
+        var arg = new MigrationEventArgs { NewServer = newServer, OldServer = oldServer };
+        OnMigration?.Invoke(this, arg);
+        if (arg.Cancel) return false;
+
+        try
+        {
+            await Logout($"切换新服务器：{newServer}，原服务器：{oldServer}", cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            WriteLog("Logout from old server failed before switching to {0}: {1}", oldServer, ex.Message);
+        }
+
+        // 清空原有链接，添加新链接
+        Server = newServer;
+        Client = null;
+        Status = LoginStatus.Ready;
+
+        try
+        {
+            await Login("切换新服务器", cancellationToken).ConfigureAwait(false);
+            if (!Logined) throw new InvalidOperationException("Login to new server did not complete.");
+        }
+        catch (Exception ex)
+        {
+            WriteLog("Switching to new server {0} failed; rolling back to {1}: {2}", newServer, oldServer, ex.Message);
+
+            try
+            {
+                await Logout("回退旧服务器", cancellationToken).ConfigureAwait(false);
+            }
+            catch
+            {
+                // 回退阶段忽略注销异常，避免阻止恢复旧地址
+            }
+
+            Server = oldServer;
+            Client = null;
+            Status = LoginStatus.Ready;
+
+            try
+            {
+                await Login("回退旧服务器", cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex2)
+            {
+                WriteLog("Rollback login to {0} failed: {1}", oldServer, ex2.Message);
+            }
+
+            return false;
+        }
+
+        OnMigrated?.Invoke(this, arg);
+        return true;
+    }
+
+    /// <summary>探测新服务器是否可用。默认请求匿名 /api 并解析服务端信息，可重载用于自定义探测</summary>
+    /// <param name="server">新服务器地址</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>是否可用</returns>
+    protected virtual async Task<Boolean> ProbeServerAsync(String server, CancellationToken cancellationToken)
+    {
+        var info = await ServerProbe.ProbeAsync(server, TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
+        return info != null;
     }
     #endregion
 
