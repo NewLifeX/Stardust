@@ -1,6 +1,8 @@
 ﻿#nullable enable
 using System;
 using System.Globalization;
+using System.Linq;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
@@ -56,6 +58,52 @@ public class LocalizationTests : IDisposable
 
         Localization.Culture = new CultureInfo("zh-Hant");
         Assert.Equal("必須指定節點", Localization.Translate("Node must be specified."));
+    }
+
+    [Fact(DisplayName = "平台设置全部字段描述在所有语言中均有译文")]
+    public void StarServerSettingDescriptionsLocalized()
+    {
+        RuntimeHelpers.RunModuleConstructor(typeof(global::Stardust.Server.Startup).Module.ModuleHandle);
+
+        var descriptions = typeof(StarServerSetting).GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Select(e => e.GetDescription())
+            .Where(e => !e.IsNullOrWhiteSpace())
+            .ToArray();
+        Assert.NotEmpty(descriptions);
+
+        foreach (var code in _locales)
+        {
+            Localization.Culture = new CultureInfo(code);
+
+            foreach (var description in descriptions)
+                Assert.NotEqual(description, Localization.Translate(description));
+        }
+    }
+
+    [Fact(DisplayName = "平台设置枚举选项可翻译为其他语言")]
+    public void StarServerSettingEnumLabelsLocalized()
+    {
+        RuntimeHelpers.RunModuleConstructor(typeof(global::Stardust.Server.Startup).Module.ModuleHandle);
+
+        var labels = new[]
+        {
+            ClearModes.Truncate.GetDescription()!,
+            ClearModes.Delete.GetDescription()!,
+            HomeSummaryModes.Hidden.GetDescription()!,
+            HomeSummaryModes.Magnitude.GetDescription()!,
+            HomeSummaryModes.Exact.GetDescription()!,
+        };
+
+        foreach (var code in _locales)
+        {
+            // 简体中文为源文语言，繁体与日文允许中文源文同形，均不强制译文与源文不同
+            if (code is "zh-Hans" or "zh-Hant" or "ja") continue;
+
+            Localization.Culture = new CultureInfo(code);
+
+            foreach (var label in labels)
+                Assert.NotEqual(label, Localization.Translate(label));
+        }
     }
 
     [Fact(DisplayName = "平台默认语言优先于核心配置并归一化")]
