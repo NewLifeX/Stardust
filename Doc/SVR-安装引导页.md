@@ -103,7 +103,7 @@ Linux 用 `uname -m`、Windows 用 `$env:PROCESSOR_ARCHITECTURE` 识别架构，
 
 ## 7. 上传管理
 
-- StarAgent 总包：StarWeb → 节点管理 → 产品版本 → 工具栏「上传发布总包」，上传一个外层 `.zip`；内部可同时放 `staragent10.zip`、`staragent80.tar.gz`、`staragent10-win-x64-aot.zip` 等 `staragent*.zip` / `staragent*.tar.gz`。**版本号取总包文件名**，如 `StarAgent_v2.0.2026.1230.zip` 首次创建 `v2.0.2026.1230`；同一文件名再次上传时自动追加 `B`、`C`、`D`…（`Z` 之后为 `AA`、`AB`…），不覆盖旧版本。平台按内部文件名识别运行时/系统/架构并一次登记多条发布包：无平台后缀的 `tar.gz` 按 Linux 分发登记，无平台后缀的 `zip` 保持通用，显式 OS/RID 后缀优先；回填大小、MD5 与相对下载地址（`/cube/file?id=...`）。无法识别版本号、重名内部包、空包或无法识别的内部包名会在写库前拒绝；写库中途失败会清理本次已写版本、发布包与附件。
+- StarAgent 总包：StarWeb → 节点管理 → 产品版本 → 工具栏「上传发布总包」，上传一个外层 `.zip`；内部可同时放 `staragent10.zip`、`staragent80.tar.gz`、`staragent10-win-x64-aot.zip` 等 `staragent*.zip` / `staragent*.tar.gz`。**版本号取总包文件名**，如 `StarAgent_v2.0.2026.1230.zip` 首次创建 `v2.0.2026.1230`；同一文件名再次上传时自动追加 `B`、`C`、`D`…（`Z` 之后为 `AA`、`AB`…），不覆盖旧版本。平台按内部文件名识别运行时/系统/架构并一次登记多条发布包：无平台后缀的 `tar.gz` 按 Linux 分发登记，无平台后缀的 `zip` 保持通用，显式 OS/RID 后缀优先；回填大小、MD5 与相对下载地址（`/cube/file?id=...`）。无法识别版本号、重名内部包、空包或无法识别的内部包名会在写库前拒绝；写库中途失败会清理本次已写版本、发布包与附件。**新版本默认不启用**：上传只登记版本和发布包，不会自动升级任何节点；管理员在产品版本列表点「升级到版本」进入节点在线页，勾选节点后手动下发升级。只有显式勾选「启用」后，匹配该产品编码和通道的节点才会在心跳时自动升级（未勾选「强制升级」也会自动升一次）。
 - 产品族：按内部包自动识别 `ProductCode`，.NET 版为 `StarAgent`，原生包分别为 `StarAgent-Go`/`StarAgent-Rust`/`StarAgent-Cpp`；同一总包只能属于一个产品族，混放会在写库前拒绝。版本号统一取外层文件名，因此原生包也不需要读取包内程序集版本。
 - 总包与单包入口：产品版本页的「上传发布总包」只收外层总包；直接包含 `StarAgent.dll`、`StarAgent.exe`、`StarServer.dll`、`StarWeb.dll` 等程序文件的 zip 会提示“单个产品包”，请从产品版本列表的「发布包」入口进入，按单包上传。当前总包上传面向 StarAgent 系列，StarServer/StarWeb 仍通过应用部署发布。
 - 完整版 StarAgent 单包：也可继续在「产品发布包」页按 OS/架构/运行时逐条上传。

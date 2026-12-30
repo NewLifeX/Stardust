@@ -90,7 +90,7 @@ zip/tar.gz 与 `BUILD-INFO.json`（包名、形态、RID、OS/架构、目标运
 - 非主 RID 节点（win-arm64、osx、linux-arm、musl 等）：只命中 any。
 - **要回退到 any**：禁用/下架对应 RID 的 AOT 包，或调整节点通道；匹配不会主动从 AOT 降到 any。
 
-> 后台登记可在 StarWeb「产品版本」页使用「上传发布总包」：把上述 `staragent*.zip` / `staragent*.tar.gz` 一起放进一个外层 `.zip`，外层文件名带版本号（如 `StarAgent_v2.0.2026.1230.zip`）后一次上传；平台从文件名取版本号并生成该版本下的多条发布包，重复文件名再次上传会自动追加 B、C、D…，不覆盖旧版本；Go/Rust/C++ 原生包同样以总包文件名为版本并自动识别产品编码。首次安装 Linux 取 tar.gz、Windows 取 zip；各平台在线更新优先取 zip。
+> 后台登记可在 StarWeb「产品版本」页使用「上传发布总包」：把上述 `staragent*.zip` / `staragent*.tar.gz` 一起放进一个外层 `.zip`，外层文件名带版本号（如 `StarAgent_v2.0.2026.1230.zip`）后一次上传；平台从文件名取版本号并生成该版本下的多条发布包，重复文件名再次上传会自动追加 B、C、D…，不覆盖旧版本；Go/Rust/C++ 原生包同样以总包文件名为版本并自动识别产品编码。首次安装 Linux 取 tar.gz、Windows 取 zip；各平台在线更新优先取 zip。新版本默认不启用自动升级，需灰度时从「升级到版本」选择节点手动升级；显式启用后，匹配产品编码与通道的节点才会自动升级。
 
 ## 5. 跨形态升级
 

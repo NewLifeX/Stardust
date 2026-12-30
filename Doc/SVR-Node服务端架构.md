@@ -195,6 +195,8 @@ nodeService.Upgrade(ctx, channel)
 
 > 版本优先级：`ProductRelease` 一旦匹配到可用安装包，本次只走新路径；即使因去重、退避或最大下发次数被拦截而返回空，也不会再回退到 `NodeVersion`，避免产品版本与节点版本互相覆盖。
 
+> 升级范围：`ProductRelease.Enable` 控制自动升级；上传发布总包默认不启用，管理员可通过产品版本列表的「升级到版本」选择节点手动升级，手动指定版本不要求该版本已启用（`MatchPackage(node, false)`）。
+
 > 临时放行：`StarServerSetting.AllowAnonymousNodeAccess` 默认关闭。开启后，令牌校验失败（含过期）但令牌中解析出的节点存在且启用的请求，仍可调用 `Ping` 与 `Upgrade`，后续沿用正常心跳/升级流程（升级仍按原指纹去重并写升级记录）。用于救援无法自动重新登录的旧版 StarAgent，救回后关闭；不修改表结构。
 
 ### 3.5 dotNet 运行时推送（节点特有）
