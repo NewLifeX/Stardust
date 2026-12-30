@@ -36,7 +36,7 @@ public class AgentController : ControllerBaseX
         // 判断客户端是否要求JSON格式
         if (IsJsonRequest()) return Json(GetAgentData());
 
-        ViewBag.Title = "星尘代理安装";
+        ViewBag.Title = L.T("星尘代理安装"); // ui
         ViewBag.AgentBase = DownloadBase();
         ViewBag.DotnetBase = DotnetBase();
 
