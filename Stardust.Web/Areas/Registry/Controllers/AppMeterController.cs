@@ -123,19 +123,19 @@ public class AppMeterController : RegistryEntityController<AppMeter>
                     new YAxis{ Name = "百分比（%）", Type = "value" }
                 ];
                 chart.AddDataZoom();
-                chart.AddLine(list2, __.Memory, null, true);
+                chart.AddLineByField(list2, __.Memory, null, true);
 
-                var line = chart.AddLine(list2, __.CpuUsage, null, true);
+                var line = chart.AddLineByField(list2, __.CpuUsage, null, true);
                 line.YAxisIndex = 1;
 
-                chart.Add(list2, __.Threads);
-                chart.Add(list2, __.AvailableThreads);
-                chart.Add(list2, __.PendingItems);
-                chart.Add(list2, __.CompletedItems);
-                chart.Add(list2, __.Handles);
-                chart.Add(list2, __.Connections);
-                chart.Add(list2, __.HeapSize);
-                chart.Add(list2, __.GCCount);
+                chart.AddByField(list2, __.Threads);
+                chart.AddByField(list2, __.AvailableThreads);
+                chart.AddByField(list2, __.PendingItems);
+                chart.AddByField(list2, __.CompletedItems);
+                chart.AddByField(list2, __.Handles);
+                chart.AddByField(list2, __.Connections);
+                chart.AddByField(list2, __.HeapSize);
+                chart.AddByField(list2, __.GCCount);
 
                 chart.SetTooltip();
                 ViewBag.Charts = new[] { chart };

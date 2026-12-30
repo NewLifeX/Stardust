@@ -61,12 +61,12 @@ public class RedisDataController : ProjectScopedReadOnlyEntityController<RedisDa
                 chart.SetY("指标");
                 chart.AddDataZoom();
 
-                chart.AddLine(list2, __.Speed, null, true);
-                chart.Add(list2, __.InputKbps);
-                chart.Add(list2, __.OutputKbps);
-                chart.Add(list2, __.ConnectedClients);
-                chart.Add(list2, __.UsedMemory);
-                chart.Add(list2, __.Keys);
+                chart.AddLineByField(list2, __.Speed, null, true);
+                chart.AddByField(list2, __.InputKbps);
+                chart.AddByField(list2, __.OutputKbps);
+                chart.AddByField(list2, __.ConnectedClients);
+                chart.AddByField(list2, __.UsedMemory);
+                chart.AddByField(list2, __.Keys);
                 chart.SetTooltip();
                 ViewBag.Charts = new[] { chart };
             }
