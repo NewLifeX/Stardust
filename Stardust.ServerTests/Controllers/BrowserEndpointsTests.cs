@@ -157,6 +157,31 @@ public class BrowserEndpointsTests : StarTestBase
         Assert.Contains("\"code\"", body);
     }
 
+    [Fact(DisplayName = "反向代理终止 TLS 时配置端点返回 https 地址")]
+    public async Task Config_BehindHttpsProxy_ReturnsHttpsServer()
+    {
+        var app = CreateApp(out var tracer);
+        try
+        {
+            var client = _server.CreateClient();
+            var req = new HttpRequestMessage(HttpMethod.Get, "/stardust/browser-config?appId=" + app.Name);
+            req.Headers.Host = "ss.newlifex.com";
+            req.Headers.Add("X-Forwarded-Proto", "https");
+
+            var resp = await client.SendAsync(req);
+            var body = await resp.Content.ReadAsStringAsync();
+
+            using var doc = JsonDocument.Parse(body);
+            var root = GetPayload(doc);
+            Assert.Equal("https://ss.newlifex.com", root.GetProperty("server").GetString());
+        }
+        finally
+        {
+            tracer.Delete();
+            app.Delete();
+        }
+    }
+
     [Fact(DisplayName = "缺少来源信息的令牌申请被拒绝")]
     public async Task Token_WithoutOrigin_Rejected()
     {

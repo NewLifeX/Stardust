@@ -42,7 +42,7 @@ public class BrowserController(BrowserTokenService browserToken, StarServerSetti
         var result = new Dictionary<String, Object>
         {
             ["appId"] = app?.Name ?? appId,
-            ["server"] = $"{Request.Scheme}://{Request.Host}",
+            ["server"] = Stardust.Extensions.HttpExtensions.GetSiteRoot(Request),
             ["mode"] = "direct",
             ["reportUrl"] = "/Trace/Report",
             ["tokenExpire"] = browserToken.Expire,
@@ -86,7 +86,7 @@ public class BrowserController(BrowserTokenService browserToken, StarServerSetti
             ["appId"] = app.Name,
             ["token"] = token,
             ["expire"] = browserToken.Expire,
-            ["server"] = $"{Request.Scheme}://{Request.Host}",
+            ["server"] = Stardust.Extensions.HttpExtensions.GetSiteRoot(Request),
         };
         ApplyPolicy(result, app, AppTracer.FindByName(app.Name), setting);
 

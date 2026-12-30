@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using NewLife;
 using NewLife.Caching;
 using Stardust.Data.Nodes;
+using Stardust.Extensions;
 using Stardust.Models;
 using XCode;
 
@@ -514,7 +515,7 @@ fi
         var url = setting.AgentServerUrl;
         if (!url.IsNullOrEmpty()) return url.TrimEnd('/');
 
-        return $"{request.Scheme}://{request.Host}";
+        return request.GetSiteRoot();
     }
 
     private static String Absolutize(String url, String server) =>

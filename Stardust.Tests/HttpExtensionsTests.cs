@@ -77,4 +77,18 @@ public class HttpExtensionsTests : IDisposable
 
         Assert.Equal("1.2.3.4", ctx.GetUserHost());
     }
+
+    [Theory(DisplayName = "反向代理声明 https 时站点根地址使用 https")]
+    [InlineData("star.newlifex.com:6600", "https", "https://star.newlifex.com:6600")]
+    [InlineData("ss.newlifex.com", "https", "https://ss.newlifex.com")]
+    [InlineData("star.newlifex.com:6600", null, "http://star.newlifex.com:6600")]
+    public void GetSiteRoot_UsesForwardedProto(String host, String? forwardedProto, String expected)
+    {
+        var ctx = new DefaultHttpContext();
+        ctx.Request.Scheme = "http";
+        ctx.Request.Host = new HostString(host);
+        if (forwardedProto != null) ctx.Request.Headers["X-Forwarded-Proto"] = forwardedProto;
+
+        Assert.Equal(expected, ctx.Request.GetSiteRoot());
+    }
 }

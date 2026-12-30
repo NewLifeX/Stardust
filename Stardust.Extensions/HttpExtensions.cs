@@ -70,6 +70,15 @@ public static class HttpExtensions
         return uri;
     }
 
+    /// <summary>获取请求对应的站点根地址。反向代理终止 TLS 时按 X-Forwarded-Proto 纠正协议</summary>
+    /// <param name="request">当前请求</param>
+    /// <returns>形如 https://host[:port] 的根地址，不含结尾斜杠</returns>
+    public static String GetSiteRoot(this HttpRequest request)
+    {
+        var uri = request.GetRawUrl();
+        return $"{uri.Scheme}://{uri.Authority}";
+    }
+
     /// <summary>可信代理列表。来自这些代理的转发头才被信任，支持精确地址、*通配和IPv4 CIDR网段；为空时兼容旧行为信任全部转发头</summary>
     public static String?[]? TrustedProxies { get; set; }
 
