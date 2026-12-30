@@ -142,15 +142,15 @@ public class NodeStatController : ProjectScopedReadOnlyEntityController<NodeStat
                 ];
             chart.AddDataZoom();
 
-            var line = chart.AddLine(list2, __.Total, null, true);
+            var line = chart.AddLineByField(list2, __.Total, null, true);
             line.YAxisIndex = 1;
 
-            chart.Add(list2, __.Actives);
-            chart.Add(list2, __.ActivesT7);
-            chart.Add(list2, __.ActivesT30);
-            chart.Add(list2, __.News);
-            chart.Add(list2, __.NewsT7);
-            chart.Add(list2, __.NewsT30);
+            chart.AddByField(list2, __.Actives);
+            chart.AddByField(list2, __.ActivesT7);
+            chart.AddByField(list2, __.ActivesT30);
+            chart.AddByField(list2, __.News);
+            chart.AddByField(list2, __.NewsT7);
+            chart.AddByField(list2, __.NewsT30);
             chart.SetTooltip();
 
             ViewBag.Charts = new[] { chart };
@@ -163,15 +163,15 @@ public class NodeStatController : ProjectScopedReadOnlyEntityController<NodeStat
             var list2 = list.Where(e => !e.Key.IsNullOrEmpty() && e.Key != "0").ToList();
 
             var chart = new ECharts { Height = 400 };
-            chart.AddPie(list2, new DataField { Name = __.Total }, e => new NameValue(e.Key, e.Total));
+            chart.AddPieByField(list2, __.Total, e => new NameValue(e.Key, e.Total));
 
             //list2 = list.OrderByDescending(e => e.ActivesT7).ToList();
             var chart2 = new ECharts { Height = 400 };
-            chart2.AddPie(list2, new DataField { Name = __.ActivesT30 }, e => new NameValue(e.Key, e.ActivesT30));
+            chart2.AddPieByField(list2, __.ActivesT30, e => new NameValue(e.Key, e.ActivesT30));
 
             //list2 = list.OrderByDescending(e => e.NewsT7).ToList();
             var chart3 = new ECharts { Height = 400 };
-            chart3.AddPie(list, new DataField { Name = __.NewsT7 }, e => new NameValue(e.Key, e.NewsT7));
+            chart3.AddPieByField(list, __.NewsT7, e => new NameValue(e.Key, e.NewsT7));
 
             ViewBag.Charts = new[] { chart2 };
             ViewBag.Charts2 = new[] { chart };
