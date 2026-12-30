@@ -34,6 +34,18 @@ public class AppDeployNodeController : DeploymentEntityController<AppDeployNode>
             df.Url = "/Deployment/AppDeploy?deployId={DeployId}";
         }
         {
+            var df = ListFields.AddListField("NodeOS", null, "NodeName");
+            df.DisplayName = "操作系统";
+            df.Header = "操作系统";
+            df.GetValue = e => e is AppDeployNode entity && entity.Node != null ? PlatformHelper.GetNodePlatform(entity.Node).os.ToString() : null;
+        }
+        {
+            var df = ListFields.AddListField("NodeArch", null, "NodeOS");
+            df.DisplayName = "指令集";
+            df.Header = "指令集";
+            df.GetValue = e => e is AppDeployNode entity && entity.Node != null ? PlatformHelper.GetNodePlatform(entity.Node).arch.ToString() : null;
+        }
+        {
             var df = AddFormFields.GetField("NodeName") as FormField;
             df.GroupView = "_Form_SelectNode";
         }
