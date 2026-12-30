@@ -33,14 +33,13 @@ client.Start();
 ```
 
 <details>
-<summary><b>Funzionalità</b> (7)</summary>
+<summary><b>Funzionalità</b> (6)</summary>
 
 - Gestione dei nodi e onboarding delle applicazioni in un'unica console
 - Centro di configurazione con distribuzione automatica; registry e individuazione dei servizi
 - Tracing e APM con avvisi e dashboard a livelli
 - Centro di rilascio: pipeline, rilasci canary e rollback con un solo clic
 - Gateway, middleware dati MySQL/Redis e servizio di strumenti MCP
-- Servizio di chat con IA: le applicazioni downstream chiamano i grandi modelli linguistici tramite il token di accesso a Stardust
 - SDK in una riga per .NET e altri linguaggi, leggeri e self-hosted
 
 </details>

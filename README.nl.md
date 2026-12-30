@@ -33,14 +33,13 @@ client.Start();
 ```
 
 <details>
-<summary><b>Functies</b> (7)</summary>
+<summary><b>Functies</b> (6)</summary>
 
 - Knooppuntbeheer en onboarding van applicaties in één console
 - Configuratiecentrum met automatische distributie; registry en servicedetectie
 - Tracing en APM met alarmen en gelaagde dashboards
 - Releasecentrum: pipelines, canary-releases en rollback met één klik
 - Gateway, MySQL/Redis-gegevensmiddleware en MCP-toolservice
-- AI-chatdienst: downstream-applicaties roepen via het Stardust-aanmeldingstoken grote taalmodellen aan
 - SDK's van één regel voor .NET en andere talen, lichtgewicht en self-hosted
 
 </details>

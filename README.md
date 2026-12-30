@@ -232,7 +232,7 @@ dotnet run
 
 | Advantage | What it gives you |
 | --- | --- |
-| All-in-one | Node management / application center / configuration center / registry / service discovery / monitoring (APM) / release center / gateway / dashboards / MCP / AI chat, with a unified model |
+| All-in-one | Node management / application center / configuration center / registry / service discovery / monitoring (APM) / release center / gateway / dashboards / MCP, with a unified model |
 | Ultra-lightweight | The core library has no heavy third-party dependencies and runs in a single process, with automatic database and table creation |
 | Strong compatibility | One ecosystem covers .NET Framework 4.5 through the latest .NET 11, across multiple platforms (Windows/Linux/macOS/Android/iOS/ARM/IoT) |
 | Multi-language agents | Go/Rust/C++ native agents are **research samples** that measure how far the .NET agent can be optimized (size, memory, cold start); they are not a complete production replacement |
@@ -245,7 +245,7 @@ dotnet run
 </details>
 
 <details>
-<summary><b>Platform Core</b> (18)</summary>
+<summary><b>Platform Core</b> (17)</summary>
 
 | Feature | Key Characteristics |
 | --- | --- |
@@ -263,7 +263,6 @@ dotnet run
 | Dashboards | System / project / application / node dashboards plus a 16:9 wallboard mode, with drill-down links, event streams and personalized layouts |
 | Data middleware | Manage MySQL and Redis nodes and data (slow queries, keys, message queues) from the same console |
 | MCP tool service | An MCP HTTP endpoint for LLMs and agents, with token credentials, resource authorization and audit logs |
-| AI chat service | Downstream applications call large language models through an OpenAI-compatible endpoint (`POST /v1/chat/completions`) using their Stardust sign-in token as the `api_key`; the platform keeps one upstream endpoint and key and supports both non-streaming and SSE streaming responses |
 | [Multi-provider DNS DDNS](Doc/NODE-16-阿里云DNS动态域名解析.md) | StarAgent supports dynamic DNS (DDNS), automatically registering the node's public IP with DNS (Alibaba Cloud/Tencent Cloud (DNSPod)/UCloud (UDNS)/AWS Route53), suitable for dynamic IP environments |
 | .NET runtime management | StarServer automatically synchronizes official .NET release information, and StarAgent can install .NET runtime versions on demand, working with upgrade commands to enable automatic upgrades and smoke-test rollback |
 | Intranet NuGet feed | Upload `.nupkg` in the console; StarServer serves it over NuGet V3 (`/nuget/v3/index.json`) for `dotnet restore` / `dotnet add package` / Visual Studio, so large internal packages stay inside the company network. It can also cache public packages matching patterns (default NewLife.*, comma or semicolon separated, case-insensitive) from nuget.org, so intranet machines get NewLife packages without slow direct downloads. See [DEPLOY-32](Doc/DEPLOY-32-内网NuGet源.md) |
@@ -535,7 +534,7 @@ NewLife is a layered ecosystem of independently versioned open-source projects. 
 | `MONITOR` | [Monitoring overview](Doc/MONITOR-监控中心总览.md) · [details](Doc/MONITOR-监控系统架构.md) |
 | `DEPLOY` | [Remote release](Doc/DEPLOY-远程发布架构.md) · [intranet NuGet feed](Doc/DEPLOY-32-内网NuGet源.md) |
 | `GATEWAY` | [Gateway](Doc/GATEWAY-网关架构.md) |
-| `AI` | [MCP](Doc/AI-MCP架构.md) · [chat endpoint](Doc/AI-对话接口.md) |
+| `AI` | [MCP](Doc/AI-MCP架构.md) |
 | `WEB` | [Admin console](Doc/WEB-管理端架构.md) · [dashboards](Doc/Dashboard/README.md) |
 | `I18N` | [Localization](Doc/多语言本地化.md) · [coverage](Doc/多语言覆盖.md) |
 

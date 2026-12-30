@@ -33,14 +33,13 @@ client.Start();
 ```
 
 <details>
-<summary><b>Funkcje</b> (7)</summary>
+<summary><b>Funkcje</b> (6)</summary>
 
 - Zarządzanie węzłami i dołączanie aplikacji w jednej konsoli
 - Centrum konfiguracji z automatycznym dostarczaniem; rejestr i odnajdywanie usług
 - Śledzenie i APM z alarmami oraz wielopoziomowymi pulpitami
 - Centrum wydań: potoki, wdrożenia kanarkowe i wycofanie jednym kliknięciem
 - Brama, oprogramowanie pośredniczące do danych MySQL/Redis oraz usługa narzędzi MCP
-- Usługa czatu AI: aplikacje podrzędne wywołują duże modele językowe przez token logowania Stardust
 - Jednowierszowe zestawy SDK dla .NET i innych języków, lekkie i hostowane samodzielnie
 
 </details>

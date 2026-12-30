@@ -33,14 +33,13 @@ client.Start();
 ```
 
 <details>
-<summary><b>Tính năng</b> (7)</summary>
+<summary><b>Tính năng</b> (6)</summary>
 
 - Quản lý nút và đưa ứng dụng lên nền tảng trong một giao diện điều khiển duy nhất
 - Trung tâm cấu hình với phân phối tự động; registry và khám phá dịch vụ
 - Tracing và APM với cảnh báo và dashboard phân tầng
 - Trung tâm phát hành: pipeline, phát hành canary và rollback chỉ với một cú nhấp
 - Gateway, middleware dữ liệu MySQL/Redis và dịch vụ công cụ MCP
-- Dịch vụ chat AI: ứng dụng hạ nguồn gọi mô hình ngôn ngữ lớn qua token đăng nhập của Stardust
 - SDK một dòng cho .NET và các ngôn ngữ khác, nhẹ và tự lưu trữ
 
 </details>

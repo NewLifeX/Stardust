@@ -33,14 +33,13 @@ client.Start();
 ```
 
 <details>
-<summary><b>Ciri-ciri</b> (7)</summary>
+<summary><b>Ciri-ciri</b> (6)</summary>
 
 - Pengurusan nod dan penyertaan aplikasi dalam satu konsol
 - Pusat konfigurasi dengan penghantaran automatik; pendaftaran dan penemuan perkhidmatan
 - Penjejakan dan APM dengan penggera serta papan pemuka berlapis
 - Pusat pelepasan: saluran paip, pelepasan canary dan rollback dengan satu klik
 - Gerbang, middleware data MySQL/Redis dan perkhidmatan alat MCP
-- Perkhidmatan sembang AI: aplikasi hiliran memanggil model bahasa besar melalui token log masuk Stardust
 - SDK satu baris untuk .NET dan bahasa lain, ringan dan dihoskan sendiri
 
 </details>

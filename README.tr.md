@@ -33,14 +33,13 @@ client.Start();
 ```
 
 <details>
-<summary><b>Özellikler</b> (7)</summary>
+<summary><b>Özellikler</b> (6)</summary>
 
 - Tek konsolda düğüm yönetimi ve uygulamaların sisteme dahil edilmesi
 - Otomatik dağıtımlı yapılandırma merkezi; kayıt defteri ve hizmet bulma
 - Uyarılar ve katmanlı gösterge panolarıyla tracing ve APM
 - Sürüm merkezi: işlem hatları, kanarya sürümler ve tek tıkla geri alma
 - Ağ geçidi, MySQL/Redis veri ara yazılımı ve MCP araç hizmeti
-- Yapay zeka sohbet hizmeti: Alt uygulamalar, Stardust oturum açma belirteciyle büyük dil modellerini çağırır
 - .NET ve diğer diller için tek satırlık SDK'lar; hafif ve kendi sunucunuzda barındırılabilir
 
 </details>

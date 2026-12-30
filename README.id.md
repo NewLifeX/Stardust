@@ -33,14 +33,13 @@ client.Start();
 ```
 
 <details>
-<summary><b>Fitur</b> (7)</summary>
+<summary><b>Fitur</b> (6)</summary>
 
 - Manajemen node dan onboarding aplikasi dalam satu konsol
 - Pusat konfigurasi dengan pengiriman otomatis; registry dan penemuan layanan
 - Tracing dan APM dengan alarm dan dasbor berlapis
 - Pusat rilis: pipeline, rilis canary, dan rollback sekali klik
 - Gateway, middleware data MySQL/Redis, dan layanan alat MCP
-- Layanan obrolan AI: aplikasi hilir memanggil model bahasa besar melalui token login Stardust
 - SDK satu baris untuk .NET dan bahasa lain, ringan, dan dapat dihosting sendiri
 
 </details>
