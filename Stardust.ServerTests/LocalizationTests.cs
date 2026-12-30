@@ -1,5 +1,6 @@
 ﻿#nullable enable
 using System;
+using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
@@ -78,6 +79,45 @@ public class LocalizationTests : IDisposable
             foreach (var description in descriptions)
                 Assert.NotEqual(description, Localization.Translate(description));
         }
+    }
+
+    [Fact(DisplayName = "平台设置全部字段已分组且分组名与短标题可翻译")]
+    public void StarServerSettingGroupedAndTitled()
+    {
+        RuntimeHelpers.RunModuleConstructor(typeof(global::Stardust.Server.Startup).Module.ModuleHandle);
+
+        var properties = typeof(StarServerSetting).GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
+        Assert.NotEmpty(properties);
+
+        var titles = new System.Collections.Generic.HashSet<String>();
+        foreach (var property in properties)
+        {
+            var category = property.GetCustomAttribute<CategoryAttribute>()?.Category;
+            Assert.False(category.IsNullOrWhiteSpace(), $"{property.Name} 缺少 Category");
+            titles.Add(category!);
+
+            var displayName = property.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName;
+            if (!displayName.IsNullOrEmpty()) titles.Add(displayName!);
+        }
+
+        foreach (var code in _locales.Append("en"))
+        {
+            // 中文源文在繁体与日文中允许同形，其余语言必须提供译文
+            if (code is "zh-Hans" or "zh-Hant" or "ja") continue;
+
+            Localization.Culture = new CultureInfo(code);
+
+            foreach (var title in titles)
+                Assert.NotEqual(title, Localization.Translate(title));
+        }
+    }
+
+    [Fact(DisplayName = "平台设置长标题已缩短并按用途归组")]
+    public void StarServerSettingTitlesShortened()
+    {
+        var nodeAccess = typeof(StarServerSetting).GetProperty(nameof(StarServerSetting.AllowAnonymousNodeAccess))!;
+        Assert.Equal("节点临时放行", nodeAccess.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName);
+        Assert.Equal("节点接入", nodeAccess.GetCustomAttribute<CategoryAttribute>()?.Category);
     }
 
     [Fact(DisplayName = "平台设置枚举选项可翻译为其他语言")]

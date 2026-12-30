@@ -65,10 +65,19 @@ public class PlatformTests
         // Web/WebApi 通过 Compile Include 复用 Stardust.Server 源码，配置项描述必须能按请求语言取到译文
         Assert.Equal(portDisplayName, fields["Port"]);
         Assert.Equal(languageDisplayName, fields["DefaultLanguage"]);
+        Assert.Equal(GetExpectTemporaryNodeAccess(lang), fields["AllowAnonymousNodeAccess"]);
 
         // 界面语言统一由核心库基础配置提供，平台设置只暴露下发给客户端的默认语言，不提供锁定界面的 Language 项
         Assert.False(fields.ContainsKey("Language"));
     }
+
+    private static String GetExpectTemporaryNodeAccess(String lang) => lang switch
+    {
+        "zh-Hans" => "节点临时放行",
+        "en" => "Temporary node access",
+        "de" => "Temporärer Knotenzugriff",
+        _ => throw new NotSupportedException(lang),
+    };
 
     [Fact(DisplayName = "平台设置的默认语言使用词表语言下拉框")]
     public async Task Meta_ConfigPage_DefaultLanguageUsesSelect()

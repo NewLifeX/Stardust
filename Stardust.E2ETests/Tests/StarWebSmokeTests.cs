@@ -96,6 +96,8 @@ public class StarWebSmokeTests : IAsyncLifetime
         Assert.DoesNotContain("服务端口", enConfig);
         Assert.Contains("Performance sampling target", enConfig);
         Assert.Contains("Enable the pipeline queue", enConfig);
+        Assert.Contains("Show agent packages", enConfig);
+        Assert.Equal("Temporary node access", (await _page.Locator("label[for='AllowAnonymousNodeAccess']").InnerTextAsync()).Trim());
         Assert.DoesNotContain("性能采样目标实例数", enConfig);
         // 界面语言统一由核心库基础配置提供；平台设置只暴露下发给客户端的默认语言
         Assert.DoesNotContain("界面配置", enConfig);
@@ -106,6 +108,8 @@ public class StarWebSmokeTests : IAsyncLifetime
         Assert.DoesNotContain("Service port", zhConfig);
         Assert.Contains("性能采样目标实例数", zhConfig);
         Assert.Contains("启用安装引导页", zhConfig);
+        Assert.Contains("显示代理安装包", zhConfig);
+        Assert.Equal("节点临时放行", (await _page.Locator("label[for='AllowAnonymousNodeAccess']").InnerTextAsync()).Trim());
         Assert.DoesNotContain("Performance sampling target", zhConfig);
 
         await _page.GotoAsync("/Platform/StarServer?lang=zh-Hant", new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = 30_000 });
