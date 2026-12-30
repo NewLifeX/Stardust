@@ -54,12 +54,12 @@ public class NodeController(NodeService nodeService, ITokenService tokenService,
 
         Context.Device = node;
 
-        // 临时放行令牌校验失败的节点心跳和更新接口，用于救援无法自动重新登录的旧代理；全局开关默认关闭，救回后关闭
+        // 临时放行令牌校验失败的节点心跳、升级和长连接接口，用于救援无法自动重新登录的旧代理；全局开关默认关闭，救回后关闭
         var actionContext = context["__ActionContext"] as ActionContext;
         var action = (actionContext.ActionDescriptor as ControllerActionDescriptor)?.ActionName;
         if (error is ApiException aex && aex.Code == ApiCode.Unauthorized &&
             node != null && node.Enable && setting.AllowAnonymousNodeAccess &&
-            action.EqualIgnoreCase(nameof(Ping), nameof(Upgrade)))
+            action.EqualIgnoreCase(nameof(Ping), nameof(Upgrade), nameof(Notify)))
         {
             error = null;
         }
