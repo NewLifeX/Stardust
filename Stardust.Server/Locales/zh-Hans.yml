@@ -221,16 +221,7 @@
 "DotNetSyncService.Error {0}": "DotNetSyncService 异常：{0}"
 "Default re-registration mode for applications that follow the global setting: open, trusted access, temporary, or off. Default open.": "默认重注册模式。应用“重注册模式=默认”时统一采用该策略：开放、可信接入、临时放行或关闭，默认开放"
 
-# AI对话运行时消息
-"AI chat is disabled.": "AI对话未启用"
-"The AI service is not configured. Set AIUrl and AIModels in the platform settings.": "AI服务未配置，请在平台设置中配置AIUrl和AIModels"
-"AI request contains no valid message.": "AI请求中没有有效消息"
-"AI model [{0}] is not allowed.": "不允许使用AI模型[{0}]"
-"AI upstream request failed: {0}": "AI上游请求失败：{0}"
-"AI upstream returned an invalid response: {0}": "AI上游返回无效响应：{0}"
 
-# AI分类与默认分组
-"AI对话": "AI对话"
 "默认": "默认"
 "Deleted {1:n0} AppCommand records before [{0}]": "已删除[{0}]之前的{1:n0}条应用命令记录"
 "Deleted {1:n0} NodeCommand records before [{0}]": "已删除[{0}]之前的{1:n0}条节点命令记录"
@@ -285,11 +276,6 @@
 "Show the management console link on the homepage.": "首页显示管理控制台入口"
 "Show the server address, version and uptime on the homepage.": "首页显示服务端地址、版本与运行时间"
 "Homepage install package download limit per IP per minute for redirect issuance and actual file downloads; 0 disables, default 10.": "首页安装包下载限流。每IP每分钟允许的下载签发次数和实际文件下载次数，0表示关闭，默认10"
-"Enable the AI chat endpoint. When enabled, signed-in applications may call /v1/chat/completions with their sign-in token as the api_key. Default false.": "启用AI对话。开启后，已登录应用可调用 /v1/chat/completions 获取大模型回复，默认关闭"
-"AI chat endpoint. OpenAI-compatible base URL, a URL ending with /v1, or the full chat/completions URL, e.g. https://ai.newlifex.com": "AI对话地址。OpenAI兼容端点，可填基础地址、以/v1结尾的地址或完整的chat/completions地址，如 https://ai.newlifex.com"
-"AI access key. Sent to the upstream as a Bearer token; StarChat gateway uses a sk- key. Empty means no authentication.": "AI访问密钥。作为Bearer令牌发给上游，星语网关使用 sk- 开头的密钥；留空表示上游不需要鉴权"
-"Allowed AI models, comma separated. The first entry is the default model used when the request omits one; any explicitly requested model must be in the list.": "AI允许模型清单。逗号分隔，首个为默认模型；请求未指定模型时使用默认模型，指定时必须在清单内"
-"Default AI system prompt appended to the platform context when the request carries no system message, to constrain the shared model behavior.": "AI默认系统提示词。请求未带系统提示词时追加到平台上下文之后，用于约束下游应用共用的大模型行为"
 "Sensitive config key keywords. Comma-separated; a key containing any keyword (case-insensitive) is treated as sensitive and its value is masked as ***. Shared by all sensitive-value outputs, not specific to MCP.": "敏感配置 key 关键词列表。配置项 key 名包含任一关键词（大小写不敏感）即视为敏感项，值一律返回 ***。逗号分隔，配置中心、MCP、审计等所有敏感值出口共用"
 "Error-ignored trace items. Comma-separated, supports * wildcard; errors of matching items are excluded from application error rate and alarms. Defaults to rpc:Info, the local agent probe of legacy clients which always fails when no local agent is running": "忽略错误的埋点。逗号分隔，支持*通配；命中埋点的错误数不计入应用错误率和告警。默认忽略旧版客户端的本地代理探测 rpc:Info，该探测在未启动本地代理时必然失败"
 "Ignored error keywords. Comma-separated; matching errors are treated as transport-level aborts (e.g. client disconnected) and excluded from the application error rate. Empty uses defaults": "忽略的异常关键字。逗号分隔，命中即视为传输层中断（客户端提前断开等），不计入应用错误率。为空时使用默认规则"
