@@ -692,8 +692,17 @@ public class NodeService : DefaultDeviceService<Node, NodeOnline>
         var node = context.Device as Node;
 
         // 优先使用 context.Online（登录时设置的新对象），避免 GetOnline 返回缓存旧对象
-        if ((context.Online ?? GetOnline(context)) is NodeOnline olt)
+        var olt = context.Online as NodeOnline ?? GetOnline(context) as NodeOnline;
+        if (olt == null && online && node != null)
         {
+            // 临时放行只恢复 Notify 长连接，未经过登录或心跳；补建在线记录，供在线页展示和下发命令
+            olt = CreateOnline(context) as NodeOnline;
+        }
+
+        if (olt != null)
+        {
+            context.Online = olt;
+
             // 下线时检查是否有活跃会话，避免旧会话断开时覆盖新会话的状态
             if (!online && node != null)
             {

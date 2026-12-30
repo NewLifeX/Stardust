@@ -131,7 +131,7 @@ public class StarServerSetting : Config<StarServerSetting>, ITokenSetting
     [Description("Node code identification threshold. UUID+Guid+SerialNumber+DiskId+MAC; if several of them match, the node is considered the same, default 2")]
     public Int32 NodeCodeLevel { get; set; } = 2;
 
-    /// <summary>节点临时放行。允许令牌校验失败的节点继续访问心跳、升级和长连接接口，用于临时救援无法自动重新登录的旧版 StarAgent，默认false，救回后关闭</summary>
+    /// <summary>节点临时放行。允许令牌校验失败的节点继续访问心跳、升级和长连接接口，长连接建立时补在线记录以便下发命令；用于临时救援无法自动重新登录的旧版 StarAgent，默认false，救回后关闭</summary>
     [Category("节点接入")]
     [DisplayName("节点临时放行")]
     [Description("Allow nodes whose token validation failed to access heartbeat and upgrade endpoints. Enable temporarily to rescue legacy agents that cannot re-login, then turn it off; default false.")]
