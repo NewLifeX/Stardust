@@ -94,8 +94,19 @@ public class InstallService
     };
 
     /// <summary>获取安装引导页面内容</summary>
+    /// <param name="language">界面语言，为空时按当前请求语言</param>
     /// <returns>页面HTML，读取失败时返回空</returns>
-    public String? GetPage() => ReadResource("install.html");
+    public String? GetPage(String? language = null)
+    {
+        var html = ReadResource("install.html");
+        if (html.IsNullOrEmpty()) return html;
+
+        language ??= System.Globalization.CultureInfo.CurrentUICulture.Name;
+        var isZh = language.StartsWithIgnoreCase("zh");
+        return html
+            .Replace("__HTML_LANG__", isZh ? "zh-CN" : "en")
+            .Replace("__PAGE_LANG__", isZh ? "zh" : "en");
+    }
     #endregion
 
     #region 引导安装

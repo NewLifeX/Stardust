@@ -45,7 +45,7 @@ public class HomeController : ControllerBase
             return Ok(_installService.GetManifest(server));
         }
 
-        var html = _installService.GetPage();
+        var html = _installService.GetPage(System.Globalization.CultureInfo.CurrentUICulture.Name);
         if (html.IsNullOrEmpty()) return LegacyHome();
 
         return Content(html, "text/html; charset=utf-8", Encoding.UTF8);

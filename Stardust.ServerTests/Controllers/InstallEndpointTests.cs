@@ -108,6 +108,18 @@ public class InstallEndpointTests : StarTestBase
 
     [Fact]
     [Trait("Category", "Install")]
+    public async Task Root_EnglishQuery_UsesEnglishPageLanguage()
+    {
+        var client = _server.CreateClient();
+
+        var html = await client.GetStringAsync("/?lang=en");
+        Assert.Contains("<html lang=\"en\">", html);
+        Assert.Contains("let lang = \"en\";", html);
+        Assert.DoesNotContain("__PAGE_LANG__", html);
+    }
+
+    [Fact]
+    [Trait("Category", "Install")]
     public async Task Manifest_ReturnsServerAndMirror()
     {
         var client = _server.CreateClient();

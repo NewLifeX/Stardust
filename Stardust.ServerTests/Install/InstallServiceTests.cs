@@ -531,4 +531,21 @@ public class InstallServiceTests
         // 安装命令的平台语义来自 .ps1/.sh，不再附带冗余的 os 参数
         Assert.DoesNotContain("?os=", html);
     }
+
+    [Theory]
+    [Trait("Category", "Install")]
+    [InlineData("en-US", "en", "en")]
+    [InlineData("zh-CN", "zh", "zh-CN")]
+    public void GetPage_UsesRequestedLanguage(String language, String pageLanguage, String htmlLanguage)
+    {
+        var (service, _) = CreateService();
+
+        var html = service.GetPage(language);
+
+        Assert.NotNull(html);
+        Assert.Contains($"<html lang=\"{htmlLanguage}\">", html);
+        Assert.Contains($"let lang = \"{pageLanguage}\";", html);
+        Assert.DoesNotContain("__HTML_LANG__", html);
+        Assert.DoesNotContain("__PAGE_LANG__", html);
+    }
 }

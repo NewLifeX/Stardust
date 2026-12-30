@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="__HTML_LANG__">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>星尘 Stardust · 服务端</title>
+<title data-i18n="pageTitle">星尘 Stardust · 服务端</title>
 <link rel="icon" type="image/png" href="/install/leaf.png" />
 <style>
     :root {
@@ -480,6 +480,7 @@
 <script>
 const I18N = {
     zh: {
+        pageTitle: "星尘 Stardust · 服务端",
         brandSub: "分布式服务与运维平台",
         lead: "节点管理、应用中心、配置中心、注册发现、链路监控与发布部署。节点与应用在这里统一接入。",
         stNode: "在线节点",
@@ -532,6 +533,7 @@ const I18N = {
         note3: "完整版支持平台下发升级包，原生版本可通过引导安装切换到完整版。",
     },
     en: {
+        pageTitle: "Stardust · Server",
         brandSub: "Distributed services & operations",
         lead: "Node management, application center, config center, registry, tracing and release deployment. Nodes and applications register here.",
         stNode: "Nodes online",
@@ -585,7 +587,7 @@ const I18N = {
     },
 };
 
-let lang = (navigator.language || "zh").toLowerCase().startsWith("zh") ? "zh" : "en";
+let lang = "__PAGE_LANG__";
 const reducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 let manifest = null;
 let os = "linux";
