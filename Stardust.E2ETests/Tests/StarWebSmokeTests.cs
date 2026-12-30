@@ -94,6 +94,9 @@ public class StarWebSmokeTests : IAsyncLifetime
         var enConfig = await _page.Locator("body").InnerTextAsync();
         Assert.Contains("Service port", enConfig);
         Assert.DoesNotContain("服务端口", enConfig);
+        Assert.Contains("Performance sampling target", enConfig);
+        Assert.Contains("Enable the pipeline queue", enConfig);
+        Assert.DoesNotContain("性能采样目标实例数", enConfig);
         // 界面语言统一由核心库基础配置提供；平台设置只暴露下发给客户端的默认语言
         Assert.DoesNotContain("界面配置", enConfig);
 
@@ -101,6 +104,14 @@ public class StarWebSmokeTests : IAsyncLifetime
         var zhConfig = await _page.Locator("body").InnerTextAsync();
         Assert.Contains("服务端口", zhConfig);
         Assert.DoesNotContain("Service port", zhConfig);
+        Assert.Contains("性能采样目标实例数", zhConfig);
+        Assert.Contains("启用安装引导页", zhConfig);
+        Assert.DoesNotContain("Performance sampling target", zhConfig);
+
+        await _page.GotoAsync("/Platform/StarServer?lang=zh-Hant", new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = 30_000 });
+        var zhtConfig = await _page.Locator("body").InnerTextAsync();
+        Assert.Contains("效能取樣目標實例數", zhtConfig);
+        Assert.DoesNotContain("Performance sampling target", zhtConfig);
 
         await _page.GotoAsync("/Nodes/Node?lang=en", new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = 30_000 });
         var enNode = await _page.Locator("body").InnerTextAsync();
