@@ -197,7 +197,8 @@ nodeService.Upgrade(ctx, channel)
 
 > 升级范围：`ProductRelease.Enable` 控制自动升级；上传发布总包默认不启用，管理员可通过产品版本列表的「升级到版本」选择节点手动升级，手动指定版本不要求该版本已启用（`MatchPackage(node, false)`）。
 
-> 临时放行：`StarServerSetting.AllowAnonymousNodeAccess` 默认关闭。开启后，令牌校验失败（含过期）但令牌中解析出的节点存在且启用的请求，仍可调用 `Ping` 与 `Upgrade`，后续沿用正常心跳/升级流程（升级仍按原指纹去重并写升级记录）。用于救援无法自动重新登录的旧版 StarAgent，救回后关闭；不修改表结构。
+> 临时放行：`StarServerSetting.AllowAnonymousNodeAccess` 默认关闭。开启后，令牌校验失败（含过期）但令牌中解析出的节点存在且启用的请求，仍可调用 `Ping`、`Upgrade` 与 `Notify`，后续沿用正常心跳、升级和 WebSocket 命令通道流程（升级仍按原指纹去重并写升级记录）。用于救援无法自动重新登录的旧版 StarAgent，救回后关闭；不修改表结构。
+> `Notify` 放行只恢复 WebSocket 命令通道，不代替心跳，也不会创建 `NodeOnline` 记录；只剩 `Notify` 重连的旧代理需通过 WebSocket 推送 `node/restart` 等命令救回，或由主机侧重启代理重新登录。
 
 ### 3.5 dotNet 运行时推送（节点特有）
 
@@ -356,7 +357,7 @@ NodeOnlineService.CheckNodeOnline（每 30 秒定时器）
 | `ProductRelease` 是否匹配 | 按 `ProductCode` 隔离，.NET 与原生 Agent 不互通 |
 | `ProductPackage` 平台匹配 | 依赖 `OSKind`/`Architecture` |
 | 升级指纹 | 同版本失败会退避，不会无限重试 |
-| 旧代理令牌已过期且无法重新登录 | 临时开启 `StarServerSetting.AllowAnonymousNodeAccess`，让 `Ping`/`Upgrade` 通过鉴权；升级生效后关闭开关 |
+| 旧代理令牌已过期且无法重新登录 | 临时开启 `StarServerSetting.AllowAnonymousNodeAccess`，让 `Ping`/`Upgrade`/`Notify` 通过鉴权；只剩 `Notify` 重连时可经 WebSocket 推送 `node/restart` 救援，救回后关闭开关 |
 | 包下载失败 | 检查 `/files` 能否访问；内网需配外网中转 |
 
 ### 9.6 DDNS 不更新
