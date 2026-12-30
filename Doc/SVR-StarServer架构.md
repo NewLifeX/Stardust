@@ -128,6 +128,8 @@ StarServer（`Stardust.Server`）是星尘平台的服务端核心，提供所�
 | MeterSampleTarget | 1000 | 心跳性能历史采样目标实例数；在线实例超过该值时按 ClientId 稳定哈希采样，0 表示不限制 |
 | DataRetention | 3 | 数据保留天数 |
 
+平台设置页按用途分为基础设置、节点接入、认证与安全、数据与监控、文件与下载、首页与安装、流水线与制品、MCP 服务八组。
+
 ### 4.1 集群配置同步
 
 StarServer 与 StarWeb 共用数据库时，`NewLife.Setting`（Core）、`SysConfig`、`XCodeSetting`、`StarSetting` 等启动期配置文件通过 `ConfigSyncManager`（NewLife.XCode）下发：

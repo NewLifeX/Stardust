@@ -26,7 +26,7 @@
 
 `/mcp` 端点由 `McpMiddleware`（在 Cube Web 中间件之前短路）统一处理，开关关闭时返回 404。开关是 DB 配置实体 `StarServerSetting.EnableMcp`（`Stardust.Server/Setting.cs`，默认 `false`）。
 
-- 打开方式：**Stardust Web 控制台 → 系统设置（StarServerSetting）→ 启用 MCP 服务** 设为 `true`。
+- 打开方式：**Stardust Web 控制台 → 平台设置（StarServerSetting）→ MCP 服务 → 启用MCP服务** 设为 `true`。
 - 同页还有 `McpActionSet`（默认 `*` 表示全部动作启用；可填逗号分隔的模块名 `node,app,config,deploy,gateway,monitor,system` 做白名单）。
 
 ### 1.2 Token 已创建且可用
