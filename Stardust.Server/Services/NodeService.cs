@@ -775,8 +775,10 @@ public class NodeService : DefaultDeviceService<Node, NodeOnline>
         if (!version.IsNullOrEmpty()) return TryUpgradeFromVersion(node, version, ch, ip);
 
         // ---- 新路径：ProductRelease + ProductPackage 匹配 ----
-        var upgradeInfo = TryUpgradeFromRelease(node, ch);
+        var upgradeInfo = TryUpgradeFromRelease(node, ch, out var releaseMatched);
         if (upgradeInfo != null) return upgradeInfo;
+        // 已命中可用的产品发布版本，即使本次被去重、退避或最大次数拦截，也不能回退到旧 NodeVersion，避免两个版本互相覆盖
+        if (releaseMatched) return null;
 
         // ---- 回退路径：旧 NodeVersion 逻辑（兼容已有记录） ----
         var list = NodeVersion.GetValids(ch);
@@ -847,8 +849,13 @@ public class NodeService : DefaultDeviceService<Node, NodeOnline>
     }
 
     /// <summary>尝试从新的 ProductRelease 表中匹配升级</summary>
-    private UpgradeInfo TryUpgradeFromRelease(Node node, NodeChannels channel)
+    /// <param name="node">节点</param>
+    /// <param name="channel">更新通道</param>
+    /// <param name="matched">是否命中了可用的发布版本。即使因去重、退避或最大次数被拦截也会为true，调用方不得再回退旧版本表</param>
+    private UpgradeInfo TryUpgradeFromRelease(Node node, NodeChannels channel, out Boolean matched)
     {
+        matched = false;
+
         var releases = ProductRelease.GetValids(channel);
         if (releases.Count == 0) return null;
 
@@ -865,6 +872,8 @@ public class NodeService : DefaultDeviceService<Node, NodeOnline>
         {
             var pkg = release.MatchPackage(node);
             if (pkg == null) continue;
+
+            matched = true;
 
             // 命中最新的可升级版本后，即使被去重拦截也不再回退到旧版本，避免降级与来回横跳
             var key = BuildUpgradeKey(release, pkg);

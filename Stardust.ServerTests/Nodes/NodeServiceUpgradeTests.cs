@@ -415,5 +415,50 @@ public class NodeServiceUpgradeTests
             nv.Delete();
         }
     }
+
+    /// <summary>新发布版本已命中但被去重拦截时，不得回退到旧的 NodeVersion 规则，避免两个版本来回覆盖。</summary>
+    [Fact]
+    [Trait("Category", "Nodes")]
+    public void ProductReleaseBlocked_DoesNotFallbackToNodeVersion()
+    {
+        using var isolation = new UpgradeIsolation();
+        using var scope = new UpgradeScope("StarAgent", "StarAgent", "8.0.6");
+        scope.AddPackage("8");
+
+        var nv = new NodeVersion
+        {
+            Version = "legacy-8-" + Guid.NewGuid().ToString("n")[..4],
+            ProductCode = "StarAgent",
+            Enable = true,
+            Force = true,
+            Channel = NodeChannels.Release,
+            Strategy = "runtime=8.*",
+            Source = "http://127.0.0.1/files/legacy.zip",
+            Size = 1024,
+            FileHash = "fedcba9876543210fedcba9876543210",
+        };
+        nv.Insert();
+        try
+        {
+            var svc = CreateService();
+            var ctx = NewContext(scope.Node);
+
+            var first = svc.Upgrade(ctx, "Release");
+            Assert.NotNull(first);
+            Assert.Equal(scope.Release.Version, first.Version);
+            Assert.Equal(scope.Release.Version, scope.Node.LastVersion);
+
+            // 同一份非强制发布版本，第二次被 AllowUpgrade 去重拦截
+            var second = svc.Upgrade(ctx, "Release");
+            Assert.Null(second);
+            Assert.Equal(scope.Release.Version, scope.Node.LastVersion);
+            Assert.NotEqual(nv.Version, scope.Node.LastVersion);
+        }
+        finally
+        {
+            try { NodeHistory.DeleteByNodeID(scope.Node.ID); } catch (XCode.Exceptions.XSqlException) { }
+            nv.Delete();
+        }
+    }
 }
 
