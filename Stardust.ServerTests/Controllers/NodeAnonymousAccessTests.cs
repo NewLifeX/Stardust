@@ -54,6 +54,7 @@ public class NodeAnonymousAccessTests : StarTestBase
 
         public void Dispose()
         {
+            foreach (var online in NodeOnline.FindAllByNodeId(Node.ID)) online.Delete();
             NodeCommand.DeleteByNodeID(Node.ID);
             try { NodeHistory.DeleteByNodeID(Node.ID); } catch (XCode.Exceptions.XSqlException) { }
             Node.Delete();
@@ -128,6 +129,7 @@ public class NodeAnonymousAccessTests : StarTestBase
             AssertUnauthorized(await RequestAsync(token, HttpMethod.Get, "Node/Upgrade?channel=Release"));
             AssertUnauthorized(await RequestAsync(token, HttpMethod.Post, "Node/Ping", new { MachineName = recent.Node.MachineName, Macs = recent.Node.MACs }));
             AssertUnauthorized((await GetNotifyAsync(token)).Body);
+            Assert.Null(NodeOnline.FindByNodeId(recent.Node.ID));
 
             // 原来的“编译时间早于 2025-08-26 直接匿名放行”已由全局开关取代
             AssertUnauthorized(await RequestAsync(CreateExpiredToken(old.Node), HttpMethod.Get, "Node/Upgrade?channel=Release"));
@@ -158,7 +160,7 @@ public class NodeAnonymousAccessTests : StarTestBase
         }
     }
 
-    [Fact(DisplayName = "临时放行开关开启时：过期令牌可通过 Notify 建立 WebSocket 连接")]
+    [Fact(DisplayName = "临时放行开关开启时：过期令牌可通过 Notify 建立 WebSocket 连接并补建在线记录")]
     public async Task SwitchOn_ExpiredToken_NotifyWebSocketConnected()
     {
         using var scope = new NodeScope(RecentCompileTime);
@@ -177,6 +179,12 @@ public class NodeAnonymousAccessTests : StarTestBase
             for (var i = 0; i < 50 && manager.Get(scope.Node.Code) == null; i++)
                 await Task.Delay(20, cts.Token);
             Assert.NotNull(manager.Get(scope.Node.Code));
+
+            for (var i = 0; i < 50 && NodeOnline.FindByNodeId(scope.Node.ID) == null; i++)
+                await Task.Delay(20, cts.Token);
+            var online = NodeOnline.FindByNodeId(scope.Node.ID);
+            Assert.NotNull(online);
+            Assert.True(online.LongLink);
 
             var command = new NodeCommand { NodeID = scope.Node.ID, Command = "node/restart", Status = CommandStatus.就绪 };
             command.Insert();
