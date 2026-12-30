@@ -17,7 +17,7 @@ $binDir = Join-Path $root "Bin/Agent/mobile/android"
 if (-not $OutputDir) { $OutputDir = Join-Path $binDir "apk" }
 New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
 
-$buildArgs = @("build", $project, "-c", $Configuration, "-f", "net10.0-android", "-p:RuntimeIdentifier=$RuntimeIdentifier", "--nologo")
+$buildArgs = @("build", $project, "-c", $Configuration, "-f", "net11.0-android", "-p:RuntimeIdentifier=$RuntimeIdentifier", "--nologo")
 if ($Mode -eq "Aot") {
     $buildArgs += "-p:RunAOTCompilation=true"
 } else {

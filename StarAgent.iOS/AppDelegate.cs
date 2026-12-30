@@ -78,7 +78,7 @@ public class AppDelegate : UIApplicationDelegate
             {
                 EarliestBeginDate = NSDate.FromTimeIntervalSinceNow(15 * 60),
             };
-            BGTaskScheduler.Shared.Submit(request, out _);
+            BGTaskScheduler.Shared.Submit(request, _ => { });
         }
         catch { }
     }
@@ -92,7 +92,7 @@ public class AppDelegate : UIApplicationDelegate
                 EarliestBeginDate = NSDate.FromTimeIntervalSinceNow(60 * 60),
                 RequiresNetworkConnectivity = true,
             };
-            BGTaskScheduler.Shared.Submit(request, out _);
+            BGTaskScheduler.Shared.Submit(request, _ => { });
         }
         catch { }
     }

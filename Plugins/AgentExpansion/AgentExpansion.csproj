@@ -32,7 +32,7 @@
 
   <!-- 最新版 2026.0.0 支持 net462/netstandard2.0/net8+，netstandard2.0 资产覆盖 net461+ 及全部新运行时 -->
   <ItemGroup Condition="'$(TargetFramework)' != 'net45'">
-    <PackageReference Include="SSH.NET" Version="2026.0.0" />
+    <PackageReference Include="SSH.NET" Version="2026.0.1" />
   </ItemGroup>
 
   <ItemGroup>

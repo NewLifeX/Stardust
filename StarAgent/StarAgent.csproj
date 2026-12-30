@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFrameworks>net45;net461;net6.0;net7.0;net8.0;net9.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net45;net461;net6.0;net7.0;net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
     <AssemblyTitle>Stardust agent</AssemblyTitle>
     <Description>Node guardian agent for Stardust. Deployed on every application server or edge node, providing process supervision, remote deployment, performance metrics collection (CPU/memory/disk/network/GPU), log and metric reporting, and supporting Windows services, Linux systemd, and IoT edge environments.</Description>
     <Company>新生命开发团队</Company>
@@ -122,6 +122,7 @@
     <!-- Locales 目录由 NewLife.Core 源生成器编译期解析；本项目未直接引用 Core 包，显式挂载输入 -->
     <AdditionalFiles Include="$(MSBuildProjectDirectory)/Locales/*.yml" />
   </ItemGroup>
+
   <ItemGroup>
     <!-- NewLife.Core 12.1.2026.1228 起本地化入口 L 生成在程序集同名命名空间；本工程同时内联 Stardust 源码，用全局 using 统一可见 -->
     <Using Include="StarAgent" />

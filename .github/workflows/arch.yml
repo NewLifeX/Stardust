@@ -22,7 +22,7 @@ jobs:
     - name: Setup dotNET (host, for restore)
       uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: 10.x
+        dotnet-version: 11.x
     - name: Set up QEMU (riscv64)
       uses: docker/setup-qemu-action@v4
       with:
@@ -34,7 +34,7 @@ jobs:
         mkdir -p "$HOME/riscv64" && tar -xzf "$HOME/riscv64-sdk.tar.gz" -C "$HOME/riscv64"
         chmod +x "$HOME/riscv64/dotnet" || true
     - name: Build smoke (host x64 SDK)
-      run: dotnet build Samples/ArchSmoke/ArchSmoke.csproj -c Release -o Bin/ArchSmoke
+      run: dotnet build Samples/ArchSmoke/ArchSmoke.csproj -c Release -f net10.0 -o Bin/ArchSmoke
     - name: Run smoke (linux-riscv64)
       run: |
         docker run --rm --platform linux/riscv64 \
@@ -64,13 +64,13 @@ jobs:
     - name: Setup dotNET (host, for restore)
       uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: 10.x
+        dotnet-version: 11.x
     - name: Set up QEMU (s390x)
       uses: docker/setup-qemu-action@v4
       with:
         platforms: s390x
     - name: Build smoke (host x64 SDK)
-      run: dotnet build Samples/ArchSmoke/ArchSmoke.csproj -c Release -o Bin/ArchSmoke
+      run: dotnet build Samples/ArchSmoke/ArchSmoke.csproj -c Release -f net10.0 -o Bin/ArchSmoke
     - name: Run smoke (linux-s390x)
       run: |
         docker run --rm --platform linux/s390x \

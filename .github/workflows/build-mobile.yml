@@ -20,13 +20,13 @@ jobs:
     - name: Setup dotNET
       uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: 10.x
+        dotnet-version: 11.x
 
     # osx 自包含包可在 Windows 交叉发布，产物为 Mach-O 可执行文件
     - name: Publish osx-x64
-      run: dotnet publish StarAgent/StarAgent.csproj -c Release -f net10.0 -r osx-x64 --self-contained -o out/osx-x64 -p:TargetFrameworks=net10.0
+      run: dotnet publish StarAgent/StarAgent.csproj -c Release -f net11.0 -r osx-x64 --self-contained -o out/osx-x64 -p:TargetFrameworks=net11.0
     - name: Publish osx-arm64
-      run: dotnet publish StarAgent/StarAgent.csproj -c Release -f net10.0 -r osx-arm64 --self-contained -o out/osx-arm64 -p:TargetFrameworks=net10.0
+      run: dotnet publish StarAgent/StarAgent.csproj -c Release -f net11.0 -r osx-arm64 --self-contained -o out/osx-arm64 -p:TargetFrameworks=net11.0
 
     - uses: actions/upload-artifact@v7
       with:
@@ -43,7 +43,7 @@ jobs:
     - name: Setup dotNET
       uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: 10.x
+        dotnet-version: 11.x
     - name: Install Android workload
       run: dotnet workload install android
 
@@ -64,7 +64,7 @@ jobs:
     - name: Setup dotNET
       uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: 10.x
+        dotnet-version: 11.x
     # .NET Android 只支持 JDK 17/21，ubuntu-latest 默认已升到 JDK 25，构建报 XA0030
     - name: Setup JDK 21
       uses: actions/setup-java@v6
@@ -102,30 +102,21 @@ jobs:
         path: Bin/Agent/mobile/android/artifacts/**
 
   ios:
-    # .NET 10 for iOS（iOS SDK 26.0）只配套 Xcode 26.x；xcode-27 镜像已升到 Xcode 27.1，
-    # 构建直接报「requires Xcode 26.0」。固定 macos-26 镜像并显式选用 Xcode 26.0.1
-    runs-on: macos-26
+    # .NET 11 for iOS（iOS SDK 27.2）配套 Xcode 27.x
+    runs-on: xcode-27
 
     steps:
     - uses: actions/checkout@v7
     - name: Setup dotNET
       uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: 10.x
-    - name: Select Xcode 26.0
-      run: |
-        if [ -d /Applications/Xcode_26.0.1.app ]; then
-          sudo xcode-select -s /Applications/Xcode_26.0.1.app
-        elif [ -d /Applications/Xcode_26.0.app ]; then
-          sudo xcode-select -s /Applications/Xcode_26.0.app
-        fi
-        xcodebuild -version
+        dotnet-version: 11.x
     - name: Install iOS workload
       run: dotnet workload install ios
 
     # 模拟器构建与冒烟，无需 Apple 开发者账号；真机 ipa 需签名证书
     - name: Build iOS
-      run: dotnet build StarAgent.iOS/StarAgent.iOS.csproj -c Release -f net10.0-ios -p:RuntimeIdentifier=iossimulator-arm64 --nologo
+      run: dotnet build StarAgent.iOS/StarAgent.iOS.csproj -c Release -f net11.0-ios -p:RuntimeIdentifier=iossimulator-arm64 --nologo
 
     # CI 没有可用 StarServer，-Smoke 需要真实登录，改用 start 模式校验冷启动（与 Android 的 -Start 一致）
     - name: Run iOS smoke

@@ -9,7 +9,7 @@ internal class Program
     static void Main(String[] args)
     {
         if (args != null)
-            Console.WriteLine("args: {0}", String.Join(' ', args));
+            Console.WriteLine("args: {0}", String.Join(" ", args));
 
         // 分解命令（可能包括多组），逐个执行
         // 如：installer.exe -install StarAgent -start StarAgent

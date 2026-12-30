@@ -33,7 +33,7 @@ esac
 mkdir -p "$ARTIFACTS"
 
 if [ "${SKIP_BUILD:-0}" != "1" ]; then
-  dotnet build "$PROJECT" -c "$CONFIGURATION" -f net10.0-ios -p:RuntimeIdentifier="$RUNTIME" --nologo
+  dotnet build "$PROJECT" -c "$CONFIGURATION" -f net11.0-ios -p:RuntimeIdentifier="$RUNTIME" --nologo
 fi
 
 APP="$(find "$ROOT/Bin/Agent/mobile/ios" -maxdepth 5 -name "*.app" -print -quit)"
