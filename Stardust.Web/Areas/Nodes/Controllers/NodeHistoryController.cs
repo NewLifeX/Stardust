@@ -39,6 +39,8 @@ public class NodeHistoryController : NodesEntityController<NodeHistory>
             var df = ListFields.GetField("Remark") as ListField;
             // 设备下线备注是框架固定英文格式，列表按当前界面语言显示
             df.GetValue = e => e is NodeHistory entity ? HistoryRemark.Localize(entity.Remark) : null;
+            // 列表页用该类名把内容列设为自适应宽度，长文本仍按列宽省略
+            df.Class = "node-history-remark";
         }
     }
 

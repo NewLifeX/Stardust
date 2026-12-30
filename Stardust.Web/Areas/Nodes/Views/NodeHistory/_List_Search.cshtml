@@ -11,6 +11,69 @@
     dic.Add(1, L.T("成功"));
     dic.Add(0, L.T("失败"));
 }
+<style>
+    /* 节点历史：固定其余列宽，内容列占用剩余宽度；文本在真实列宽处省略 */
+    .table-data-list {
+        table-layout: fixed;
+        width: 100%;
+        min-width: 1300px;
+    }
+
+        .table-data-list > thead > tr > th:has(> a[href*="Sort=Name"]) {
+            width: 110px;
+        }
+
+        .table-data-list > thead > tr > th:has(> a[href*="Sort=CityID"]) {
+            width: 110px;
+        }
+
+        .table-data-list > thead > tr > th:has(> a[href*="Sort=Action"]) {
+            width: 130px;
+        }
+
+        .table-data-list > thead > tr > th:has(> a[href*="Sort=Success"]) {
+            width: 56px;
+        }
+
+        .table-data-list > thead > tr > th:has(> a[href*="Sort=TraceId"]) {
+            width: 60px;
+        }
+
+        .table-data-list > thead > tr > th:has(> a[href*="Sort=Remark"]) {
+            width: auto;
+        }
+
+        .table-data-list > thead > tr > th:has(> a[href*="Sort=Creator"]) {
+            width: 84px;
+        }
+
+        .table-data-list > thead > tr > th:has(> a[href*="Sort=CreateTime"]) {
+            width: 150px;
+        }
+
+        .table-data-list > thead > tr > th:has(> a[href*="Sort=CreateIP"]) {
+            width: 128px;
+        }
+
+        .table-data-list > thead > tr > th:has(> input[type="checkbox"]) {
+            width: 28px !important;
+        }
+
+        .table-data-list > thead > tr > th:last-child:not(:has(> a)) {
+            width: 76px;
+        }
+
+        .table-data-list > tbody > tr > td {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .table-data-list > tbody > tr > td.node-history-remark .cube-cell-clip {
+            display: block;
+            width: 100%;
+            max-width: 100% !important;
+        }
+</style>
 <div class="form-group">
     <label for="action" class="control-label">@L.T("操作：")</label>
     @Html.ForDropDownList("action", NodeHistory.FindAllAction(), page["action"], L.T("全部"), true)
