@@ -25,14 +25,14 @@ agent:dotnet-mobile, cap:exec=false, cap:upgrade=false, cap:deploy=false, os:and
 ## 2. 结构
 
 ```text
-StarAgent.Mobile/     共享核心（net10.0）
+StarAgent.Mobile/     共享核心（net10.0;net11.0）
 ├── MobileAgent       登录、心跳、命令分发、配置与日志目录
 ├── MobileStarClient  登录/心跳报文与能力标签
 ├── IMobilePlatform   平台适配接口
 └── MobileAgentSetting
 
-StarAgent.Android/    net10.0-android，前台服务 + 控制台界面
-StarAgent.iOS/        net10.0-ios，场景式 App + BGTask + 控制台界面
+StarAgent.Android/    net11.0-android，前台服务 + 控制台界面
+StarAgent.iOS/        net11.0-ios，场景式 App + BGTask + 控制台界面
 ```
 
 命令随心跳响应下发（`PingResponse.Commands`），移动端不需要建立 WebSocket 长连接。

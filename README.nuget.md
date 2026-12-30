@@ -236,7 +236,7 @@ dotnet run
 | --- | --- |
 | All-in-one | Node management / application center / configuration center / registry / service discovery / monitoring (APM) / release center / gateway / dashboards / MCP / AI chat, with a unified model |
 | Ultra-lightweight | The core library has no heavy third-party dependencies and runs in a single process, with automatic database and table creation |
-| Strong compatibility | One ecosystem covers .NET Framework 4.5 through the latest .NET 10, across multiple platforms (Windows/Linux/macOS/Android/iOS/ARM/IoT) |
+| Strong compatibility | One ecosystem covers .NET Framework 4.5 through the latest .NET 11, across multiple platforms (Windows/Linux/macOS/Android/iOS/ARM/IoT) |
 | Multi-language agents | Go/Rust/C++ native agents are **research samples** that measure how far the .NET agent can be optimized (size, memory, cold start); they are not a complete production replacement |
 | UI/UX | Moving from Cube list pages to a dashboard-first console. The dashboard center validates the interaction; the Vue front/back-separated console is the target |
 | Multi-language | StarAgent panel, StarWeb/StarServer UI and runtime messages support 31 languages; Java 8 and JavaScript SDKs are the current focus |

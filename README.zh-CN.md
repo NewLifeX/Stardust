@@ -197,7 +197,7 @@ dotnet run
 | --- | --- |
 | 一体化 | 节点管理 / 应用中心 / 配置中心 / 注册中心 / 服务发现 / 监控（APM）/ 发布中心 / 网关 / 看板 / MCP / AI 对话统一模型与界面 |
 | 超轻量 | 核心库零第三方重量级依赖，单进程即可运行，自动建库建表 |
-| 强兼容 | 同一生态覆盖 .NET Framework 4.5 起至最新 .NET 10，多平台（Windows/Linux/macOS/Android/iOS/ARM/IoT） |
+| 强兼容 | 同一生态覆盖 .NET Framework 4.5 起至最新 .NET 11，多平台（Windows/Linux/macOS/Android/iOS/ARM/IoT） |
 | 多语言 Agent | Go/Rust/C++ 轻量原生 Agent 可直接对接 StarServer，覆盖无 .NET 运行时、嵌入式与 OpenWrt 场景 |
 | 高性能 | 基于 NewLife.Core & NewLife.Net 等十余年优化积累，网络吞吐与序列化性能优异 |
 | 极易接入 | 几行代码完成接入；ASP.NET Core / Console / Service / IoT 边缘统一方式 |

@@ -14,7 +14,7 @@ Stardust SDK 包含两个 NuGet 包：
 | 包名 | 说明 | 目标框架 |
 |------|------|----------|
 | `NewLife.Stardust` | 核心库（无 ASP.NET Core 依赖） | net45+ / netstandard2.0+ |
-| `NewLife.Stardust.Extensions` | ASP.NET Core 扩展（传递引用核心库） | netcoreapp3.1+ ~ net10.0 |
+| `NewLife.Stardust.Extensions` | ASP.NET Core 扩展（传递引用核心库） | net6.0 ~ net11.0 |
 
 > ASP.NET Core 应用只需引用 `NewLife.Stardust.Extensions`，然后 `builder.Services.AddStardust("AppId")` 一行接入。
 
