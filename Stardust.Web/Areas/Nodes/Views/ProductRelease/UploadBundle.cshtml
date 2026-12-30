@@ -1,0 +1,119 @@
+@using Stardust.Data.Nodes
+@{
+    var theme = NewLife.Cube.CubeSetting.Current.Theme;
+    if (String.IsNullOrEmpty(theme)) theme = "ACE";
+
+    Layout = "~/Views/" + theme + "/_Layout.cshtml";
+
+    var release = ViewBag.Release as ProductRelease;
+    var imported = ViewBag.Imported as IList<ProductPackage>;
+    var adjusted = ViewBag.VersionAdjusted as Boolean? ?? false;
+}
+<div class="clearfix">
+    <div class="container-fluid">
+        <h3><i class="ace-icon fa fa-upload"></i> @L.T("上传发布总包")</h3>
+        <p class="text-muted">@L.T("一次上传包含多个 StarAgent 安装包的总 zip，版本号取自总包文件名，平台自动拆出各发布包并登记到这个新版本。")</p>
+
+        @if (!String.IsNullOrEmpty(ViewBag.Error as String))
+        {
+            <div class="alert alert-danger">
+                <i class="ace-icon fa fa-exclamation-circle"></i> @ViewBag.Error
+            </div>
+        }
+
+        @if (adjusted && release != null)
+        {
+            <div class="alert alert-info">
+                <i class="ace-icon fa fa-info-circle"></i> @L.T("总包文件名中的版本 {0} 已存在，本次自动创建为 {1}。", ViewBag.RequestedVersion, release.Version)
+            </div>
+        }
+
+        @if (imported != null && release != null)
+        {
+            <div class="alert alert-success">
+                <i class="ace-icon fa fa-check-circle"></i>
+                @L.T("已创建产品版本 {0}，并登记 {1} 个发布包。", release.Version, imported.Count)
+                <a class="btn btn-xs btn-success" href="@Url.Action("Index")">@L.T("返回产品版本列表")</a>
+                <a class="btn btn-xs btn-default" href="@Url.Action("ProductPackage", "ProductPackage", new { Area = "Nodes", releaseId = release.Id })">@L.T("查看发布包")</a>
+            </div>
+            <table class="table table-bordered table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>@L.T("文件名")</th>
+                        <th>@L.T("平台")</th>
+                        <th>@L.T("架构")</th>
+                        <th>@L.T("运行时")</th>
+                        <th>@L.T("大小")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var pkg in imported)
+                    {
+                        <tr>
+                            <td>@pkg.FileName</td>
+                            <td>@pkg.OSKind</td>
+                            <td>@pkg.Architecture</td>
+                            <td>@pkg.TargetRuntime</td>
+                            <td>@pkg.Size</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+
+        <div class="panel panel-default">
+            <div class="panel-heading">
+                <h4 class="panel-title">@L.T("发布信息")</h4>
+            </div>
+            <div class="panel-body">
+                <form method="post" enctype="multipart/form-data" action="@Url.Action("UploadBundle", "ProductRelease", new { Area = "Nodes" })" class="form-horizontal">
+                    @Html.AntiForgeryToken()
+
+                    <div class="form-group">
+                        <label class="col-sm-2 control-label" for="bundle">@L.T("发布总包")</label>
+                        <div class="col-sm-9">
+                            <input type="file" id="bundle" name="bundle" accept=".zip,application/zip" required class="form-control" />
+                            <span class="help-block">@L.T("仅支持 .zip 总包，内部放 staragent*.zip 与 staragent*.tar.gz。例如 staragent10.zip、staragent80.tar.gz、staragent10-win-x64-aot.zip。")</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="col-sm-offset-2 col-sm-9">
+                            <span class="help-block">@L.T("版本号取自总包文件名：例如 StarAgent_v2.0.2026.1230.zip 首次创建 v2.0.2026.1230；再次上传同一文件名会自动创建 B、C、D… 后缀，不覆盖已有版本。")</span>
+                            <span class="help-block">@L.T("产品编码按内部包自动识别：StarAgent 或 StarAgent-Go/Rust/C++；同一总包只能属于一个产品族。")</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="col-sm-2 control-label" for="channel">@L.T("升级通道")</label>
+                        <div class="col-sm-3">
+                            <select id="channel" name="channel" class="form-control">
+                                <option value="@((Int32)NodeChannels.Release)">Release</option>
+                                <option value="@((Int32)NodeChannels.Beta)">Beta</option>
+                                <option value="@((Int32)NodeChannels.Develop)">Develop</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="checkbox-inline"><input type="checkbox" name="enable" value="true" checked /> @L.T("启用")</label>
+                            <label class="checkbox-inline"><input type="checkbox" name="force" value="true" /> @L.T("强制升级")</label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="col-sm-2 control-label" for="remark">@L.T("备注")</label>
+                        <div class="col-sm-9">
+                            <input type="text" id="remark" name="remark" maxlength="500" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="col-sm-offset-2 col-sm-9">
+                            <button type="submit" class="btn btn-primary"><i class="ace-icon fa fa-upload"></i> @L.T("上传并登记发布包")</button>
+                            <a class="btn btn-default" href="@Url.Action("Index")">@L.T("取消")</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
