@@ -166,7 +166,17 @@ public class DeployService(StarFactory starFactory, ITracer tracer)
             var appNodes = ProjectScopeRules.FilterVisible(AppDeployNode.FindAllByAppId(app.Id));
             foreach (var item in appNodes)
             {
-                if (item.Enable) ts.Add(Control(app, item, "install", ip, item.Delay, 0));
+                if (!item.Enable) continue;
+
+                // 不兼容节点不下发，记录原因，避免平台把缺少运行时的版本推给节点
+                var reason = app.GetDeployBlockReason(item.Node);
+                if (!reason.IsNullOrEmpty())
+                {
+                    AppDeployHistory.Create(item.DeployId, item.NodeId, "deploy/install", false, reason, ip).Insert();
+                    continue;
+                }
+
+                ts.Add(Control(app, item, "install", ip, item.Delay, 0));
             }
             span?.AppendTag(L.TLog("Controlling {0} node(s)", ts.Count));
             await Task.WhenAll(ts);
@@ -212,8 +222,15 @@ public class DeployService(StarFactory starFactory, ITracer tracer)
             switch (action.ToLower())
             {
                 case "install":
-                    action = "deploy/install";
-                    Install(deployNode);
+                    {
+                        action = "deploy/install";
+
+                        // 节点缺少目标运行时或平台不匹配时，在发布入口直接拦截
+                        var reason = app.GetDeployBlockReason(deployNode.Node);
+                        if (!reason.IsNullOrEmpty()) throw new InvalidOperationException(reason);
+
+                        Install(deployNode);
+                    }
                     break;
                 case "start":
                     action = "deploy/start";
@@ -327,39 +344,12 @@ public class DeployService(StarFactory starFactory, ITracer tracer)
 
         using var span = tracer?.NewSpan(nameof(ReadDotNet), fi.FullName);
 
-        // 在zip包中查找后缀为.nginx或.conf的文件，以文本打开，按照nginx文件格式识别其中的listen监听端口
-        using var zip = ZipFile.Open(fi.FullName, ZipArchiveMode.Read);
-        foreach (var entry in zip.Entries)
-        {
-            if (entry.Name.EndsWithIgnoreCase(".runtimeconfig.json"))
-            {
-                var txt = entry.Open().ToStr();
-                var match = Regex.Match(txt, """
-                "tfm"\s*:\s*"([^"]+)"
-                """, RegexOptions.IgnoreCase);
-                if (match.Success)
-                {
-                    version.TargetFramework = match.Groups[1].Value.Trim('"');
-                    span?.AppendTag(version.TargetFramework);
-                    return true;
-                }
-            }
-            else if (entry.Name.EndsWithIgnoreCase(".exe.config"))
-            {
-                var txt = entry.Open().ToStr();
-                var match = Regex.Match(txt, """
-                sku\s*=\s*"\.NETFramework,Version=v([^"]+)"
-                """, RegexOptions.IgnoreCase);
-                if (match.Success)
-                {
-                    version.TargetFramework = "net" + match.Groups[1].Value.Trim('"');
-                    span?.AppendTag(version.TargetFramework);
-                    return true;
-                }
-            }
-        }
+        var tfm = AppPackageHelper.ReadTargetFramework(fi.FullName);
+        if (tfm.IsNullOrEmpty()) return false;
 
-        return false;
+        version.TargetFramework = tfm;
+        span?.AppendTag(version.TargetFramework);
+        return true;
     }
 
     /// <summary>从zip包读取nginx信息</summary>

@@ -156,4 +156,33 @@ public class AppPackageHelperTests
             Cleanup(project, deploy);
         }
     }
+
+    [Fact(DisplayName = "从 zip 内 runtimeconfig.json 识别目标框架")]
+    public void ReadTargetFramework_FromRuntimeConfig()
+    {
+        var file = Path.Combine(Path.GetTempPath(), "tfm-" + Guid.NewGuid().ToString("n") + ".zip");
+        try
+        {
+            using (var fs = File.Create(file))
+            using (var zip = new ZipArchive(fs, ZipArchiveMode.Create))
+            {
+                var entry = zip.CreateEntry("StarWeb.runtimeconfig.json");
+                using var writer = new StreamWriter(entry.Open());
+                writer.Write("""
+                {
+                  "runtimeOptions": {
+                    "tfm": "net11.0"
+                  }
+                }
+                """);
+            }
+
+            Assert.Equal("net11.0", AppPackageHelper.ReadTargetFramework(file));
+            Assert.Null(AppPackageHelper.ReadTargetFramework(file + ".missing"));
+        }
+        finally
+        {
+            try { File.Delete(file); } catch { }
+        }
+    }
 }

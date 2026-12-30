@@ -130,6 +130,87 @@ public class DeployVersionMatchTests
         }
     }
 
+    [Fact(DisplayName = "单版本部署集也按运行时匹配：缺少目标框架时返回空")]
+    public void GetDeployVersion_SingleVersion_FrameworkMismatch_Skip()
+    {
+        var app = new AppDeploy { Name = "dep_" + Rand.NextString(6), Enable = true, MultiVersion = false, Version = "5.0.0" };
+        app.Insert();
+
+        var ver = new AppDeployVersion { DeployId = app.Id, Version = "5.0.0", OS = OSKind.Any, Arch = CpuArch.Any, TargetFramework = "net11.0", Enable = true };
+        ver.Insert();
+
+        try
+        {
+            var node = CreateNode(OSKinds.Ubuntu, "x64", "10.0.0,10.0.9");
+            Assert.Null(CreateService().GetDeployVersion(app, node));
+
+            var node2 = CreateNode(OSKinds.Ubuntu, "x64", "11.0.1,10.0.9");
+            Assert.NotNull(CreateService().GetDeployVersion(app, node2));
+        }
+        finally
+        {
+            ver.Delete();
+            app.Delete();
+        }
+    }
+
+    [Fact(DisplayName = "单版本部署集也按平台匹配：架构不匹配时返回空")]
+    public void GetDeployVersion_SingleVersion_PlatformMismatch_Skip()
+    {
+        var app = new AppDeploy { Name = "dep_" + Rand.NextString(6), Enable = true, MultiVersion = false, Version = "6.0.0" };
+        app.Insert();
+
+        var ver = new AppDeployVersion { DeployId = app.Id, Version = "6.0.0", OS = OSKind.Linux, Arch = CpuArch.X64, Enable = true };
+        ver.Insert();
+
+        try
+        {
+            var node = CreateNode(OSKinds.Win10, "x64");
+            Assert.Null(CreateService().GetDeployVersion(app, node));
+
+            var node2 = CreateNode(OSKinds.Ubuntu, "x64");
+            Assert.NotNull(CreateService().GetDeployVersion(app, node2));
+        }
+        finally
+        {
+            ver.Delete();
+            app.Delete();
+        }
+    }
+
+    [Fact(DisplayName = "发布前检查：节点缺少目标运行时返回明确原因")]
+    public void GetDeployBlockReason_FrameworkMismatch()
+    {
+        var app = new AppDeploy { Name = "dep_" + Rand.NextString(6), Enable = true, MultiVersion = false, Version = "7.0.0" };
+        app.Insert();
+
+        var ver = new AppDeployVersion { DeployId = app.Id, Version = "7.0.0", OS = OSKind.Any, Arch = CpuArch.Any, TargetFramework = "net11.0", Enable = true };
+        ver.Insert();
+
+        var node = CreateNode(OSKinds.Ubuntu, "x64", "10.0.0,10.0.9");
+        node.Insert();
+        var dn = new AppDeployNode { DeployId = app.Id, NodeId = node.ID, Enable = true };
+        dn.Insert();
+
+        try
+        {
+            var reason = app.GetDeployBlockReason(node);
+            Assert.NotNull(reason);
+            Assert.Contains("net11.0", reason);
+            Assert.Contains(node.Name, reason);
+
+            var node2 = CreateNode(OSKinds.Ubuntu, "x64", "11.0.1");
+            Assert.Null(app.GetDeployBlockReason(node2));
+        }
+        finally
+        {
+            dn.Delete();
+            node.Delete();
+            ver.Delete();
+            app.Delete();
+        }
+    }
+
     [Fact(DisplayName = "未开启多版本时按部署集指定版本精确匹配")]
     public void GetDeployVersion_SingleVersion_ByVersion()
     {

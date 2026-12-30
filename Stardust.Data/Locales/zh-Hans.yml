@@ -177,3 +177,8 @@
 "server migration": "服务器迁移"
 "{0} [{1}] login at {2}, last active at {3}": "{0} [{1}]登录于 {2}，最后活跃于 {3}"
 "{0} [{1}] login at {2}": "{0} [{1}]登录于 {2}"
+"Deployment blocked: version [{0}] of deployment set [{1}] requires runtime [{2}], but node [{3}] only has [{4}].": "发布被拦截：部署集[{1}]的版本[{0}]需要运行时[{2}]，但节点[{3}]只安装了[{4}]。"
+"Deployment blocked: version [{0}] of deployment set [{1}] requires platform [{2}/{3}], which node [{4}] does not match.": "发布被拦截：部署集[{1}]的版本[{0}]需要平台[{2}/{3}]，但节点[{4}]不匹配。"
+"Deployment blocked: deployment set [{0}] has no version [{1}].": "发布被拦截：部署集[{0}]不存在版本[{1}]。"
+"Deployment blocked: deployment set [{0}] has no enabled version [{1}].": "发布被拦截：部署集[{0}]没有启用的版本[{1}]。"
+"Deployment blocked: deployment set [{0}] has no version compatible with node [{1}] (installed frameworks: [{2}], platform: [{3}/{4}]).": "发布被拦截：部署集[{0}]没有适用于节点[{1}]的版本（已安装框架：[{2}]，平台：[{3}/{4}]）。"

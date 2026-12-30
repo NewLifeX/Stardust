@@ -103,4 +103,45 @@ public class AppDeployVersionUseTests
             node.Delete();
         }
     }
+
+    [Fact(DisplayName = "使用版本：不校验节点运行时，允许先切版本后添加节点")]
+    public async Task UseVersion_DoesNotCheckNodeRuntime()
+    {
+        var app = new AppDeploy { Name = "use_" + Rand.NextString(6), Enable = true, Version = "0" };
+        app.Insert();
+        var node = new Node
+        {
+            Code = "nd_" + Rand.NextString(8),
+            Name = "sh05-like",
+            Enable = true,
+            Frameworks = "8.0.10",
+        };
+        node.Insert();
+        var deployNode = new AppDeployNode { DeployId = app.Id, NodeId = node.ID, Enable = true };
+        deployNode.Insert();
+        var ver = new AppDeployVersion
+        {
+            DeployId = app.Id,
+            Version = "3.0.0",
+            Url = "http://test/app.zip",
+            TargetFramework = "net11.0",
+            Enable = true,
+        };
+        ver.Insert();
+
+        try
+        {
+            var svc = new WebDeployService(null, null);
+            var message = await svc.UseVersion(ver.Id, "127.0.0.1", publishEnabledNodes: false);
+            Assert.Equal("Version switched; no nodes were dispatched", message);
+            Assert.Equal("3.0.0", AppDeploy.FindById(app.Id).Version);
+        }
+        finally
+        {
+            deployNode.Delete();
+            ver.Delete();
+            app.Delete();
+            node.Delete();
+        }
+    }
 }

@@ -342,6 +342,9 @@ public class DeployController(NodeService nodeService, DeployService deployServi
         ver.Hash = att.Hash;
         ver.Size = att.Size;
 
+        // 从构建产物识别目标框架，供节点选包与发布前运行时校验使用
+        ver.TargetFramework = AppPackageHelper.ReadTargetFramework(att.GetFilePath(set.UploadPath)) ?? "";
+
         ver.Save();
         app.Fix();
 

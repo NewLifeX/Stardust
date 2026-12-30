@@ -1183,3 +1183,8 @@
 "server migration": "مهاجرت سرور"
 "{0} [{1}] login at {2}, last active at {3}": "{0} [{1}] در {2} وارد شد، آخرین فعالیت در {3}"
 "{0} [{1}] login at {2}": "{0} [{1}] در {2} وارد شد"
+"Deployment blocked: version [{0}] of deployment set [{1}] requires runtime [{2}], but node [{3}] only has [{4}].": "Deployment blocked: version [{0}] of deployment set [{1}] requires runtime [{2}], but node [{3}] only has [{4}]."
+"Deployment blocked: version [{0}] of deployment set [{1}] requires platform [{2}/{3}], which node [{4}] does not match.": "Deployment blocked: version [{0}] of deployment set [{1}] requires platform [{2}/{3}], which node [{4}] does not match."
+"Deployment blocked: deployment set [{0}] has no version [{1}].": "Deployment blocked: deployment set [{0}] has no version [{1}]."
+"Deployment blocked: deployment set [{0}] has no enabled version [{1}].": "Deployment blocked: deployment set [{0}] has no enabled version [{1}]."
+"Deployment blocked: deployment set [{0}] has no version compatible with node [{1}] (installed frameworks: [{2}], platform: [{3}/{4}]).": "Deployment blocked: deployment set [{0}] has no version compatible with node [{1}] (installed frameworks: [{2}], platform: [{3}/{4}])."

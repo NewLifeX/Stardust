@@ -1154,3 +1154,8 @@
 "server migration": "伺服器遷移"
 "{0} [{1}] login at {2}, last active at {3}": "{0} [{1}]登入於 {2}，最後活躍於 {3}"
 "{0} [{1}] login at {2}": "{0} [{1}]登入於 {2}"
+"Deployment blocked: version [{0}] of deployment set [{1}] requires runtime [{2}], but node [{3}] only has [{4}].": "發布被攔截：部署集[{1}]的版本[{0}]需要執行階段[{2}]，但節點[{3}]只安裝了[{4}]。"
+"Deployment blocked: version [{0}] of deployment set [{1}] requires platform [{2}/{3}], which node [{4}] does not match.": "發布被攔截：部署集[{1}]的版本[{0}]需要平台[{2}/{3}]，但節點[{4}]不相符。"
+"Deployment blocked: deployment set [{0}] has no version [{1}].": "發布被攔截：部署集[{0}]不存在版本[{1}]。"
+"Deployment blocked: deployment set [{0}] has no enabled version [{1}].": "發布被攔截：部署集[{0}]沒有啟用的版本[{1}]。"
+"Deployment blocked: deployment set [{0}] has no version compatible with node [{1}] (installed frameworks: [{2}], platform: [{3}/{4}]).": "發布被攔截：部署集[{0}]沒有適用於節點[{1}]的版本（已安裝框架：[{2}]，平台：[{3}/{4}]）。"

@@ -5,6 +5,7 @@ using System.Linq;
 using NewLife;
 using NewLife.Data;
 using NewLife.Log;
+using Stardust.Data.Nodes;
 using XCode;
 
 namespace Stardust.Data.Deployment;
@@ -131,6 +132,20 @@ public partial class AppDeployVersion : Entity<AppDeployVersion>
         }
 
         return fms.Any(e => e.StartsWith(tfm));
+    }
+
+    /// <summary>判断当前版本是否适用于目标节点。按操作系统、架构和运行时框架匹配</summary>
+    /// <param name="node">目标节点</param>
+    /// <returns>是否适用</returns>
+    public Boolean MatchNode(Node node)
+    {
+        if (node == null) return false;
+
+        var (nodeOS, nodeArch) = PlatformHelper.GetNodePlatform(node);
+        if (!PlatformHelper.MatchPlatform(OS, Arch, nodeOS, nodeArch)) return false;
+
+        var fms = node.Frameworks?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? [];
+        return MatchFramework(TargetFramework, fms);
     }
 
     /// <summary>根据应用查找</summary>

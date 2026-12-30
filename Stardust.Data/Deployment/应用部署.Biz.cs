@@ -220,26 +220,21 @@ public partial class AppDeploy : Entity<AppDeploy>
         Nodes = nodes.Count(e => e.Enable);
     }
 
-    /// <summary>获取本部署集在目标节点上应使用的部署版本。支持多版本匹配（按操作系统/架构/框架运行时筛选）。
+    /// <summary>获取本部署集在目标节点上应使用的部署版本。单版本与多版本都按操作系统、架构和运行时框架筛选。
     /// 共享实现（自 Stardust.Server.Services.DeployService 下沉，2026-11-12）：服务端选包（Agent 拉取）与控制台 install 下发回填节点版本，必须同一口径。</summary>
     /// <param name="node">目标节点</param>
     /// <returns>匹配的部署版本，未找到时返回 null</returns>
     public AppDeployVersion? GetDeployVersion(Node node)
     {
-        // 目标节点的操作系统和架构
-        var (nodeOS, nodeArch) = PlatformHelper.GetNodePlatform(node);
-        var fms = node.Frameworks?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? [];
-
         if (MultiVersion)
         {
             // 查找最新的一批版本，挑选符合目标节点的最新版本
-            var vers = AppDeployVersion.FindAllByDeployId(Id, 100);
-            vers = vers.Where(e => e.Enable).OrderByDescending(e => e.Id).ToList();
+            var vers = AppDeployVersion.FindAllByDeployId(Id, 100).Where(e => e.Enable).OrderByDescending(e => e.Id).ToList();
 
             // 可能有多个版本，挑选最新的适合目标节点操作系统、指令集和框架运行时的版本
             foreach (var ver in vers)
             {
-                if (MatchVersion(ver, nodeOS, nodeArch, fms)) return ver;
+                if (ver.MatchNode(node)) return ver;
             }
 
             return null;
@@ -248,21 +243,49 @@ public partial class AppDeploy : Entity<AppDeploy>
         // 同一个版本可能有多个 RID/TFM 行，按节点平台挑选
         var list = AppDeployVersion.FindAllByDeployIdAndVersion(Id, Version);
         if (list.Count == 0) return null;
-        if (list.Count == 1) return list[0];
+        // 只有一行时保持历史兼容（不要求启用状态），但仍要匹配节点平台与运行时
+        if (list.Count == 1) return list[0].MatchNode(node) ? list[0] : null;
 
         foreach (var ver in list.Where(e => e.Enable).OrderByDescending(e => e.Id))
         {
-            if (MatchVersion(ver, nodeOS, nodeArch, fms)) return ver;
+            if (ver.MatchNode(node)) return ver;
         }
 
         return null;
     }
 
-    private static Boolean MatchVersion(AppDeployVersion ver, OSKind nodeOS, CpuArch nodeArch, String[] fms)
+    /// <summary>获取部署集在目标节点上无法部署的原因；可以部署时返回 null。</summary>
+    /// <param name="node">目标节点</param>
+    /// <returns>不兼容原因</returns>
+    public String? GetDeployBlockReason(Node node)
     {
-        if (!PlatformHelper.MatchPlatform(ver.OS, ver.Arch, nodeOS, nodeArch)) return false;
+        if (node == null) return null;
+        if (GetDeployVersion(node) != null) return null;
 
-        return AppDeployVersion.MatchFramework(ver.TargetFramework, fms);
+        if (!MultiVersion)
+        {
+            var rows = AppDeployVersion.FindAllByDeployIdAndVersion(Id, Version);
+            return GetVersionBlockReason(node, rows, Version);
+        }
+
+        var (nodeOS, nodeArch) = PlatformHelper.GetNodePlatform(node);
+        return L.T("Deployment blocked: deployment set [{0}] has no version compatible with node [{1}] (installed frameworks: [{2}], platform: [{3}/{4}]).", Name, node.Name, node.Frameworks ?? "", nodeOS, nodeArch);
+    }
+
+    private String GetVersionBlockReason(Node node, IList<AppDeployVersion> rows, String version)
+    {
+        if (rows.Count == 0) return L.T("Deployment blocked: deployment set [{0}] has no version [{1}].", Name, version);
+
+        var enabledRows = rows.Where(e => e.Enable).ToList();
+        if (enabledRows.Count == 0) return L.T("Deployment blocked: deployment set [{0}] has no enabled version [{1}].", Name, version);
+
+        var (nodeOS, nodeArch) = PlatformHelper.GetNodePlatform(node);
+        var platformMatched = enabledRows.FirstOrDefault(e => PlatformHelper.MatchPlatform(e.OS, e.Arch, nodeOS, nodeArch));
+        if (platformMatched != null)
+            return L.T("Deployment blocked: version [{0}] of deployment set [{1}] requires runtime [{2}], but node [{3}] only has [{4}].", version, Name, platformMatched.TargetFramework, node.Name, node.Frameworks ?? "");
+
+        var first = enabledRows.OrderByDescending(e => e.Id).First();
+        return L.T("Deployment blocked: version [{0}] of deployment set [{1}] requires platform [{2}/{3}], which node [{4}] does not match.", version, Name, first.OS, first.Arch, node.Name);
     }
 
     /// <summary>复制应用数据</summary>

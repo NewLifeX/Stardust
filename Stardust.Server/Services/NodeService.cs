@@ -1425,31 +1425,42 @@ public class NodeService : DefaultDeviceService<Node, NodeOnline>
                 }
                 else
                 {
-                    try
-                    {
-                        // 使用版本后再下发：app.Version 已在上一步设为刚编译的新版本，Agent 拉部署任务时按 app.Version 取新包
-                        // 注意：不强制启用被禁节点，仅对已启用节点创建 Deploy 步骤（被禁/不存在节点在上方已置 Skipped）
-
-                        var deployName = dn.DeployName;
-                        if (deployName.IsNullOrEmpty()) deployName = app?.Name;
-                        var args = new { dn.Id, DeployName = deployName, app?.AppName }.ToJson();
-
-                        var cmdModel = new CommandInModel
-                        {
-                            Command = "deploy/install",
-                            Argument = args,
-                            Timeout = 0, // fire-and-forget，不等待回包
-                        };
-                        var reply = await SendCommand(node, cmdModel, "Pipeline");
-                        deployStep.CommandId = (Int32)(reply?.Id ?? 0);
-                        AppDeployHistory.Create(pipeline.DeployId, dn.NodeId, "deploy/install", true, L.T("Deploy command dispatched to node {0} (CommandId={1}).", dn.NodeName, deployStep.CommandId), ip).Insert();
-                    }
-                    catch (Exception ex)
+                    // 与逐节点发布共用同一套校验：节点缺少目标运行时或平台不匹配时不下发
+                    var reason = app?.GetDeployBlockReason(node);
+                    if (!reason.IsNullOrEmpty())
                     {
                         deployStep.Status = "Failed";
-                        deployStep.FinishedTime = DateTime.Now;
-                        deployStep.Message = AppPipelineStep.CutMessage(ex.Message);
-                        AppDeployHistory.Create(pipeline.DeployId, dn.NodeId, "deploy/install", false, L.T("Failed to dispatch the deploy command to node {0}: {1}", dn.NodeName, ex.Message), ip).Insert();
+                        deployStep.Message = AppPipelineStep.CutMessage(reason);
+                        AppDeployHistory.Create(pipeline.DeployId, dn.NodeId, "deploy/install", false, reason, ip).Insert();
+                    }
+                    else
+                    {
+                        try
+                        {
+                            // 使用版本后再下发：app.Version 已在上一步设为刚编译的新版本，Agent 拉部署任务时按 app.Version 取新包
+                            // 注意：不强制启用被禁节点，仅对已启用节点创建 Deploy 步骤（被禁/不存在节点在上方已置 Skipped）
+
+                            var deployName = dn.DeployName;
+                            if (deployName.IsNullOrEmpty()) deployName = app?.Name;
+                            var args = new { dn.Id, DeployName = deployName, app?.AppName }.ToJson();
+
+                            var cmdModel = new CommandInModel
+                            {
+                                Command = "deploy/install",
+                                Argument = args,
+                                Timeout = 0, // fire-and-forget，不等待回包
+                            };
+                            var reply = await SendCommand(node, cmdModel, "Pipeline");
+                            deployStep.CommandId = (Int32)(reply?.Id ?? 0);
+                            AppDeployHistory.Create(pipeline.DeployId, dn.NodeId, "deploy/install", true, L.T("Deploy command dispatched to node {0} (CommandId={1}).", dn.NodeName, deployStep.CommandId), ip).Insert();
+                        }
+                        catch (Exception ex)
+                        {
+                            deployStep.Status = "Failed";
+                            deployStep.FinishedTime = DateTime.Now;
+                            deployStep.Message = AppPipelineStep.CutMessage(ex.Message);
+                            AppDeployHistory.Create(pipeline.DeployId, dn.NodeId, "deploy/install", false, L.T("Failed to dispatch the deploy command to node {0}: {1}", dn.NodeName, ex.Message), ip).Insert();
+                        }
                     }
                 }
             }

@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.IO.Compression;
+using System.Text.RegularExpressions;
 using NewLife;
 using Stardust.Data.Platform;
 using Stardust.Models;
@@ -73,5 +75,43 @@ public static class AppPackageHelper
         deploy.Update();
 
         return true;
+    }
+
+    /// <summary>从 zip 包读取目标框架。读取 runtimeconfig.json 的 tfm，旧版 .NET Framework 包读取 exe.config</summary>
+    /// <param name="zipFile">zip 文件路径</param>
+    /// <returns>目标框架；未识别时返回 null</returns>
+    public static String? ReadTargetFramework(String zipFile)
+    {
+        if (zipFile.IsNullOrEmpty() || !File.Exists(zipFile)) return null;
+
+        try
+        {
+            using var zip = ZipFile.Open(zipFile, ZipArchiveMode.Read);
+            foreach (var entry in zip.Entries)
+            {
+                if (entry.Name.EndsWithIgnoreCase(".runtimeconfig.json"))
+                {
+                    var txt = entry.Open().ToStr();
+                    var match = Regex.Match(txt, """
+                    "tfm"\s*:\s*"([^"]+)"
+                    """, RegexOptions.IgnoreCase);
+                    if (match.Success) return match.Groups[1].Value.Trim('"');
+                }
+                else if (entry.Name.EndsWithIgnoreCase(".exe.config"))
+                {
+                    var txt = entry.Open().ToStr();
+                    var match = Regex.Match(txt, """
+                    sku\s*=\s*"\.NETFramework,Version=v([^"]+)"
+                    """, RegexOptions.IgnoreCase);
+                    if (match.Success) return "net" + match.Groups[1].Value.Trim('"');
+                }
+            }
+        }
+        catch
+        {
+            // 非 zip 或损坏文件按未识别处理，上传本身不因识别失败而中断
+        }
+
+        return null;
     }
 }
