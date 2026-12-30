@@ -79,6 +79,7 @@ public class AgentController : ControllerBaseX
             {
                 zip = new[]
                 {
+                    new { name = "staragent11.zip", framework = "net11.0", os = "Windows/Linux", url = $"{agentUrl}staragent11.zip" },
                     new { name = "staragent10.zip", framework = "net10.0", os = "Windows/Linux", url = $"{agentUrl}staragent10.zip" },
                     new { name = "staragent90.zip", framework = "net9.0", os = "Windows/Linux", url = $"{agentUrl}staragent90.zip" },
                     new { name = "staragent80.zip", framework = "net8.0", os = "Windows/Linux", url = $"{agentUrl}staragent80.zip" },
@@ -88,6 +89,7 @@ public class AgentController : ControllerBaseX
                 },
                 targz = new[]
                 {
+                    new { name = "staragent11.tar.gz", framework = "net11.0", os = "Linux", url = $"{agentUrl}staragent11.tar.gz" },
                     new { name = "staragent10.tar.gz", framework = "net10.0", os = "Linux", url = $"{agentUrl}staragent10.tar.gz" },
                     new { name = "staragent90.tar.gz", framework = "net9.0", os = "Linux", url = $"{agentUrl}staragent90.tar.gz" },
                     new { name = "staragent80.tar.gz", framework = "net8.0", os = "Linux/LA64(新龙芯)", url = $"{agentUrl}staragent80.tar.gz" },

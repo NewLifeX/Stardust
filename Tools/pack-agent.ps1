@@ -7,7 +7,7 @@
 等价于旧 pack-agent.bat 的行为，几秒完成，不重新编译，也不要求停止本机 StarAgent。
 
 -Publish：重新发布。
-1. any：按 StarAgent.csproj 的多目标框架逐个发布框架依赖包（staragent10/90/80/...）。
+1. any：按 StarAgent.csproj 的多目标框架逐个发布框架依赖包（staragent11/10/90/80/...）。
 2. AOT：为 win-x64、linux-x64、linux-arm64 发布 NativeAOT 单文件包；Linux 在 WSL 中交叉编译。
 3. 统一输出到 Bin/Agent（可用 -OutDir 覆盖），生成 zip/tar.gz 与 BUILD-INFO.json。
 
@@ -138,6 +138,7 @@ function New-TarGz([String]$TarPath, [String]$SourceDir, [String[]]$Names) {
 
 # any 目标表：Tfm 对应 Bin/Agent 下的编译目录，Name 对应包名，Tar 表示是否生成 tar.gz（net45/net461 沿用旧习惯只发 zip）
 $AnyTargets = @(
+    @{ Tfm = 'net11.0'; Name = 'staragent11'; OS = 'Any'; Arch = 'Any'; Runtime = '11'; Tar = $true },
     @{ Tfm = 'net10.0'; Name = 'staragent10'; OS = 'Any'; Arch = 'Any'; Runtime = '10'; Tar = $true },
     @{ Tfm = 'net9.0'; Name = 'staragent90'; OS = 'Any'; Arch = 'Any'; Runtime = '9'; Tar = $true },
     @{ Tfm = 'net8.0'; Name = 'staragent80'; OS = 'Any'; Arch = 'Any'; Runtime = '8'; Tar = $true },
