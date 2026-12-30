@@ -137,5 +137,53 @@ public partial class ProductPackage : Entity<ProductPackage>
 
         return (Int32)FindCount(_.ReleaseId == releaseId);
     }
+
+    /// <summary>取得目标运行时的界面显示名称</summary>
+    /// <param name="targetRuntime">内部匹配值。.NET 为主版本号，原生 Agent 为 go/rust/cpp，* 表示万能包</param>
+    /// <param name="fileName">安装包文件名，可选。用于还原 .NET Framework 4.x 的精确版本</param>
+    /// <returns>与发布中心一致的短名称，如 net4.5、net11.0</returns>
+    public static String GetRuntimeDisplayName(String targetRuntime, String fileName = null)
+    {
+        if (targetRuntime.IsNullOrEmpty()) return "-";
+
+        var code = targetRuntime.Trim();
+        if (code == "*") return "Any";
+        if (code.EqualIgnoreCase("go")) return "Go";
+        if (code.EqualIgnoreCase("rust")) return "Rust";
+        if (code.EqualIgnoreCase("cpp")) return "C++";
+
+        if (code == "4")
+        {
+            var version = GetFrameworkVersion(fileName);
+            return "net" + (version ?? "4.x");
+        }
+        if (code == "3") return "netcoreapp3.1";
+
+        if (Int32.TryParse(code, out var major) && major > 0) return $"net{major}.0";
+
+        return targetRuntime;
+    }
+
+    /// <summary>从 StarAgent 包名还原 .NET Framework 版本，如 staragent461.zip 对应 4.6.1</summary>
+    /// <param name="fileName">安装包文件名</param>
+    /// <returns>版本号；无法识别时返回 null</returns>
+    private static String GetFrameworkVersion(String fileName)
+    {
+        if (fileName.IsNullOrEmpty()) return null;
+
+        var path = fileName.Replace('\\', '/');
+        var name = path[(path.LastIndexOf('/') + 1)..];
+        if (!name.StartsWith("staragent", StringComparison.OrdinalIgnoreCase)) return null;
+
+        var start = "staragent".Length;
+        var end = start;
+        while (end < name.Length && Char.IsDigit(name[end])) end++;
+        if (end - start < 2 || name[start] != '4') return null;
+
+        var sb = new StringBuilder("4");
+        for (var i = start + 1; i < end; i++) sb.Append('.').Append(name[i]);
+
+        return sb.ToString();
+    }
     #endregion
 }
