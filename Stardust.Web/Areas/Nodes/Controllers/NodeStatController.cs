@@ -135,7 +135,7 @@ public class NodeStatController : ProjectScopedReadOnlyEntityController<NodeStat
         {
             var list2 = list.OrderBy(e => e.StatDate).ToList();
             var chart = new ECharts { Height = 400, };
-            chart.SetX(list2, __.StatDate);
+            chart.SetX4Time(list2, __.StatDate);
             chart.SetCompactTimeAxis();
             chart.YAxis = [
                     new YAxis{ Name = "数值", Type = "value" },

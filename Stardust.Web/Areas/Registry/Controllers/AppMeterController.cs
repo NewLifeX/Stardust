@@ -119,7 +119,7 @@ public class AppMeterController : RegistryEntityController<AppMeter>
                     Height = 400,
                     Grid = new ChartGrid { Left = 8, Right = 8 },
                 };
-                chart.SetX(list2, __.Time, e => (e.Time.Year > 2000 ? e.Time : e.CreateTime).ToFullString());
+                chart.SetX4Time(list2, __.Time, e => (e.Time.Year > 2000 ? e.Time : e.CreateTime).ToFullString());
                 chart.SetCompactTimeAxis();
                 chart.SetY(["内存(M)", "CPU（%）"], "value");
                 chart.AddDataZoom();
@@ -139,7 +139,7 @@ public class AppMeterController : RegistryEntityController<AppMeter>
                     Title = new ChartTitle { Text = app.Name + "#" + clientId + " · 线程与连接" },
                     Height = 400,
                 };
-                chart2.SetX(list2, __.Time, e => (e.Time.Year > 2000 ? e.Time : e.CreateTime).ToFullString());
+                chart2.SetX4Time(list2, __.Time, e => (e.Time.Year > 2000 ? e.Time : e.CreateTime).ToFullString());
                 chart2.SetCompactTimeAxis();
                 //chart.SetY("指标");
                 chart2.SetY("数量", "value");

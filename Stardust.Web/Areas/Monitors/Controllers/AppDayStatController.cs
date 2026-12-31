@@ -76,7 +76,7 @@ public class AppDayStatController : MonitorsEntityController<AppDayStat>
                 {
                     Height = 400,
                 };
-                chart.SetX(list2, __.StatDate);
+                chart.SetX4Time(list2, __.StatDate);
                 chart.SetCompactTimeAxis();
                 chart.SetY(["调用次数", "错误数"], "value");
                 chart.AddDataZoom();
@@ -105,7 +105,7 @@ public class AppDayStatController : MonitorsEntityController<AppDayStat>
                 {
                     Height = 400,
                 };
-                chart.SetX(list2, __.StatDate);
+                chart.SetX4Time(list2, __.StatDate);
                 chart.SetCompactTimeAxis();
                 //chart.SetY("耗时");
                 chart.YAxis = [

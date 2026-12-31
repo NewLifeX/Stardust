@@ -68,7 +68,7 @@ public class TraceMinuteStatController : ProjectScopedReadOnlyEntityController<T
                 {
                     Height = 400,
                 };
-                chart.SetX(list2, __.StatTime);
+                chart.SetX4Time(list2, __.StatTime);
                 chart.SetCompactTimeAxis();
                 chart.AddDataZoom();
                 chart.AddLineByField(list2, __.Total, null, true);
@@ -102,7 +102,7 @@ public class TraceMinuteStatController : ProjectScopedReadOnlyEntityController<T
                 {
                     Height = 400,
                 };
-                chart.SetX(list2, __.StatTime);
+                chart.SetX4Time(list2, __.StatTime);
                 chart.SetCompactTimeAxis();
                 chart.SetY(["耗时（ms）", "最大耗时（ms）"], "value", ["{value}ms", "{value}ms"]);
                 //chart.YAxis = new[] {

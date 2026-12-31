@@ -85,7 +85,7 @@ public class AppMinuteStatController : ProjectScopedReadOnlyEntityController<App
                 {
                     Height = 400,
                 };
-                chart.SetX(list2, __.StatTime);
+                chart.SetX4Time(list2, __.StatTime);
                 chart.SetCompactTimeAxis();
                 chart.SetY(["调用次数", "错误数"], "value");
                 chart.AddLineByField(list2, __.Total, null, true);
@@ -104,7 +104,7 @@ public class AppMinuteStatController : ProjectScopedReadOnlyEntityController<App
                 {
                     Height = 400,
                 };
-                chart.SetX(list2, __.StatTime);
+                chart.SetX4Time(list2, __.StatTime);
                 chart.SetCompactTimeAxis();
                 //chart.SetY("耗时");
                 chart.YAxis = [

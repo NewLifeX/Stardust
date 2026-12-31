@@ -97,7 +97,7 @@ public class NodeDataController : NodesEntityController<NodeData>
                     Height = 400,
                     Grid = new ChartGrid { Left = 8, Right = 8 },
                 };
-                chart.SetX(list2, __.LocalTime);
+                chart.SetX4Time(list2, __.LocalTime);
                 chart.SetCompactTimeAxis();
                 chart.SetY("利用率（%）", "value");
                 chart.AddDataZoom();
@@ -127,7 +127,7 @@ public class NodeDataController : NodesEntityController<NodeData>
                     Height = 400,
                     Grid = new ChartGrid { Left = 8, Right = 8 },
                 };
-                chart2.SetX(list2, __.LocalTime);
+                chart2.SetX4Time(list2, __.LocalTime);
                 chart2.SetCompactTimeAxis();
                 chart2.YAxis = [
                     new YAxis{ Name = "系统", Type = "value" },

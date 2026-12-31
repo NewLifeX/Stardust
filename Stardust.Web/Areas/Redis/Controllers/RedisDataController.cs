@@ -60,7 +60,7 @@ public class RedisDataController : ProjectScopedReadOnlyEntityController<RedisDa
                     Title = new ChartTitle { Text = node.Name + " · 吞吐" },
                     Height = 400,
                 };
-                chart.SetX(list2, __.CreateTime);
+                chart.SetX4Time(list2, __.CreateTime);
                 chart.SetCompactTimeAxis();
                 chart.SetY(["操作/秒", "流量（Kbps）"], "value");
                 chart.AddDataZoom();
@@ -80,7 +80,7 @@ public class RedisDataController : ProjectScopedReadOnlyEntityController<RedisDa
                     Title = new ChartTitle { Text = node.Name + " · 资源占用" },
                     Height = 400,
                 };
-                chart2.SetX(list2, __.CreateTime);
+                chart2.SetX4Time(list2, __.CreateTime);
                 chart2.SetCompactTimeAxis();
                 chart2.SetY("指标");
                 chart2.AddDataZoom();

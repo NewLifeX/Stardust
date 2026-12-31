@@ -79,7 +79,7 @@ public class TraceDataController : ProjectScopedReadOnlyEntityController<TraceDa
                     //Title = new ChartTitle { Text = "调用次数" },
                     Height = 400,
                 };
-                chart.SetX(list2, __.StartTime, e => e.StartTime.ToDateTime().ToLocalTime().ToFullString());
+                chart.SetX4Time(list2, __.StartTime, e => e.StartTime.ToDateTime().ToLocalTime().ToFullString());
                 chart.SetCompactTimeAxis();
                 //chart.SetY("次数");
                 chart.YAxis = [
@@ -103,7 +103,7 @@ public class TraceDataController : ProjectScopedReadOnlyEntityController<TraceDa
                     //Title = new ChartTitle { Text = "耗时" },
                     Height = 400,
                 };
-                chart.SetX(list2, __.StartTime, e => e.StartTime.ToDateTime().ToLocalTime().ToFullString());
+                chart.SetX4Time(list2, __.StartTime, e => e.StartTime.ToDateTime().ToLocalTime().ToFullString());
                 chart.SetCompactTimeAxis();
                 //chart.SetY("耗时");
                 chart.YAxis = [
