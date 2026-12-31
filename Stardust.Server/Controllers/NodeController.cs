@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using System.Security.Cryptography;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
@@ -11,6 +12,7 @@ using NewLife.Remoting.Models;
 using NewLife.Remoting.Services;
 using NewLife.Security;
 using NewLife.Web;
+using Stardust.Data;
 using Stardust.Data.Nodes;
 using Stardust.Models;
 using Stardust.Server.Services;
@@ -23,6 +25,8 @@ namespace Stardust.Server.Controllers;
 [Route("[controller]")]
 public class NodeController(NodeService nodeService, ITokenService tokenService, NodeSessionManager sessionManager, IServiceProvider serviceProvider, ITracer tracer, DownloadTokenService downloadTokenService, StarServerSetting setting) : BaseController(nodeService, tokenService, serviceProvider)
 {
+    private const String ExpiredTokenKey = "__NodeExpiredToken";
+
     /// <summary>写日志。抑制短时间内的重复连接记录，避免客户端重连风暴冲垮历史表</summary>
     /// <param name="action">动作名称</param>
     /// <param name="success">是否成功</param>
@@ -61,6 +65,8 @@ public class NodeController(NodeService nodeService, ITokenService tokenService,
             node != null && node.Enable && setting.AllowAnonymousNodeAccess &&
             action.EqualIgnoreCase(nameof(Ping), nameof(Upgrade), nameof(Notify)))
         {
+            // 只有签名有效且确已过期的访问令牌，才允许在放行心跳时补发新令牌；其余鉴权失败仅放行既定接口
+            if (IsExpiredAccessToken(node, token, Jwt)) context[ExpiredTokenKey] = true;
             error = null;
         }
 
@@ -206,12 +212,17 @@ public class NodeController(NodeService nodeService, ITokenService tokenService,
 
             // 令牌有效期检查，10分钟内到期的令牌，颁发新令牌，以获取业务的连续性。
             var (jwt, ex) = tokenService.DecodeToken(Token);
-            if (ex == null && jwt != null && jwt.Expire < DateTime.Now.AddMinutes(10))
+            var expiredToken = Context[ExpiredTokenKey] is true;
+            if (jwt != null && (ex == null && jwt.Expire < DateTime.Now.AddMinutes(10) || expiredToken))
             {
                 using var span = tracer?.NewSpan("RefreshNodeToken", new { node.Code, node.Name });
 
                 var tm = tokenService.IssueToken(node.Code, Context.ClientId);
                 rs.Token = tm.AccessToken;
+
+                // 临时放行下用过期令牌换发新令牌是救援关键动作，写一条节点历史留痕；常规到期前续期不写，避免周期噪音
+                if (expiredToken)
+                    node.WriteHistory(HistoryAction.RefreshToken, true, L.TLog("Token has expired.") + $" oldExpire={jwt.Expire:yyyy-MM-dd HH:mm:ss}; temporaryAccess=true", UserHost);
             }
 
             //if (!node.Version.IsNullOrEmpty() && Version.TryParse(node.Version, out var ver))
@@ -223,6 +234,59 @@ public class NodeController(NodeService nodeService, ITokenService tokenService,
         }
 
         return rs;
+    }
+
+    /// <summary>判断令牌是否为签名有效但已过期的访问令牌。仅在临时放行续期时使用，防止凭伪造或刷新令牌换发访问令牌</summary>
+    /// <param name="node">令牌主体对应的节点</param>
+    /// <param name="token">请求携带的令牌</param>
+    /// <param name="jwt">已解析的令牌对象</param>
+    /// <returns>令牌确已过期、签名有效且可换发访问令牌时返回 true</returns>
+    private Boolean IsExpiredAccessToken(Node node, String token, JwtBuilder jwt)
+    {
+        if (node == null || token.IsNullOrEmpty() || jwt == null) return false;
+        if (!node.Code.EqualIgnoreCase(jwt.Subject)) return false;
+        if (jwt.Expire >= DateTime.Now) return false;
+        if (jwt.NotBefore.Year > 2000 && jwt.NotBefore > DateTime.Now) return false;
+        if ("refresh".EqualIgnoreCase(jwt["kind"] + "")) return false;
+
+        // 令牌配置形如 HS256:secret。算法必须与配置一致，防止算法降级
+        var ss = (setting.TokenSecret + "").Split(':', 2);
+        if (ss.Length < 2 || ss[0].IsNullOrEmpty() || ss[1].IsNullOrEmpty()) return false;
+        var alg = ss[0].Trim();
+        if (alg.IsNullOrEmpty() || !alg.EqualIgnoreCase(jwt.TokenAlgorithm ?? "")) return false;
+
+        var ts = token.Split('.');
+        if (ts.Length != 3) return false;
+
+        Byte[] sig;
+        try
+        {
+            sig = ts[2].ToBase64();
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+
+        var data = $"{ts[0]}.{ts[1]}".GetBytes();
+        var secret = ss[1];
+        try
+        {
+            return alg.ToUpperInvariant() switch
+            {
+                "HS256" => CryptographicOperations.FixedTimeEquals(data.SHA256(secret.GetBytes()), sig),
+                "HS384" => CryptographicOperations.FixedTimeEquals(data.SHA384(secret.GetBytes()), sig),
+                "HS512" => CryptographicOperations.FixedTimeEquals(data.SHA512(secret.GetBytes()), sig),
+                "RS256" => RSAHelper.VerifySha256(data, secret, sig),
+                "RS384" => RSAHelper.VerifySha384(data, secret, sig),
+                "RS512" => RSAHelper.VerifySha512(data, secret, sig),
+                _ => false,
+            };
+        }
+        catch (Exception)
+        {
+            return false;
+        }
     }
 
     //[AllowAnonymous]

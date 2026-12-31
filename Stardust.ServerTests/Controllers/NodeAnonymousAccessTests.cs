@@ -14,6 +14,7 @@ using NewLife;
 using NewLife.Remoting.Models;
 using NewLife.Security;
 using NewLife.Web;
+using Stardust.Data;
 using Stardust.Data.Nodes;
 using Stardust.Models;
 using Stardust.Server;
@@ -61,7 +62,22 @@ public class NodeAnonymousAccessTests : StarTestBase
         }
     }
 
-    private static String CreateExpiredToken(Node node)
+    private static String CreateExpiredToken(Node node, String kind = "access", String secret = null)
+    {
+        var ss = StarServerSetting.Current.TokenSecret.Split(':', 2);
+        var jwt = new JwtBuilder
+        {
+            Algorithm = ss[0],
+            Secret = secret ?? ss[1],
+            Subject = node.Code,
+            Id = "anon-" + Rand.NextString(8),
+            Expire = DateTime.Now.AddMinutes(-5),
+        };
+
+        return jwt.Encode(new { kind, sid = Rand.NextString(8), rexp = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 7200 });
+    }
+
+    private static String CreateNearExpiryToken(Node node)
     {
         var ss = StarServerSetting.Current.TokenSecret.Split(':', 2);
         var jwt = new JwtBuilder
@@ -70,7 +86,7 @@ public class NodeAnonymousAccessTests : StarTestBase
             Secret = ss[1],
             Subject = node.Code,
             Id = "anon-" + Rand.NextString(8),
-            Expire = DateTime.Now.AddMinutes(-5),
+            Expire = DateTime.Now.AddMinutes(5),
         };
 
         return jwt.Encode(new { kind = "access", sid = Rand.NextString(8), rexp = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 7200 });
@@ -107,6 +123,15 @@ public class NodeAnonymousAccessTests : StarTestBase
     {
         using var doc = JsonDocument.Parse(body);
         Assert.True(doc.RootElement.TryGetProperty("code", out var code) && code.GetInt32() == 0, "应通过鉴权并返回成功：" + body);
+    }
+
+    private static String ExtractToken(String body)
+    {
+        using var doc = JsonDocument.Parse(body);
+        if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object) return null;
+        if (!data.TryGetProperty("token", out var token) || token.ValueKind != JsonValueKind.String) return null;
+
+        return token.GetString();
     }
 
     private static Boolean SetSwitch(Boolean value)
@@ -153,6 +178,95 @@ public class NodeAnonymousAccessTests : StarTestBase
             AssertSuccess(await RequestAsync(token, HttpMethod.Get, "Node/Upgrade?channel=Release"));
             Assert.Equal(HttpStatusCode.BadRequest, (await GetNotifyAsync(token)).Status);
             AssertUnauthorized(await RequestAsync(token, HttpMethod.Get, "Node/Logout?reason=test"));
+        }
+        finally
+        {
+            StarServerSetting.Current.AllowAnonymousNodeAccess = previous;
+        }
+    }
+
+    [Fact(DisplayName = "临时放行开关开启时：过期有效访问令牌的心跳补发新令牌并写刷新历史")]
+    public async Task SwitchOn_ExpiredToken_PingRenewsTokenAndWritesHistory()
+    {
+        using var scope = new NodeScope(RecentCompileTime);
+        var previous = SetSwitch(true);
+        try
+        {
+            var token = CreateExpiredToken(scope.Node);
+            var body = await RequestAsync(token, HttpMethod.Post, "Node/Ping", new { MachineName = scope.Node.MachineName, Macs = scope.Node.MACs });
+            AssertSuccess(body);
+
+            var newToken = ExtractToken(body);
+            Assert.False(newToken.IsNullOrEmpty(), "过期令牌经临时放行心跳后应补发新令牌：" + body);
+            Assert.NotEqual(token, newToken);
+
+            var history = Assert.Single(NodeHistory.FindAllByNodeIDAndAction(scope.Node.ID, HistoryAction.RefreshToken));
+            Assert.True(history.Success);
+            Assert.Contains("temporaryAccess=true", history.Remark);
+
+            // 新令牌可独立通过正常鉴权，且仍有余量不会再次续期
+            StarServerSetting.Current.AllowAnonymousNodeAccess = false;
+            var next = await RequestAsync(newToken, HttpMethod.Post, "Node/Ping", new { MachineName = scope.Node.MachineName, Macs = scope.Node.MACs });
+            AssertSuccess(next);
+            Assert.True(ExtractToken(next).IsNullOrEmpty(), "新令牌仍有余量，不应再次续期：" + next);
+            Assert.Single(NodeHistory.FindAllByNodeIDAndAction(scope.Node.ID, HistoryAction.RefreshToken));
+        }
+        finally
+        {
+            StarServerSetting.Current.AllowAnonymousNodeAccess = previous;
+        }
+    }
+
+    [Fact(DisplayName = "临时放行开关开启时：签名无效的过期令牌只放行心跳、不补发新令牌")]
+    public async Task SwitchOn_InvalidSignature_ExpiredToken_NoToken()
+    {
+        using var scope = new NodeScope(RecentCompileTime);
+        var previous = SetSwitch(true);
+        try
+        {
+            var token = CreateExpiredToken(scope.Node, secret: "wrong-" + Rand.NextString(8));
+            var body = await RequestAsync(token, HttpMethod.Post, "Node/Ping", new { MachineName = scope.Node.MachineName, Macs = scope.Node.MACs });
+            AssertSuccess(body);
+            Assert.True(ExtractToken(body).IsNullOrEmpty(), "签名无效的过期令牌不得换发新令牌：" + body);
+            Assert.Empty(NodeHistory.FindAllByNodeIDAndAction(scope.Node.ID, HistoryAction.RefreshToken));
+        }
+        finally
+        {
+            StarServerSetting.Current.AllowAnonymousNodeAccess = previous;
+        }
+    }
+
+    [Fact(DisplayName = "临时放行开关开启时：过期的刷新令牌不得换发访问令牌")]
+    public async Task SwitchOn_ExpiredRefreshToken_DoesNotRenew()
+    {
+        using var scope = new NodeScope(RecentCompileTime);
+        var previous = SetSwitch(true);
+        try
+        {
+            var token = CreateExpiredToken(scope.Node, kind: "refresh");
+            var body = await RequestAsync(token, HttpMethod.Post, "Node/Ping", new { MachineName = scope.Node.MachineName, Macs = scope.Node.MACs });
+            AssertSuccess(body);
+            Assert.True(ExtractToken(body).IsNullOrEmpty(), "刷新令牌不得换发访问令牌：" + body);
+            Assert.Empty(NodeHistory.FindAllByNodeIDAndAction(scope.Node.ID, HistoryAction.RefreshToken));
+        }
+        finally
+        {
+            StarServerSetting.Current.AllowAnonymousNodeAccess = previous;
+        }
+    }
+
+    [Fact(DisplayName = "常规到期前续期正常补发令牌，但不写刷新历史")]
+    public async Task NearExpiry_PingRenewsWithoutHistory()
+    {
+        using var scope = new NodeScope(RecentCompileTime);
+        var previous = SetSwitch(false);
+        try
+        {
+            var token = CreateNearExpiryToken(scope.Node);
+            var body = await RequestAsync(token, HttpMethod.Post, "Node/Ping", new { MachineName = scope.Node.MachineName, Macs = scope.Node.MACs });
+            AssertSuccess(body);
+            Assert.False(ExtractToken(body).IsNullOrEmpty(), "到期前10分钟内的令牌应正常续期：" + body);
+            Assert.Empty(NodeHistory.FindAllByNodeIDAndAction(scope.Node.ID, HistoryAction.RefreshToken));
         }
         finally
         {
