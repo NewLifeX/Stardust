@@ -81,6 +81,7 @@
     SDCharts.stackedBar('resourceChart', {
       stacked: false,
       barWidth: 12,
+      unit: '%',
       categories: rows.map(function (r) { return r.name + ' · ' + r.nodes + ' 节点'; }),
       urls: rows.map(function (r) { return r.url; }),
       series: [

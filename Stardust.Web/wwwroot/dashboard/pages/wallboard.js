@@ -79,6 +79,7 @@
     SDCharts.stackedBar('wbNodes', {
       stacked: false,
       barWidth: 12,
+      unit: '%',
       categories: rows.map(function (r) { return r.name + ' · ' + r.nodes; }),
       urls: rows.map(function (r) { return r.url; }),
       series: [

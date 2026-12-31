@@ -124,6 +124,14 @@
     return Number(n).toFixed(digits === undefined ? 2 : digits);
   }
 
+  /** 数值附带单位（百分比直接拼接 %，其它单位空一格） */
+  function withUnit(n, unit) {
+    if (!isNumber(n)) return '—';
+    var v = Math.round(Number(n) * 100) / 100;
+    if (!unit) return fmt(v);
+    return unit === '%' ? v + '%' : v + ' ' + unit;
+  }
+
   function bytes(n) {
     if (!isNumber(n)) return '—';
     var v = Number(n);
@@ -303,7 +311,8 @@
       lineStyle: { width: 2.4, color: o.primary.color || p.brand },
       itemStyle: { color: o.primary.color || p.brand },
       areaStyle: { color: gradient(o.primary.color || p.brand, p.areaTop, p.areaBottom) },
-      data: o.primary.data
+      data: o.primary.data,
+      tooltip: { valueFormatter: function (v) { return withUnit(v, o.primary.unit); } }
     }];
     if (o.secondary) {
       series.push({
@@ -315,7 +324,8 @@
         lineStyle: { width: 1.8, color: o.secondary.color || p.alert },
         itemStyle: { color: o.secondary.color || p.alert },
         areaStyle: o.secondary.bar ? undefined : { color: gradient(o.secondary.color || p.alert, p.areaTop * 0.4, 0) },
-        data: o.secondary.data
+        data: o.secondary.data,
+        tooltip: { valueFormatter: function (v) { return withUnit(v, o.secondary.unit); } }
       });
     }
 
@@ -490,7 +500,8 @@
           lineStyle: { width: 1.9, color: s.color },
           itemStyle: { color: s.color },
           areaStyle: s.area ? { color: gradient(s.color, p.areaTop * 0.55, 0) } : undefined,
-          data: s.data
+          data: s.data,
+          tooltip: { valueFormatter: function (v) { return withUnit(v, o.unit || '%'); } }
         };
       })
     });
@@ -610,7 +621,7 @@
     var chart = init(id, {
       animationDuration: 700,
       grid: { left: 4, right: 8, top: 18, bottom: 2, containLabel: true },
-      tooltip: t.tooltip,
+      tooltip: Object.assign({}, t.tooltip, { valueFormatter: function (v) { return withUnit(v, o.unit); } }),
       xAxis: {
         type: 'category',
         data: o.categories,
@@ -620,7 +631,7 @@
       },
       yAxis: {
         type: 'value',
-        axisLabel: t.axisLabel,
+        axisLabel: Object.assign({}, t.axisLabel, o.unit ? { formatter: '{value}' + o.unit } : {}),
         splitLine: t.splitLine,
         axisLine: { show: false }
       },

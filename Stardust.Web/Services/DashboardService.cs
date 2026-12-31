@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using NewLife;
 using NewLife.Data;
 using Stardust.Data;
@@ -278,7 +278,8 @@ public class DashboardService
         {
             nodeMap.TryGetValue(item.NodeID, out var node);
             var name = node?.Name ?? item.Name;
-            var reason = item.CpuRate >= 80 ? $"CPU {item.CpuRate:n0}%" : MemoryRate(item) >= 80 ? $"内存 {MemoryRate(item):n0}%" : $"磁盘 {DiskRate(item):n0}%";
+            var cpu = item.CpuRate * 100;
+            var reason = cpu >= 80 ? $"CPU {cpu:n0}%" : MemoryRate(item) >= 80 ? $"内存 {MemoryRate(item):n0}%" : $"磁盘 {DiskRate(item):n0}%";
             list.Add(new EventItem
             {
                 Time = item.UpdateTime,
@@ -392,7 +393,7 @@ public class DashboardService
                 Ip = node?.IP ?? item.IP,
                 Location = node?.Location ?? item.Location,
                 Online = true,
-                Cpu = Math.Round(item.CpuRate, 1),
+                Cpu = Math.Round(item.CpuRate * 100, 1),
                 Memory = Math.Round(MemoryRate(item), 1),
                 Disk = Math.Round(DiskRate(item), 1),
             });
@@ -640,7 +641,7 @@ public class DashboardService
             model.OfflineText = offlineMinutes > 0 ? DashboardMath.Duration(offlineMinutes * 60) : "未知";
         }
 
-        var cpu = online?.CpuRate ?? 0;
+        var cpu = (online?.CpuRate ?? 0) * 100;
         var memory = online == null ? 0 : MemoryRate(online);
         var disk = online == null ? 0 : DiskRate(online);
         var load = online?.SystemLoad ?? 0;
@@ -663,7 +664,7 @@ public class DashboardService
 
         // 健康雷达
         var uptimeDays = online == null ? 0 : online.Uptime / 86400d;
-        var (indicators, values, score) = DashboardMath.Radar(cpu, memory, disk, online?.IntranetScore ?? 0, temperature, uptimeDays);
+        var (indicators, values, score) = DashboardMath.Radar(cpu, memory, disk, (online?.IntranetScore ?? 0) * 100, temperature, uptimeDays);
         model.Radar = new RadarModel
         {
             Indicators = indicators.ToList(),
@@ -678,14 +679,14 @@ public class DashboardService
         {
             model.Network = new NetworkModel
             {
-                Intranet = Math.Round(online.IntranetScore, 1),
-                Internet = Math.Round(online.InternetScore, 1),
+                Intranet = Math.Round(online.IntranetScore * 100, 1),
+                Internet = Math.Round(online.InternetScore * 100, 1),
                 GatewayLatency = online.GatewayLatency,
-                GatewayLoss = Math.Round(online.GatewayLossRate, 2),
+                GatewayLoss = Math.Round(online.GatewayLossRate * 100, 2),
                 DnsLatency = online.DnsLatency,
-                DnsLoss = Math.Round(online.DnsLossRate, 2),
+                DnsLoss = Math.Round(online.DnsLossRate * 100, 2),
                 ServerLatency = online.ServerLatency,
-                ServerLoss = Math.Round(online.ServerLossRate, 2),
+                ServerLoss = Math.Round(online.ServerLossRate * 100, 2),
             };
         }
 
@@ -751,7 +752,7 @@ public class DashboardService
                 Ip = node.IP.IsNullOrEmpty() ? item.IP : node.IP,
                 Location = node.Location,
                 Online = true,
-                Cpu = Math.Round(item.CpuRate, 1),
+                Cpu = Math.Round(item.CpuRate * 100, 1),
                 Memory = Math.Round(MemoryRate(item), 1),
                 Disk = Math.Round(DiskRate(item), 1),
             });
@@ -1065,7 +1066,7 @@ public class DashboardService
                 Version = item.Version,
                 Ip = item.IP,
                 Uptime = Math.Round(Math.Max((DateTime.Now - (item.StartTime.Year > 2000 ? item.StartTime : item.CreateTime)).TotalHours, 0), 1),
-                Cpu = Math.Round(meter?.CpuUsage ?? 0, 1),
+                Cpu = Math.Round((meter?.CpuUsage ?? 0) * 100, 1),
                 Memory = meter?.Memory ?? 0,
                 Threads = meter?.Threads ?? 0,
                 Connections = meter?.Connections ?? 0,
@@ -1104,7 +1105,7 @@ public class DashboardService
         if (list.Count == 0) return model;
 
         model.SampleTime = list[0].Time;
-        model.Cpu = Math.Round(list.Average(e => e.CpuUsage), 1);
+        model.Cpu = Math.Round(list.Average(e => e.CpuUsage * 100), 1);
         model.Memory = (Int32)Math.Round(list.Average(e => e.Memory));
         model.Heap = (Int32)Math.Round(list.Average(e => e.HeapSize));
         model.Threads = (Int32)Math.Round(list.Average(e => e.Threads));
@@ -1152,7 +1153,7 @@ public class DashboardService
             for (var j = i; j < end; j++)
             {
                 var item = rows[j];
-                cpu += item.CpuRate;
+                cpu += item.CpuRate * 100;
                 memoryUsed += Math.Max(memoryTotal - item.AvailableMemory, 0);
                 used += Math.Max(diskTotal - item.AvailableFreeSpace, 0);
             }
@@ -1320,7 +1321,7 @@ public class DashboardService
                 {
                     Name = g.Key,
                     Nodes = g.Count(),
-                    Cpu = Math.Round(g.Average(e => e.CpuRate), 1),
+                    Cpu = Math.Round(g.Average(e => e.CpuRate * 100), 1),
                     Memory = Math.Round(g.Average(MemoryRate), 1),
                     Disk = Math.Round(g.Average(DiskRate), 1),
                 })
@@ -1339,7 +1340,7 @@ public class DashboardService
                     Name = project?.Name ?? "未分配项目",
                     ProjectId = g.Key,
                     Nodes = g.Count(),
-                    Cpu = Math.Round(g.Average(e => e.CpuRate), 1),
+                    Cpu = Math.Round(g.Average(e => e.CpuRate * 100), 1),
                     Memory = Math.Round(g.Average(MemoryRate), 1),
                     Disk = Math.Round(g.Average(DiskRate), 1),
                 };
@@ -1540,7 +1541,7 @@ public class DashboardService
         var memoryLimit = node?.AlarmMemoryRate > 0 ? node.AlarmMemoryRate : 90;
         var diskLimit = node?.AlarmDiskRate > 0 ? node.AlarmDiskRate : 90;
 
-        return DashboardMath.IsResourceAlarm(online.CpuRate, MemoryRate(online), DiskRate(online), cpuLimit, memoryLimit, diskLimit);
+        return DashboardMath.IsResourceAlarm(online.CpuRate * 100, MemoryRate(online), DiskRate(online), cpuLimit, memoryLimit, diskLimit);
     }
 
     private static String CompareDelta(Int64 current, Int64? previous)
