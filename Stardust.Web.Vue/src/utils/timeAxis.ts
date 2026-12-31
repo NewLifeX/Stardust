@@ -83,6 +83,76 @@ function hasFullDate(value: unknown): boolean {
   return typeof value === 'string' && DATE_TIME_RE.test(value);
 }
 
+function fullDateTimestamp(value: unknown): number | null {
+  if (!hasFullDate(value)) return null;
+  const d = parseTimeValue(value);
+  return d ? d.getTime() : null;
+}
+
+function isConvertibleSeriesValue(value: unknown): boolean {
+  if (value == null) return true;
+  return typeof value === 'number' || typeof value === 'string' || typeof value === 'boolean';
+}
+
+/**
+ * 把带完整日期标签的类目 X 轴转换为真正的 time 时间轴，并把系列数据改为 [时间戳, 值]。
+ * 时间轴按真实时间比例排布，缺失时段不会被压缩；不满足转换条件时保持原 option。
+ */
+export function applyTimeAxis(option: Record<string, unknown>): Record<string, unknown> {
+  const rawAxis = option.xAxis;
+  if (rawAxis == null) return option;
+
+  const axes = Array.isArray(rawAxis) ? rawAxis : [rawAxis];
+  const rawSeries = option.series;
+  const rawSeriesList = Array.isArray(rawSeries)
+    ? rawSeries
+    : rawSeries && typeof rawSeries === 'object'
+      ? [rawSeries]
+      : [];
+  const nextSeries = rawSeriesList.map((s) => (s && typeof s === 'object' ? { ...(s as Record<string, unknown>) } : s));
+
+  let changed = false;
+  const nextAxes = axes.map((raw, axisIndex) => {
+    if (raw === null || typeof raw !== 'object') return raw;
+    const axis = raw as Record<string, unknown>;
+    if (axis.type !== undefined && axis.type !== 'category') return raw;
+    const data = axis.data;
+    if (!Array.isArray(data) || data.length === 0) return raw;
+
+    const times = data.map(fullDateTimestamp);
+    if (times.some((t) => t === null)) return raw;
+
+    // 找到使用该 X 轴的系列；任何系列结构不符合预期时整轴不转换，避免破坏图表
+    const matched: number[] = [];
+    for (let i = 0; i < nextSeries.length; i++) {
+      const s = nextSeries[i];
+      if (!s || typeof s !== 'object') continue;
+      const series = s as Record<string, unknown>;
+      const xIndex = typeof series.xAxisIndex === 'number' ? series.xAxisIndex : 0;
+      if (xIndex !== axisIndex) continue;
+      const seriesData = series.data;
+      if (!Array.isArray(seriesData) || seriesData.length !== data.length || !seriesData.every(isConvertibleSeriesValue)) return raw;
+      matched.push(i);
+    }
+    if (matched.length === 0) return raw;
+
+    for (const i of matched) {
+      const series = nextSeries[i] as Record<string, unknown>;
+      const seriesData = series.data as unknown[];
+      series.data = seriesData.map((value, index) => [times[index], value]);
+    }
+    changed = true;
+    const nextAxis: Record<string, unknown> = { ...axis, type: 'time' };
+    delete nextAxis.data;
+    return nextAxis;
+  });
+  if (!changed) return option;
+
+  const result: Record<string, unknown> = { ...option, xAxis: Array.isArray(rawAxis) ? nextAxes : nextAxes[0] };
+  if (rawSeries !== undefined) result.series = Array.isArray(rawSeries) ? nextSeries : nextSeries[0];
+  return result;
+}
+
 /**
  * 为 ECharts option 的时间 X 轴挂上紧凑标签 formatter。
  * 适用于 type=time，以及 data 全部是完整日期时间字符串的类目轴；已有 formatter 的轴不改。

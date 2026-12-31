@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyCompactTimeAxis, compactTimeAxisLabel, createCompactTimeAxisFormatter } from './timeAxis';
+import { applyCompactTimeAxis, applyTimeAxis, compactTimeAxisLabel, createCompactTimeAxisFormatter } from './timeAxis';
 
 describe('compactTimeAxisLabel · 时间轴短标签', () => {
   it('同一日内显示 HH:mm，零点与纯日期显示 MM-dd', () => {
@@ -127,5 +127,79 @@ describe('applyCompactTimeAxis · 给时间 X 轴挂 formatter', () => {
     const axes = next.xAxis as Array<{ axisLabel?: { formatter?: unknown } }>;
     expect(axes[0].axisLabel?.formatter).toBeUndefined();
     expect(typeof axes[1].axisLabel?.formatter).toBe('function');
+  });
+});
+
+describe('applyTimeAxis · 日期类目轴转 time 时间轴', () => {
+  it('完整日期标签转时间轴，系列数据转 [时间戳, 值]，缺失时段按真实时间跨度排布', () => {
+    const option: Record<string, unknown> = {
+      xAxis: { type: 'category', data: ['2026-12-30 07:50:00', '2026-12-30 08:00:00', '2026-12-31 00:00:00'], boundaryGap: false },
+      series: [
+        { name: '总次数', type: 'line', data: [10, 12, 30] },
+        { name: '错误数', type: 'line', yAxisIndex: 1, data: [0, null, 2] },
+      ],
+    };
+    const next = applyTimeAxis(option);
+    const axis = next.xAxis as Record<string, unknown>;
+    expect(axis.type).toBe('time');
+    expect(axis.data).toBeUndefined();
+    expect(axis.boundaryGap).toBe(false);
+
+    const series = next.series as Array<{ data: unknown[] }>;
+    const t = (y: number, mo: number, d: number, h: number, mi: number) => new Date(y, mo - 1, d, h, mi, 0).getTime();
+    expect(series[0].data).toEqual([
+      [t(2026, 12, 30, 7, 50), 10],
+      [t(2026, 12, 30, 8, 0), 12],
+      [t(2026, 12, 31, 0, 0), 30],
+    ]);
+    expect(series[1].data).toEqual([
+      [t(2026, 12, 30, 7, 50), 0],
+      [t(2026, 12, 30, 8, 0), null],
+      [t(2026, 12, 31, 0, 0), 2],
+    ]);
+    // 不改原对象
+    expect((option.xAxis as Record<string, unknown>).type).toBe('category');
+    expect((option.series as Array<{ data: unknown[] }>)[0].data).toEqual([10, 12, 30]);
+  });
+
+  it('纯日期（按天）标签同样转时间轴', () => {
+    const next = applyTimeAxis({
+      xAxis: { type: 'category', data: ['2026-11-01', '2026-11-03'] },
+      series: [{ type: 'line', data: [1, 3] }],
+    });
+    expect((next.xAxis as Record<string, unknown>).type).toBe('time');
+    const data = (next.series as Array<{ data: unknown[] }>)[0].data;
+    expect(data[0]).toEqual([new Date(2026, 10, 1).getTime(), 1]);
+    expect(data[1]).toEqual([new Date(2026, 10, 3).getTime(), 3]);
+  });
+
+  it('非日期类目、数据长度不一致或对象数据点保持原 option', () => {
+    const nonDate = { xAxis: { type: 'category', data: ['GET /api', 'POST /api'] }, series: [{ data: [1, 2] }] };
+    expect(applyTimeAxis(nonDate)).toBe(nonDate);
+
+    const mismatch = { xAxis: { type: 'category', data: ['2026-11-01', '2026-11-02'] }, series: [{ data: [1] }] };
+    expect(applyTimeAxis(mismatch)).toBe(mismatch);
+
+    const objectData = { xAxis: { type: 'category', data: ['2026-11-01', '2026-11-02'] }, series: [{ data: [{ value: 1 }, { value: 2 }] }] };
+    expect(applyTimeAxis(objectData)).toBe(objectData);
+  });
+
+  it('多 X 轴只转换日期轴及其对应系列', () => {
+    const next = applyTimeAxis({
+      xAxis: [
+        { type: 'category', data: ['2026-11-01', '2026-11-02'] },
+        { type: 'category', data: ['A', 'B'] },
+      ],
+      series: [
+        { name: '日期', data: [1, 2] },
+        { name: '名称', xAxisIndex: 1, data: [3, 4] },
+      ],
+    });
+    const axes = next.xAxis as Array<Record<string, unknown>>;
+    expect(axes[0].type).toBe('time');
+    expect(axes[1].type).toBe('category');
+    const series = next.series as Array<{ data: unknown[] }>;
+    expect(series[0].data[0]).toEqual([new Date(2026, 10, 1).getTime(), 1]);
+    expect(series[1].data).toEqual([3, 4]);
   });
 });

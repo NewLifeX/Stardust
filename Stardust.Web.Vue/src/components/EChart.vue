@@ -15,7 +15,7 @@
  */
 import { ref, shallowRef, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import * as echarts from 'echarts';
-import { applyCompactTimeAxis } from '@/utils/timeAxis';
+import { applyCompactTimeAxis, applyTimeAxis } from '@/utils/timeAxis';
 import { applyReadableValueAxes } from '@/utils/valueAxis';
 
 const props = withDefaults(
@@ -84,8 +84,10 @@ function attachLogToolbox(option: Record<string, unknown>, axes: number[]): Reco
 function buildOption(): Record<string, unknown> {
   // 不覆盖外部已显式指定的 color
   const base: Record<string, unknown> = { color: NEUTRAL_PALETTE };
+  // 日期类目轴转为真正的 time 时间轴：缺失时段按真实时间跨度留白，不再被压缩
+  const withTimeAxis = applyTimeAxis({ ...base, ...props.option });
   // 时间轴统一短标签：HH:mm，跨天零点 MM-dd（数据保留完整时间，提示框不受影响）
-  const withTime = applyCompactTimeAxis({ ...base, ...props.option });
+  const withTime = applyCompactTimeAxis(withTimeAxis);
   // 数值轴自动脱离零基线；宽跨度正数轴启用对数并提供切换按钮
   const { option: readable, loggableAxes } = applyReadableValueAxes(withTime);
   return loggableAxes.length > 0 ? attachLogToolbox(readable, loggableAxes) : readable;
