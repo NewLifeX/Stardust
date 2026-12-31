@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using NewLife;
 using NewLife.Cube;
@@ -77,6 +77,7 @@ public class AppDayStatController : MonitorsEntityController<AppDayStat>
                     Height = 400,
                 };
                 chart.SetX(list2, __.StatDate);
+                chart.SetCompactTimeAxis();
                 chart.SetY(["调用次数", "错误数"], "value");
                 chart.AddDataZoom();
                 chart.Grid.Left = -5;
@@ -95,6 +96,7 @@ public class AppDayStatController : MonitorsEntityController<AppDayStat>
                 line["itemStyle"] = new { color = "rgba(255, 0, 0, 0.5)", };
 
                 chart.SetTooltip();
+                chart.OptimizeValueAxes();
                 ViewBag.Charts = new[] { chart };
             }
             if (appId >= 0)
@@ -104,6 +106,7 @@ public class AppDayStatController : MonitorsEntityController<AppDayStat>
                     Height = 400,
                 };
                 chart.SetX(list2, __.StatDate);
+                chart.SetCompactTimeAxis();
                 //chart.SetY("耗时");
                 chart.YAxis = [
                     new YAxis{ Name = "耗时（ms）", Type = "value" },
@@ -117,6 +120,7 @@ public class AppDayStatController : MonitorsEntityController<AppDayStat>
                 line.YAxisIndex = 1;
 
                 chart.SetTooltip();
+                chart.OptimizeValueAxes();
                 ViewBag.Charts2 = new[] { chart };
             }
         }

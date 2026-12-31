@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using NewLife;
 using NewLife.Cube;
 using NewLife.Cube.Charts;
@@ -80,6 +80,7 @@ public class TraceDataController : ProjectScopedReadOnlyEntityController<TraceDa
                     Height = 400,
                 };
                 chart.SetX(list2, __.StartTime, e => e.StartTime.ToDateTime().ToLocalTime().ToFullString());
+                chart.SetCompactTimeAxis();
                 //chart.SetY("次数");
                 chart.YAxis = [
                     new YAxis{ Name = "调用次数", Type = "value" },
@@ -92,6 +93,7 @@ public class TraceDataController : ProjectScopedReadOnlyEntityController<TraceDa
                 line["itemStyle"] = new { color = "rgba(255, 0, 0, 0.5)", };
 
                 chart.SetTooltip();
+                chart.OptimizeValueAxes();
                 ViewBag.Charts = new[] { chart };
             }
             if (appId >= 0)
@@ -102,6 +104,7 @@ public class TraceDataController : ProjectScopedReadOnlyEntityController<TraceDa
                     Height = 400,
                 };
                 chart.SetX(list2, __.StartTime, e => e.StartTime.ToDateTime().ToLocalTime().ToFullString());
+                chart.SetCompactTimeAxis();
                 //chart.SetY("耗时");
                 chart.YAxis = [
                     new YAxis{ Name = "耗时（ms）", Type = "value" },
@@ -114,6 +117,7 @@ public class TraceDataController : ProjectScopedReadOnlyEntityController<TraceDa
                 line.YAxisIndex = 1;
 
                 chart.SetTooltip();
+                chart.OptimizeValueAxes();
                 ViewBag.Charts2 = new[] { chart };
             }
         }

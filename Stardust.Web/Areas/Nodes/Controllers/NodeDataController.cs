@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using NewLife;
 using NewLife.Cube;
@@ -88,54 +88,60 @@ public class NodeDataController : NodesEntityController<NodeData>
             {
                 var list2 = list.OrderBy(e => e.LocalTime).ToList();
 
+                var charts = new List<ECharts>();
+
+                // 资源利用率：全部是百分比指标，单独一图保持 0~100 线性刻度
                 var chart = new ECharts
                 {
-                    Title = new ChartTitle { Text = node.Name },
+                    Title = new ChartTitle { Text = node.Name + " · 资源利用率" },
                     Height = 400,
                     Grid = new ChartGrid { Left = 8, Right = 8 },
                 };
                 chart.SetX(list2, __.LocalTime);
-                //chart.SetY("指标");
-                chart.YAxis = [
-                    new YAxis{ Name = "指标", Type = "value" },
-                    new YAxis{ Name = "网络", Type = "value" }
-                ];
+                chart.SetCompactTimeAxis();
+                chart.SetY("利用率（%）", "value");
                 chart.AddDataZoom();
-                // 系统负载是负载值/队列长度，不是百分比，不能乘 100
-                chart.AddLineByField(list2, __.SystemLoad, e => Math.Round(e.SystemLoad, 2), true);
-                chart.AddLineByField(list2, __.CpuRate, e => Math.Round(e.CpuRate * 100), true);
+                chart.AddLineByField(list2, __.CpuRate, null, true);
 
                 var series = chart.Add(list2, __.AvailableMemory, "line", e => node.Memory == 0 ? 0 : (100 - ((e.FreeMemory > 0 ? e.FreeMemory : e.AvailableMemory) * 100 / node.Memory)));
                 series.Name = L.T("已用内存"); // ui
+                chart.SetPercentTooltip(series);
                 series = chart.Add(list2, __.AvailableFreeSpace, "line", e => node.TotalSize == 0 ? 0 : (100 - (e.AvailableFreeSpace * 100 / node.TotalSize)));
                 series.Name = L.T("已用磁盘"); // ui
+                chart.SetPercentTooltip(series);
 
-                chart.AddLineByField(list2, __.DiskIOPS);
-                chart.AddLineByField(list2, __.DiskActiveTime, e => Math.Round(e.DiskActiveTime * 100));
-
-                if (list2.Any(e => e.Temperature > 0))
-                    chart.AddLineByField(list2, __.Temperature, e => Math.Round(e.Temperature, 2), true);
+                chart.AddLineByField(list2, __.DiskActiveTime);
                 if (list2.Any(e => e.Battery > 0))
-                    chart.AddLineByField(list2, __.Battery, e => Math.Round(e.Battery * 100), true);
+                    chart.AddLineByField(list2, __.Battery, null, true);
+                chart.AddLineByField(list2, __.IntranetScore);
+                chart.AddLineByField(list2, __.InternetScore);
 
-                if (list2.Any(e => e.UplinkSpeed > 0))
+                chart.SetTooltip();
+                chart.OptimizeValueAxes();
+                charts.Add(chart);
+
+                // 系统与网络：负载/IOPS/温度/连接数与网络速率分开，网络速率走右轴
+                var chart2 = new ECharts
                 {
-                    var line = chart.Add(list2, __.UplinkSpeed, "line", e => e.UplinkSpeed / 1000);
-                    line.Name = "网络上行";
-                    line.YAxisIndex = 1;
-                }
-                if (list2.Any(e => e.DownlinkSpeed > 0))
-                {
-                    var line = chart.Add(list2, __.DownlinkSpeed, "line", e => e.DownlinkSpeed / 1000);
-                    line.Name = "网络下行";
-                    line.YAxisIndex = 1;
-                }
+                    Title = new ChartTitle { Text = node.Name + " · 系统与网络" },
+                    Height = 400,
+                    Grid = new ChartGrid { Left = 8, Right = 8 },
+                };
+                chart2.SetX(list2, __.LocalTime);
+                chart2.SetCompactTimeAxis();
+                chart2.YAxis = [
+                    new YAxis{ Name = "系统", Type = "value" },
+                    new YAxis{ Name = "网络", Type = "value", Position = "right" }
+                ];
+                chart2.AddDataZoom();
+                // 系统负载是负载值/队列长度，不是百分比，不能乘 100
+                chart2.AddLineByField(list2, __.SystemLoad, e => Math.Round(e.SystemLoad, 2), true);
+                chart2.AddLineByField(list2, __.DiskIOPS);
+                if (list2.Any(e => e.Temperature > 0))
+                    chart2.AddLineByField(list2, __.Temperature, e => Math.Round(e.Temperature, 2), true);
 
                 if (list2.Any(e => e.TcpConnections > 0))
-                {
-                    var line = chart.AddByField(list2, __.TcpConnections);
-                    line.YAxisIndex = 1;
-                }
+                    chart2.AddByField(list2, __.TcpConnections);
                 //if (list2.Any(e => e.TcpTimeWait > 0))
                 //{
                 //    var line = chart.Add(list2, _.TcpTimeWait);
@@ -146,13 +152,25 @@ public class NodeDataController : NodesEntityController<NodeData>
                 //    var line = chart.Add(list2, _.TcpCloseWait);
                 //    line.YAxisIndex = 1;
                 //}
+                if (list2.Any(e => e.UplinkSpeed > 0))
+                {
+                    var line = chart2.Add(list2, __.UplinkSpeed, "line", e => e.UplinkSpeed / 1000);
+                    line.Name = "网络上行";
+                    line.YAxisIndex = 1;
+                }
+                if (list2.Any(e => e.DownlinkSpeed > 0))
+                {
+                    var line = chart2.Add(list2, __.DownlinkSpeed, "line", e => e.DownlinkSpeed / 1000);
+                    line.Name = "网络下行";
+                    line.YAxisIndex = 1;
+                }
 
-                chart.AddLineByField(list2, __.IntranetScore, e => Math.Round(e.IntranetScore * 100));
-                chart.AddLineByField(list2, __.InternetScore, e => Math.Round(e.InternetScore * 100));
+                //chart2.Add(list2, _.Offset);
+                chart2.SetTooltip();
+                chart2.OptimizeValueAxes();
+                charts.Add(chart2);
 
-                //chart.Add(list2, _.Offset);
-                chart.SetTooltip();
-                ViewBag.Charts = new[] { chart };
+                ViewBag.Charts = charts.ToArray();
             }
         }
 

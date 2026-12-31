@@ -1,4 +1,4 @@
-﻿using NewLife;
+using NewLife;
 using NewLife.Cube;
 using NewLife.Cube.Charts;
 using NewLife.Cube.ViewModels;
@@ -136,6 +136,7 @@ public class NodeStatController : ProjectScopedReadOnlyEntityController<NodeStat
             var list2 = list.OrderBy(e => e.StatDate).ToList();
             var chart = new ECharts { Height = 400, };
             chart.SetX(list2, __.StatDate);
+            chart.SetCompactTimeAxis();
             chart.YAxis = [
                     new YAxis{ Name = "数值", Type = "value" },
                     new YAxis{ Name = "总数", Type = "value" }
@@ -152,6 +153,7 @@ public class NodeStatController : ProjectScopedReadOnlyEntityController<NodeStat
             chart.AddByField(list2, __.NewsT7);
             chart.AddByField(list2, __.NewsT30);
             chart.SetTooltip();
+            chart.OptimizeValueAxes();
 
             ViewBag.Charts = new[] { chart };
         }

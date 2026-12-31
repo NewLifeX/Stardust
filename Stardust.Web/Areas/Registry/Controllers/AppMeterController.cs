@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.Filters;
 using NewLife;
 using NewLife.Cube;
 using NewLife.Cube.Charts;
@@ -110,35 +110,53 @@ public class AppMeterController : RegistryEntityController<AppMeter>
             {
                 var list2 = list.OrderBy(e => e.Id).ToList();
 
+                var charts = new List<ECharts>();
+
+                // 内存与 CPU：MB 与百分比分开，CPU 走右轴并显示百分比提示
                 var chart = new ECharts
                 {
-                    Title = new ChartTitle { Text = app.Name + "#" + clientId },
+                    Title = new ChartTitle { Text = app.Name + "#" + clientId + " · 内存与 CPU" },
                     Height = 400,
                     Grid = new ChartGrid { Left = 8, Right = 8 },
                 };
                 chart.SetX(list2, __.Time, e => (e.Time.Year > 2000 ? e.Time : e.CreateTime).ToFullString());
-                //chart.SetY("指标");
-                chart.YAxis = [
-                    new YAxis{ Name = "指标", Type = "value" },
-                    new YAxis{ Name = "百分比（%）", Type = "value" }
-                ];
+                chart.SetCompactTimeAxis();
+                chart.SetY(["内存(M)", "CPU（%）"], "value");
                 chart.AddDataZoom();
                 chart.AddLineByField(list2, __.Memory, null, true);
 
                 var line = chart.AddLineByField(list2, __.CpuUsage, null, true);
                 line.YAxisIndex = 1;
-
-                chart.AddByField(list2, __.Threads);
-                chart.AddByField(list2, __.AvailableThreads);
-                chart.AddByField(list2, __.PendingItems);
-                chart.AddByField(list2, __.CompletedItems);
-                chart.AddByField(list2, __.Handles);
-                chart.AddByField(list2, __.Connections);
-                chart.AddByField(list2, __.HeapSize);
-                chart.AddByField(list2, __.GCCount);
+                chart.AddLineByField(list2, __.HeapSize);
 
                 chart.SetTooltip();
-                ViewBag.Charts = new[] { chart };
+                chart.OptimizeValueAxes();
+                charts.Add(chart);
+
+                // 线程与连接：计数指标单独成图，避免与 MB / 百分比混轴
+                var chart2 = new ECharts
+                {
+                    Title = new ChartTitle { Text = app.Name + "#" + clientId + " · 线程与连接" },
+                    Height = 400,
+                };
+                chart2.SetX(list2, __.Time, e => (e.Time.Year > 2000 ? e.Time : e.CreateTime).ToFullString());
+                chart2.SetCompactTimeAxis();
+                //chart.SetY("指标");
+                chart2.SetY("数量", "value");
+                chart2.AddDataZoom();
+                chart2.AddByField(list2, __.Threads);
+                chart2.AddByField(list2, __.AvailableThreads);
+                chart2.AddByField(list2, __.PendingItems);
+                chart2.AddByField(list2, __.CompletedItems);
+                chart2.AddByField(list2, __.Handles);
+                chart2.AddByField(list2, __.Connections);
+                chart2.AddByField(list2, __.GCCount);
+
+                chart2.SetTooltip();
+                chart2.OptimizeValueAxes();
+                charts.Add(chart2);
+
+                ViewBag.Charts = charts.ToArray();
             }
         }
 

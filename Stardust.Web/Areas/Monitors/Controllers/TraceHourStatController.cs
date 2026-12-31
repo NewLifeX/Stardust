@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using NewLife;
 using NewLife.Cube;
 using NewLife.Cube.Charts;
@@ -68,6 +68,7 @@ public class TraceHourStatController : ProjectScopedReadOnlyEntityController<Tra
                     Height = 400,
                 };
                 chart.SetX(list2, __.StatTime);
+                chart.SetCompactTimeAxis();
                 chart.AddDataZoom();
                 chart.AddLineByField(list2, __.Total, null, true);
 
@@ -91,6 +92,7 @@ public class TraceHourStatController : ProjectScopedReadOnlyEntityController<Tra
                 chart.SetY(ys.ToArray(), "value");
                 if (ys.Count == 1) chart.Grid.Right = -3;
                 chart.SetTooltip();
+                chart.OptimizeValueAxes();
                 ViewBag.Charts = new[] { chart };
             }
             if (appId >= 0)
@@ -100,6 +102,7 @@ public class TraceHourStatController : ProjectScopedReadOnlyEntityController<Tra
                     Height = 400,
                 };
                 chart.SetX(list2, __.StatTime);
+                chart.SetCompactTimeAxis();
                 chart.SetY(["耗时（ms）", "最大耗时（ms）"], "value", ["{value}ms", "{value}ms"]);
                 //chart.YAxis = new[] {
                 //    new { name = "耗时（ms）", type = "value" },
@@ -113,6 +116,7 @@ public class TraceHourStatController : ProjectScopedReadOnlyEntityController<Tra
                 line.YAxisIndex = 1;
 
                 chart.SetTooltip();
+                chart.OptimizeValueAxes();
                 ViewBag.Charts2 = new[] { chart };
             }
         }

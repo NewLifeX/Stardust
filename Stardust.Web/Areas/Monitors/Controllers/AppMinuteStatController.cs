@@ -1,4 +1,4 @@
-﻿using NewLife;
+using NewLife;
 using NewLife.Cube;
 using NewLife.Cube.Charts;
 using NewLife.Web;
@@ -86,6 +86,7 @@ public class AppMinuteStatController : ProjectScopedReadOnlyEntityController<App
                     Height = 400,
                 };
                 chart.SetX(list2, __.StatTime);
+                chart.SetCompactTimeAxis();
                 chart.SetY(["调用次数", "错误数"], "value");
                 chart.AddLineByField(list2, __.Total, null, true);
 
@@ -94,6 +95,7 @@ public class AppMinuteStatController : ProjectScopedReadOnlyEntityController<App
                 line["itemStyle"] = new { color = "rgba(255, 0, 0, 0.5)", };
 
                 chart.SetTooltip();
+                chart.OptimizeValueAxes();
                 ViewBag.Charts = new[] { chart };
             }
             if (appId >= 0)
@@ -103,6 +105,7 @@ public class AppMinuteStatController : ProjectScopedReadOnlyEntityController<App
                     Height = 400,
                 };
                 chart.SetX(list2, __.StatTime);
+                chart.SetCompactTimeAxis();
                 //chart.SetY("耗时");
                 chart.YAxis = [
                     new YAxis{ Name = "耗时（ms）", Type = "value" },
@@ -115,6 +118,7 @@ public class AppMinuteStatController : ProjectScopedReadOnlyEntityController<App
                 line.YAxisIndex = 1;
 
                 chart.SetTooltip();
+                chart.OptimizeValueAxes();
                 ViewBag.Charts2 = new[] { chart };
             }
         }

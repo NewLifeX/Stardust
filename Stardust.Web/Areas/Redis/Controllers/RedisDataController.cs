@@ -1,4 +1,4 @@
-﻿using NewLife;
+using NewLife;
 using NewLife.Cube;
 using NewLife.Cube.Charts;
 using NewLife.Web;
@@ -52,23 +52,46 @@ public class RedisDataController : ProjectScopedReadOnlyEntityController<RedisDa
             {
                 var list2 = list.OrderBy(e => e.Id).ToList();
 
+                var charts = new List<ECharts>();
+
+                // 吞吐：每秒操作数与入出流量分轴，避免操作次数/流量/KB 混在一起
                 var chart = new ECharts
                 {
-                    Title = new ChartTitle { Text = node.Name },
+                    Title = new ChartTitle { Text = node.Name + " · 吞吐" },
                     Height = 400,
                 };
                 chart.SetX(list2, __.CreateTime);
-                chart.SetY("指标");
+                chart.SetCompactTimeAxis();
+                chart.SetY(["操作/秒", "流量（Kbps）"], "value");
                 chart.AddDataZoom();
 
                 chart.AddLineByField(list2, __.Speed, null, true);
-                chart.AddByField(list2, __.InputKbps);
-                chart.AddByField(list2, __.OutputKbps);
-                chart.AddByField(list2, __.ConnectedClients);
-                chart.AddByField(list2, __.UsedMemory);
-                chart.AddByField(list2, __.Keys);
+                var line = chart.AddByField(list2, __.InputKbps);
+                line.YAxisIndex = 1;
+                line = chart.AddByField(list2, __.OutputKbps);
+                line.YAxisIndex = 1;
                 chart.SetTooltip();
-                ViewBag.Charts = new[] { chart };
+                chart.OptimizeValueAxes();
+                charts.Add(chart);
+
+                // 资源占用：连接数/内存/Keys 单独成图
+                var chart2 = new ECharts
+                {
+                    Title = new ChartTitle { Text = node.Name + " · 资源占用" },
+                    Height = 400,
+                };
+                chart2.SetX(list2, __.CreateTime);
+                chart2.SetCompactTimeAxis();
+                chart2.SetY("指标");
+                chart2.AddDataZoom();
+                chart2.AddByField(list2, __.ConnectedClients);
+                chart2.AddByField(list2, __.UsedMemory);
+                chart2.AddByField(list2, __.Keys);
+                chart2.SetTooltip();
+                chart2.OptimizeValueAxes();
+                charts.Add(chart2);
+
+                ViewBag.Charts = charts.ToArray();
             }
         }
 
