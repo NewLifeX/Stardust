@@ -15,6 +15,8 @@
  */
 import { ref, shallowRef, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import * as echarts from 'echarts';
+import { applyCompactTimeAxis } from '@/utils/timeAxis';
+import { applyReadableValueAxes } from '@/utils/valueAxis';
 
 const props = withDefaults(
   defineProps<{
@@ -41,10 +43,52 @@ const NEUTRAL_PALETTE = [
 const containerRef = ref<HTMLDivElement | null>(null);
 const chartRef = shallowRef<echarts.ECharts | null>(null);
 
+const LOG_ICON = 'path://M3,19 C7,19 7,11 10,8 C13,5 16,5 21,3 L21,21 L3,21 Z';
+
+/** 在线性与对数坐标之间切换指定 Y 轴 */
+function toggleLogAxes(axes: number[]) {
+  const chart = chartRef.value;
+  if (!chart) return;
+  const opt = chart.getOption() as { yAxis?: Array<Record<string, unknown>> };
+  const list = opt.yAxis ?? [];
+  const next = list.map((axis, index) => (axes.includes(index) ? { type: axis.type === 'log' ? 'value' : 'log' } : {}));
+  chart.setOption({ yAxis: next });
+}
+
+/** 给存在宽跨度轴的图表挂上 ECharts 工具栏按钮（对数/线性切换） */
+function attachLogToolbox(option: Record<string, unknown>, axes: number[]): Record<string, unknown> {
+  const rawToolbox = option.toolbox;
+  const toolbox = rawToolbox && typeof rawToolbox === 'object' ? (rawToolbox as Record<string, unknown>) : {};
+  const rawFeature = toolbox.feature;
+  const feature = rawFeature && typeof rawFeature === 'object' ? (rawFeature as Record<string, unknown>) : {};
+  return {
+    ...option,
+    toolbox: {
+      ...toolbox,
+      show: true,
+      right: 8,
+      top: 0,
+      feature: {
+        ...feature,
+        myLog: {
+          show: true,
+          title: '切换对数/线性坐标',
+          icon: LOG_ICON,
+          onclick: () => toggleLogAxes(axes),
+        },
+      },
+    },
+  };
+}
+
 function buildOption(): Record<string, unknown> {
   // 不覆盖外部已显式指定的 color
   const base: Record<string, unknown> = { color: NEUTRAL_PALETTE };
-  return { ...base, ...props.option };
+  // 时间轴统一短标签：HH:mm，跨天零点 MM-dd（数据保留完整时间，提示框不受影响）
+  const withTime = applyCompactTimeAxis({ ...base, ...props.option });
+  // 数值轴自动脱离零基线；宽跨度正数轴启用对数并提供切换按钮
+  const { option: readable, loggableAxes } = applyReadableValueAxes(withTime);
+  return loggableAxes.length > 0 ? attachLogToolbox(readable, loggableAxes) : readable;
 }
 
 function render() {
