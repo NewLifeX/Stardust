@@ -204,7 +204,8 @@ export function toMeterRows(rows: Rec[]): MeterRow[] {
     node: str(pick(r, 'NodeName', 'nodeName')) || (num(pick(r, 'NodeId', 'nodeId')) ? `#${num(pick(r, 'NodeId', 'nodeId'))}` : ''),
     source: str(pick(r, 'Source', 'source')),
     memory: num(pick(r, 'Memory', 'memory')),
-    cpu: num(pick(r, 'CpuUsage', 'cpuUsage')),
+    // CpuUsage 在库里是 0~1 占比，按魔方 itemtype=percent 口径转成百分数
+    cpu: num(pick(r, 'CpuUsage', 'cpuUsage')) * 100,
     threads: num(pick(r, 'Threads', 'threads')),
     handles: num(pick(r, 'Handles', 'handles')),
     connections: num(pick(r, 'Connections', 'connections')),

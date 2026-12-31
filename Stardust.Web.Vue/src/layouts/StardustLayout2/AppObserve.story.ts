@@ -16,8 +16,8 @@ const history = [
 ];
 
 const meter = [
-  { Id: 1, ClientId: '10.0.0.1@11', Source: 'agent', Memory: 1048576, CpuUsage: 12, Threads: 20, Time: '2026-11-02 09:00' },
-  { Id: 2, ClientId: '10.0.0.1@11', Source: 'agent', Memory: 2097152, CpuUsage: 40, Threads: 24, Time: '2026-11-02 09:05' },
+  { Id: 1, ClientId: '10.0.0.1@11', Source: 'agent', Memory: 1048576, CpuUsage: 0.12, Threads: 20, Time: '2026-11-02 09:00' },
+  { Id: 2, ClientId: '10.0.0.1@11', Source: 'agent', Memory: 2097152, CpuUsage: 0.4, Threads: 24, Time: '2026-11-02 09:05' },
 ];
 
 export const stories = [

@@ -16,7 +16,6 @@ import {
   localDateStr,
   localDateTimeStr,
   minuteChartOption,
-  minuteLabel,
   retryDayStat,
   toDayStatRow,
   toMinuteStatRow,
@@ -77,7 +76,7 @@ describe('fetchMinuteStats · 最近24h', () => {
     const rows = await fetchMinuteStats(request, 32, 24, now);
     expect(seen.url).toBe('/Monitors/AppMinuteStat');
     expect(seen.params?.pageSize).toBe(288);
-    expect(rows.map((r) => minuteLabel(r.statTime))).toEqual(['09:55', '10:05']);
+    expect(rows.map((r) => r.statTime)).toEqual(['2026-11-03 09:55:00', '2026-11-03 10:05:00']);
     expect(rows[1].total).toBe(500);
   });
 });
@@ -148,17 +147,13 @@ describe('图表 option · ECharts option 组装', () => {
     expect(opt.series[0].data).toEqual([5]);
   });
 
-  it('分钟图 x 轴用 HH:mm 短标签', () => {
+  it('分钟图 x 轴保留完整 StatTime（短标签由 EChart 时间轴 formatter 统一处理）', () => {
     const rows = [
       toMinuteStatRow({ StatTime: '2026-11-03 09:05:00', Total: 1 }),
       toMinuteStatRow({ StatTime: '2026-11-03 09:10:00', Total: 2 }),
     ];
     const opt = minuteChartOption(rows, PALETTE) as { xAxis: { data: string[] } };
-    expect(opt.xAxis.data).toEqual(['09:05', '09:10']);
-  });
-
-  it('minuteLabel 兜底：没有时间片段时原样返回', () => {
-    expect(minuteLabel('bad')).toBe('bad');
+    expect(opt.xAxis.data).toEqual(['2026-11-03 09:05:00', '2026-11-03 09:10:00']);
   });
 });
 

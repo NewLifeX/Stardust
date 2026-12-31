@@ -287,8 +287,8 @@ describe('sampleEvenly：时间轴等距取点（C11b）', () => {
   });
 });
 
-describe('toNodeDataChart：13 序列按值显隐 + ×100 + LocalTime 升序 + 空态不画假曲线', () => {
-  // 手工样例：两行乱序；温度两行全 null（应隐藏）；电量仅一行有值（应保留且对齐 null）；cpuRate/systemLoad 百分比 ×100
+describe('toNodeDataChart：13 序列按值显隐 + 百分比字段 ×100 + LocalTime 升序 + 空态不画假曲线', () => {
+  // 手工样例：两行乱序；温度两行全 null（应隐藏）；电量仅一行有值（应保留且对齐 null）；仅百分比字段 ×100
   const SAMPLE = [
     { localTime: '10:00', cpuRate: 0.42, systemLoad: 1.2, battery: 0.85, uplinkSpeed: 100, temperature: null },
     { localTime: '09:00', cpuRate: 0.5, systemLoad: 1.0, uplinkSpeed: null, temperature: undefined },
@@ -301,8 +301,8 @@ describe('toNodeDataChart：13 序列按值显隐 + ×100 + LocalTime 升序 + �
     expect(c.times).toEqual(['09:00', '10:00']); // LocalTime 升序
     const cpu = c.series.find((s) => s.name === 'CPU率(%)');
     expect(cpu?.values).toEqual([50, 42]); // ×100，与升序行对齐
-    const load = c.series.find((s) => s.name === '系统负载(%)');
-    expect(load?.values).toEqual([100, 120]);
+    const load = c.series.find((s) => s.name === '系统负载');
+    expect(load?.values).toEqual([1, 1.2]);
     const battery = c.series.find((s) => s.name === '电量(%)');
     expect(battery?.values).toEqual([null, 85]); // 09:00 行无值 → null 断点
     expect(c.series.find((s) => s.name === '温度')).toBeUndefined(); // 两行全空 → 不进图表/图例
@@ -311,13 +311,18 @@ describe('toNodeDataChart：13 序列按值显隐 + ×100 + LocalTime 升序 + �
     expect(up?.values).toEqual([null, 100]);
   });
 
-  it('空集 → 全空视图模型（空态，不画假曲线）；option 形态=单 Y 轴 + 按值显隐后的 series', () => {
+  it('空集 → 全空视图模型（空态，不画假曲线）；option 形态=百分比/指标双 Y 轴 + 百分比系列提示带 %', () => {
     const empty = toNodeDataChart([]);
     expect(empty).toEqual({ times: [], series: [], total: 0 });
     const c = toNodeDataChart(SAMPLE);
     const opt = buildNodeDataChartOption(c);
-    expect(opt.yAxis).toEqual({ type: 'value' }); // 单 Y 轴（双 Y 轴裁定不补）
+    expect(opt.yAxis as unknown[]).toHaveLength(2);
     expect((opt.series as { name: string }[]).map((s) => s.name)).toEqual(c.series.map((s) => s.name));
+    const cpu = (opt.series as Array<{ name: string; yAxisIndex?: number; tooltip?: { valueFormatter?: unknown } }>).find((s) => s.name === 'CPU率(%)');
+    expect(cpu?.yAxisIndex).toBe(0);
+    expect(typeof cpu?.tooltip?.valueFormatter).toBe('function');
+    const load = (opt.series as Array<{ name: string; yAxisIndex?: number }>).find((s) => s.name === '系统负载');
+    expect(load?.yAxisIndex).toBe(1);
     expect(opt.xAxis).toMatchObject({ type: 'category', boundaryGap: false, data: c.times });
   });
 });

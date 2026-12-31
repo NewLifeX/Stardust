@@ -186,22 +186,20 @@ export interface ChartPalette {
   splitLine: string;
 }
 
-/** x 轴短标签：hour/minute 截 HH:mm（'2026-11-08 09:05:00'→'09:05'），day 日期原样 */
-export function shortStatTime(t: string): string {
-  const m = /\s(\d{2}:\d{2})/.exec(t);
-  return m ? m[1] : t;
-}
-
 export function traceStatChartOption(rows: TraceStatRow[], c: ChartPalette): Record<string, unknown> {
   return {
-    grid: { left: 40, right: 16, top: 32, bottom: 24 },
+    grid: { left: 40, right: 40, top: 32, bottom: 24 },
     tooltip: { trigger: 'axis' },
     legend: { top: 0, textStyle: { color: c.axis } },
-    xAxis: { type: 'category', data: rows.map((r) => shortStatTime(r.statTime)), axisLabel: { color: c.axis }, axisLine: { lineStyle: { color: c.splitLine } } },
-    yAxis: { type: 'value', axisLabel: { color: c.axis }, splitLine: { lineStyle: { color: c.splitLine } } },
+    xAxis: { type: 'category', data: rows.map((r) => r.statTime), axisLabel: { color: c.axis }, axisLine: { lineStyle: { color: c.splitLine } } },
+    // 调用次数与错误数量级差异大，错误数走次轴，避免被压平
+    yAxis: [
+      { type: 'value', axisLabel: { color: c.axis }, splitLine: { lineStyle: { color: c.splitLine } } },
+      { type: 'value', axisLabel: { color: c.axis }, splitLine: { show: false } },
+    ],
     series: [
       { name: '调用次数', type: 'line', smooth: true, showSymbol: false, data: rows.map((r) => r.total), lineStyle: { color: c.primary }, itemStyle: { color: c.primary } },
-      { name: '错误数', type: 'line', smooth: true, showSymbol: false, data: rows.map((r) => r.errors), lineStyle: { color: c.danger }, itemStyle: { color: c.danger } },
+      { name: '错误数', type: 'line', smooth: true, showSymbol: false, yAxisIndex: 1, data: rows.map((r) => r.errors), lineStyle: { color: c.danger }, itemStyle: { color: c.danger } },
     ],
   };
 }

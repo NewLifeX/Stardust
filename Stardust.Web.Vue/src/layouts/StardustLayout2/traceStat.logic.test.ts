@@ -168,10 +168,10 @@ describe('traceStatChartOption · 单图 260px 调用/错误双序列（裁定�
     expect(opt.series).toHaveLength(2);
   });
 
-  it('hour/minute x 轴截取 HH:mm，day 日期原样', () => {
+  it('x 轴保留完整 statTime（短标签由 EChart 时间轴 formatter 统一处理）', () => {
     const mk = (statTime: string) => ({ id: 1, statTime, name: 'a', type: 'Api', total: 1, ringRate: 0, errors: 0, errorRate: 0, cost: 1, maxCost: 1, minCost: 1, totalValue: 0, traceId: '', rateClass: '' as const });
     const opt = traceStatChartOption([mk('2026-11-08 09:00:00'), mk('2026-11-08'), mk('2026-11-08 09:05:00')], PALETTE) as { xAxis: { data: string[] } };
-    expect(opt.xAxis.data).toEqual(['09:00', '2026-11-08', '09:05']);
+    expect(opt.xAxis.data).toEqual(['2026-11-08 09:00:00', '2026-11-08', '2026-11-08 09:05:00']);
   });
 });
 

@@ -621,16 +621,22 @@ export const REDIS_DATA_SERIES = [
 
 /** 采样行 → ECharts option（供 src/components/EChart.vue 消费；颜色走组件默认中性调色板，不在此硬编码） */
 export function buildRedisDataChartOption(rows: RedisDataRow[]): Record<string, unknown> {
+  const throughput = new Set(['speed', 'inputKbps', 'outputKbps']);
   return {
     tooltip: { trigger: 'axis' },
     legend: { data: REDIS_DATA_SERIES.map((s) => s.label) },
-    grid: { left: 56, right: 24, top: 40, bottom: 40 },
+    grid: { left: 56, right: 56, top: 40, bottom: 40 },
     xAxis: { type: 'category', data: rows.map((r) => r.sampledAt) },
-    yAxis: { type: 'value' },
+    // 吞吐（操作/流量）与资源占用分轴，避免内存/Keys 与速率互相压扁
+    yAxis: [
+      { type: 'value', name: '速率/流量' },
+      { type: 'value', name: '资源', position: 'right', splitLine: { show: false } },
+    ],
     series: REDIS_DATA_SERIES.map((s) => ({
       name: s.label,
       type: 'line',
       showSymbol: false,
+      yAxisIndex: throughput.has(s.key) ? 0 : 1,
       data: rows.map((r) => num(r[s.key])),
     })),
   };

@@ -191,12 +191,6 @@ export async function retryDayStat(request: Req, ids: number[]): Promise<string>
   return typeof res?.message === 'string' ? res.message : '已提交重算';
 }
 
-/** 分钟轴标签 '2026-11-03 10:05:00' → '10:05' */
-export function minuteLabel(t: string): string {
-  const m = /\d{2}:\d{2}/.exec(t);
-  return m ? m[0] : t;
-}
-
 export interface ChartPalette {
   /** 主色（调用量） */
   primary: string;
@@ -213,14 +207,18 @@ export interface ChartPalette {
 /** 调用/错误双序列折线 option（左轴次数；错误数同一轴，0 时也画） */
 export function dayCallsChartOption(rows: DayStatRow[], c: ChartPalette): Record<string, unknown> {
   return {
-    grid: { left: 40, right: 16, top: 32, bottom: 24 },
+    grid: { left: 40, right: 40, top: 32, bottom: 24 },
     tooltip: { trigger: 'axis' },
     legend: { top: 0, textStyle: { color: c.axis } },
     xAxis: { type: 'category', data: rows.map((r) => r.statDate), axisLabel: { color: c.axis }, axisLine: { lineStyle: { color: c.splitLine } } },
-    yAxis: { type: 'value', axisLabel: { color: c.axis }, splitLine: { lineStyle: { color: c.splitLine } } },
+    // 调用次数与错误数量级差异大，错误数走次轴，避免被压平
+    yAxis: [
+      { type: 'value', axisLabel: { color: c.axis }, splitLine: { lineStyle: { color: c.splitLine } } },
+      { type: 'value', axisLabel: { color: c.axis }, splitLine: { show: false } },
+    ],
     series: [
       { name: '调用次数', type: 'line', smooth: true, showSymbol: false, data: rows.map((r) => r.total), lineStyle: { color: c.primary }, itemStyle: { color: c.primary } },
-      { name: '错误数', type: 'line', smooth: true, showSymbol: false, data: rows.map((r) => r.errors), lineStyle: { color: c.danger }, itemStyle: { color: c.danger } },
+      { name: '错误数', type: 'line', smooth: true, showSymbol: false, yAxisIndex: 1, data: rows.map((r) => r.errors), lineStyle: { color: c.danger }, itemStyle: { color: c.danger } },
     ],
   };
 }
@@ -228,14 +226,18 @@ export function dayCallsChartOption(rows: DayStatRow[], c: ChartPalette): Record
 /** 耗时 option：平均/最大/最小三条 */
 export function dayCostChartOption(rows: DayStatRow[], c: ChartPalette): Record<string, unknown> {
   return {
-    grid: { left: 40, right: 16, top: 32, bottom: 24 },
+    grid: { left: 40, right: 40, top: 32, bottom: 24 },
     tooltip: { trigger: 'axis', valueFormatter: (v: unknown) => `${v} ms` },
     legend: { top: 0, textStyle: { color: c.axis } },
     xAxis: { type: 'category', data: rows.map((r) => r.statDate), axisLabel: { color: c.axis }, axisLine: { lineStyle: { color: c.splitLine } } },
-    yAxis: { type: 'value', axisLabel: { color: c.axis }, splitLine: { lineStyle: { color: c.splitLine } } },
+    // 最大耗时与平均/最小耗时可能相差几个数量级，最大值走次轴
+    yAxis: [
+      { type: 'value', axisLabel: { color: c.axis }, splitLine: { lineStyle: { color: c.splitLine } } },
+      { type: 'value', axisLabel: { color: c.axis }, splitLine: { show: false } },
+    ],
     series: [
       { name: '平均耗时', type: 'line', smooth: true, showSymbol: false, data: rows.map((r) => r.cost), lineStyle: { color: c.cost }, itemStyle: { color: c.cost } },
-      { name: '最大耗时', type: 'line', smooth: true, showSymbol: false, data: rows.map((r) => r.maxCost), lineStyle: { color: c.costRange, type: 'dashed' }, itemStyle: { color: c.costRange } },
+      { name: '最大耗时', type: 'line', smooth: true, showSymbol: false, yAxisIndex: 1, data: rows.map((r) => r.maxCost), lineStyle: { color: c.costRange, type: 'dashed' }, itemStyle: { color: c.costRange } },
       { name: '最小耗时', type: 'line', smooth: true, showSymbol: false, data: rows.map((r) => r.minCost), lineStyle: { color: c.costRange, type: 'dotted' }, itemStyle: { color: c.costRange } },
     ],
   };
@@ -244,14 +246,18 @@ export function dayCostChartOption(rows: DayStatRow[], c: ChartPalette): Record<
 /** 最近 24h 分钟序列 option：调用/错误双序列 */
 export function minuteChartOption(rows: MinuteStatRow[], c: ChartPalette): Record<string, unknown> {
   return {
-    grid: { left: 40, right: 16, top: 32, bottom: 24 },
+    grid: { left: 40, right: 40, top: 32, bottom: 24 },
     tooltip: { trigger: 'axis' },
     legend: { top: 0, textStyle: { color: c.axis } },
-    xAxis: { type: 'category', data: rows.map((r) => minuteLabel(r.statTime)), axisLabel: { color: c.axis }, axisLine: { lineStyle: { color: c.splitLine } } },
-    yAxis: { type: 'value', axisLabel: { color: c.axis }, splitLine: { lineStyle: { color: c.splitLine } } },
+    xAxis: { type: 'category', data: rows.map((r) => r.statTime), axisLabel: { color: c.axis }, axisLine: { lineStyle: { color: c.splitLine } } },
+    // 调用次数与错误数量级差异大，错误数走次轴，避免被压平
+    yAxis: [
+      { type: 'value', axisLabel: { color: c.axis }, splitLine: { lineStyle: { color: c.splitLine } } },
+      { type: 'value', axisLabel: { color: c.axis }, splitLine: { show: false } },
+    ],
     series: [
       { name: '调用次数', type: 'line', smooth: true, showSymbol: false, data: rows.map((r) => r.total), lineStyle: { color: c.primary }, itemStyle: { color: c.primary } },
-      { name: '错误数', type: 'line', smooth: true, showSymbol: false, data: rows.map((r) => r.errors), lineStyle: { color: c.danger }, itemStyle: { color: c.danger } },
+      { name: '错误数', type: 'line', smooth: true, showSymbol: false, yAxisIndex: 1, data: rows.map((r) => r.errors), lineStyle: { color: c.danger }, itemStyle: { color: c.danger } },
     ],
   };
 }

@@ -13,7 +13,6 @@
 //   - 总计行明示「本页合计」，不冒充分页总量。
 import { okRes, type Req } from '../../../apps/stardust/src/views/Stardust/appsModel.ts';
 import { localDateStr } from './daystat.logic.ts';
-import { shortStatTime } from './traceStat.logic.ts';
 
 type Rec = Record<string, unknown>;
 
@@ -127,7 +126,7 @@ export function showTraceDataCharts(itemId: number, rows: TraceDataRow[]): boole
   return itemId > 0 && rows.length > 1;
 }
 
-const CHART_GRID = { left: 40, right: 16, top: 32, bottom: 24 } as const;
+const CHART_GRID = { left: 40, right: 40, top: 32, bottom: 24 } as const;
 
 function baseAxis(c: TraceDataChartPalette, labels: string[]): Record<string, unknown> {
   return {
@@ -161,10 +160,11 @@ export function traceDataNameBar(rows: TraceDataRow[], c: TraceDataChartPalette)
     tooltip: { trigger: 'axis' },
     legend: { top: 0, textStyle: { color: c.axis } },
     xAxis: baseAxis(c, top.map(([name]) => name)),
-    yAxis: baseYAxis(c),
+    // 调用次数与错误数量级差异大，错误数走次轴
+    yAxis: [baseYAxis(c), { ...baseYAxis(c), splitLine: { show: false } }],
     series: [
       { name: '调用次数', type: 'bar', data: top.map(([, v]) => v.total), itemStyle: { color: c.primary } },
-      { name: '错误数', type: 'bar', data: top.map(([, v]) => v.errors), itemStyle: { color: c.danger } },
+      { name: '错误数', type: 'bar', yAxisIndex: 1, data: top.map(([, v]) => v.errors), itemStyle: { color: c.danger } },
     ],
   };
 }
@@ -187,7 +187,7 @@ export function traceDataCostLine(rows: TraceDataRow[], c: TraceDataChartPalette
     grid: { ...CHART_GRID },
     tooltip: { trigger: 'axis' },
     legend: { top: 0, textStyle: { color: c.axis } },
-    xAxis: baseAxis(c, sorted.map(([h]) => shortStatTime(h))),
+    xAxis: baseAxis(c, sorted.map(([h]) => h)),
     yAxis: baseYAxis(c),
     series: [
       { name: '平均耗时(ms)', type: 'line', smooth: true, showSymbol: false, data, lineStyle: { color: c.primary }, itemStyle: { color: c.primary } },

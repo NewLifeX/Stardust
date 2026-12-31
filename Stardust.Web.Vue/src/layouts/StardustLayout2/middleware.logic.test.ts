@@ -666,7 +666,7 @@ describe('buildRedisDataChartOption（C03 定稿裁定②：六序列不含 Comm
     const opt = buildRedisDataChartOption(rows) as {
       legend: { data: string[] };
       xAxis: { data: string[] };
-      series: { name: string; type: string; data: number[] }[];
+      series: { name: string; type: string; data: number[]; yAxisIndex?: number }[];
     };
     expect(opt.legend.data).toEqual(['速度', '入流量', '出流量', '连接数', '已用内存', 'Keys 数']);
     expect(opt.legend.data).not.toContain('命令数');
@@ -676,6 +676,8 @@ describe('buildRedisDataChartOption（C03 定稿裁定②：六序列不含 Comm
     expect(opt.series.every((s) => s.type === 'line')).toBe(true);
     expect(opt.series[0].data).toEqual([1, 7]);
     expect(opt.series[5].data).toEqual([6, 12]);
+    expect(opt.series[0].yAxisIndex).toBe(0);
+    expect(opt.series[3].yAxisIndex).toBe(1);
   });
 
   it('空行：X 轴与序列数据为空数组（B1 空态由卡片渲染文案）', () => {

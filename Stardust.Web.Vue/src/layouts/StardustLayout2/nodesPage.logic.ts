@@ -432,9 +432,11 @@ export function sampleEvenly<T>(rows: T[], max: number): T[] {
   return out;
 }
 
+import { isPercentSeriesName, percentValueFormatter } from '@/utils/valueAxis';
+
 /** 13 序列定义（迁移页 legend 原文 + 后端字段；scale=百分比字段 ×100，其余原值） */
 export const NODE_DATA_SERIES: readonly { key: string; field: string; scale: number }[] = [
-  { key: '系统负载(%)', field: 'SystemLoad', scale: 100 },
+  { key: '系统负载', field: 'SystemLoad', scale: 1 },
   { key: 'CPU率(%)', field: 'CpuRate', scale: 100 },
   { key: '空闲内存(M)', field: 'FreeMemory', scale: 1 },
   { key: '可用磁盘(M)', field: 'AvailableFreeSpace', scale: 1 },
@@ -493,13 +495,35 @@ export function toNodeDataChart(rows: Rec[], maxPoints = 1440): NodeDataChart {
 
 /** 采样行 → ECharts option（供 src/components/EChart.vue；单 Y 轴，颜色走组件默认调色板） */
 export function buildNodeDataChartOption(chart: NodeDataChart): Record<string, unknown> {
+  const hasPercent = chart.series.some((s) => isPercentSeriesName(s.name));
   return {
     tooltip: { trigger: 'axis' },
     legend: { data: chart.series.map((s) => s.name), type: 'scroll', bottom: 0 },
-    grid: { left: 48, right: 24, top: 24, bottom: 56, containLabel: true },
+    grid: { left: 48, right: hasPercent ? 56 : 24, top: 24, bottom: 56, containLabel: true },
     xAxis: { type: 'category', boundaryGap: false, data: chart.times },
-    yAxis: { type: 'value' },
-    series: chart.series.map((s) => ({ name: s.name, type: 'line', smooth: true, showSymbol: false, data: s.values })),
+    // 百分比指标与非百分比指标分轴：百分比保持 0~100，其余指标按自身量级缩放
+    yAxis: hasPercent
+      ? [
+        {
+          type: 'value',
+          name: '百分比(%)',
+          min: 0,
+          max: 100,
+          axisLabel: { formatter: (v: number) => `${v}%` },
+          splitLine: { show: false },
+        },
+        { type: 'value', name: '指标' },
+      ]
+      : { type: 'value' },
+    series: chart.series.map((s) => ({
+      name: s.name,
+      type: 'line',
+      smooth: true,
+      showSymbol: false,
+      yAxisIndex: hasPercent && !isPercentSeriesName(s.name) ? 1 : 0,
+      data: s.values,
+      ...(isPercentSeriesName(s.name) ? { tooltip: { valueFormatter: percentValueFormatter } } : {}),
+    })),
   };
 }
 

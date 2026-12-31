@@ -165,13 +165,15 @@ describe('traceDataNameBar', () => {
     const o = traceDataNameBar(BASE_ROWS, { primary: '#c0', danger: '#d0', axis: '#a0', splitLine: '#s0' });
     const xAxis = o.xAxis as { data: string[] };
     expect(xAxis.data).toEqual(['GET /api/user', 'POST /api/order']);
-    const series = o.series as Array<{ name: string; type: string; data: number[] }>;
+    const series = o.series as Array<{ name: string; type: string; data: number[]; yAxisIndex?: number }>;
     expect(series).toHaveLength(2);
     expect(series[0].name).toBe('调用次数');
     expect(series[0].type).toBe('bar');
     expect(series[0].data).toEqual([15, 11]);
     expect(series[1].name).toBe('错误数');
     expect(series[1].data).toEqual([3, 4]);
+    expect(series[1].yAxisIndex).toBe(1);
+    expect(o.yAxis as unknown[]).toHaveLength(2);
   });
 
   it('Top10 截断：12 个操作名只留调用量前 10', () => {
@@ -188,10 +190,10 @@ describe('traceDataNameBar', () => {
 });
 
 describe('traceDataCostLine', () => {
-  it('按 StatHour 升序分组，组内 Total 加权平均 Cost，X 轴截 HH:mm', () => {
+  it('按 StatHour 升序分组，组内 Total 加权平均 Cost，X 轴保留完整 StatHour', () => {
     const o = traceDataCostLine(BASE_ROWS, { primary: '#c0', danger: '#d0', axis: '#a0', splitLine: '#s0' });
     const xAxis = o.xAxis as { data: string[] };
-    expect(xAxis.data).toEqual(['08:00', '09:00', '10:00']);
+    expect(xAxis.data).toEqual(['2026-11-09 08:00:00', '2026-11-09 09:00:00', '2026-11-09 10:00:00']);
     const series = o.series as Array<{ name: string; type: string; data: number[] }>;
     expect(series).toHaveLength(1);
     expect(series[0].type).toBe('line');

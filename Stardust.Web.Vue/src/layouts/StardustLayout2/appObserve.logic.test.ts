@@ -58,7 +58,7 @@ describe('行映射', () => {
     expect(toCommandRows([{ Id: 3, Command: 'app/start', Status: 1, Result: 'ok' }])[0]).toMatchObject({
       id: 3, command: 'app/start', status: '1', result: 'ok',
     });
-    expect(toMeterRows([{ Id: 4, ClientId: 'c1', NodeId: 9, Memory: 1024, CpuUsage: 12.5, Time: '' , CreateTime: 't' }])[0]).toMatchObject({
+    expect(toMeterRows([{ Id: 4, ClientId: 'c1', NodeId: 9, Memory: 1024, CpuUsage: 0.125, Time: '' , CreateTime: 't' }])[0]).toMatchObject({
       clientId: 'c1', node: '#9', memory: 1024, cpu: 12.5, time: 't',
     });
     expect(toServiceRows([{ Id: 5, ServiceName: 'api', Client: 'c', Enable: false, Address: 'http://x' }])[0]).toMatchObject({
