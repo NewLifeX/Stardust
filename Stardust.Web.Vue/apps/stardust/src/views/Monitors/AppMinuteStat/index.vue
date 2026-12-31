@@ -136,9 +136,10 @@ function getSummaries(param: { columns: any[]; data: Row[] }): string[] {
 
 /** ECharts 图1：调用次数轴（Total / Errors 次轴） */
 const chartOption1 = computed<Record<string, unknown>>(() => {
-  const times = rows.value.map((r) => formatMinute(r.StatTime));
-  const totals = rows.value.map((r) => Number(r.Total ?? 0));
-  const errors = rows.value.map((r) => Number(r.Errors ?? 0));
+  const ordered = [...rows.value].sort((a, b) => String(a.StatTime ?? '').localeCompare(String(b.StatTime ?? '')));
+  const times = ordered.map((r) => formatMinute(r.StatTime));
+  const totals = ordered.map((r) => Number(r.Total ?? 0));
+  const errors = ordered.map((r) => Number(r.Errors ?? 0));
   return {
     tooltip: { trigger: 'axis' },
     legend: { data: ['调用次数', '错误数'], bottom: 0 },
@@ -157,10 +158,11 @@ const chartOption1 = computed<Record<string, unknown>>(() => {
 
 /** ECharts 图2：耗时轴（Cost / MinCost / MaxCost 次轴） */
 const chartOption2 = computed<Record<string, unknown>>(() => {
-  const times = rows.value.map((r) => formatMinute(r.StatTime));
-  const costs = rows.value.map((r) => Number(r.Cost ?? 0));
-  const minCosts = rows.value.map((r) => Number(r.MinCost ?? 0));
-  const maxCosts = rows.value.map((r) => Number(r.MaxCost ?? 0));
+  const ordered = [...rows.value].sort((a, b) => String(a.StatTime ?? '').localeCompare(String(b.StatTime ?? '')));
+  const times = ordered.map((r) => formatMinute(r.StatTime));
+  const costs = ordered.map((r) => Number(r.Cost ?? 0));
+  const minCosts = ordered.map((r) => Number(r.MinCost ?? 0));
+  const maxCosts = ordered.map((r) => Number(r.MaxCost ?? 0));
   return {
     tooltip: { trigger: 'axis' },
     legend: { data: ['平均耗时(ms)', '最小耗时(ms)', '最大耗时(ms)'], bottom: 0 },

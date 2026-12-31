@@ -62,8 +62,8 @@ export function sortByTime(rows: MinuteStatLite[]): MinuteStatLite[] {
 }
 
 export function labelOf(r: MinuteStatLite): string {
-  const hit = timeOf(r).match(/(\d{2}:\d{2})/)
-  return hit ? hit[1] : timeOf(r).slice(-5)
+  // 保留完整时间，交给 EChart 时间轴统一格式化为 HH:mm / MM-dd
+  return timeOf(r)
 }
 
 /** 全局 QPS（Total 视作每分钟请求数） */

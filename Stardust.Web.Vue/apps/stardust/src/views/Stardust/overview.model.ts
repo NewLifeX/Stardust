@@ -275,14 +275,6 @@ export interface Topology {
   edges: TopoEdge[]
 }
 
-/** 时间串 → HH:mm */
-function toHM(iso: string | undefined): string {
-  if (!iso) return '--:--'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '--:--'
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-}
-
 /** 持续秒数 → 中文时长（x 分钟 / x 小时） */
 export function formatDuration(seconds: number | undefined): string {
   if (!seconds || seconds <= 0) return '持续中'
@@ -450,7 +442,8 @@ export function buildAppHealth(
 
 /** 整体流量趋势：按桶输出 QPS 序列（Total/300s），供 ECharts 折线图 */
 export function buildTrafficSeries(buckets: MinuteBucket[]): TrafficPoint[] {
-  return buckets.map((b) => ({ time: toHM(b.time), qps: Number((b.total / 300).toFixed(1)) }))
+  // 保留完整日期字符串，由 EChart 时间轴统一格式化为 HH:mm / MM-dd，提示框保留完整时间
+  return buckets.map((b) => ({ time: b.time, qps: Number((b.total / 300).toFixed(1)) }))
 }
 
 /** 单应用运行指标（拓扑 Inspector 用）：按 AppName 取最近一条分钟统计，QPS=Total/300s（5分钟桶）；P99 用平均耗时逼近 */

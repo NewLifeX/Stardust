@@ -106,20 +106,62 @@ function cellText(row: Row, key: string): string {
   return String(v);
 }
 
-/** ECharts option：X=CreateTime，Y=多指标曲线 */
-const chartOption = computed<Record<string, unknown>>(() => {
-  const times = rows.value.map((r) => formatTime(r.CreateTime));
-  const speed = rows.value.map((r) => Number(r.Speed ?? 0));
-  const clients = rows.value.map((r) => Number(r.ConnectedClients ?? 0));
-  const memory = rows.value.map((r) => Number(r.UsedMemory ?? 0));
-  const keys = rows.value.map((r) => Number(r.Keys ?? 0));
-  const input = rows.value.map((r) => Number(r.InputKbps ?? 0));
-  const output = rows.value.map((r) => Number(r.OutputKbps ?? 0));
+/** 吞吐曲线：每秒操作与入出流量（流量走次轴，避免与操作速率互相压扁） */
+const throughputOption = computed<Record<string, unknown>>(() => {
+  const ordered = [...rows.value].sort((a, b) => String(a.CreateTime ?? '').localeCompare(String(b.CreateTime ?? '')));
+  const times = ordered.map((r) => formatTime(r.CreateTime));
+  const speed = ordered.map((r) => Number(r.Speed ?? 0));
+  const input = ordered.map((r) => Number(r.InputKbps ?? 0));
+  const output = ordered.map((r) => Number(r.OutputKbps ?? 0));
 
   return {
     tooltip: { trigger: 'axis' },
     legend: {
-      data: ['每秒操作', '入流量', '出流量', '连接数', '已用内存(MB)', 'Keys数'],
+      data: ['每秒操作', '入流量', '出流量'],
+      bottom: 0,
+    },
+    grid: { left: 56, right: 56, top: 24, bottom: 56, containLabel: true },
+    xAxis: {
+      type: 'category',
+      boundaryGap: false,
+      data: times,
+      axisLabel: { color: '#606266' },
+    },
+    yAxis: [
+      {
+        type: 'value',
+        name: '操作/秒',
+        axisLabel: { color: '#606266' },
+        splitLine: { lineStyle: { color: '#EBEDF0' } },
+      },
+      {
+        type: 'value',
+        name: '流量(Kbps)',
+        position: 'right',
+        axisLabel: { color: '#606266' },
+        splitLine: { show: false },
+      },
+    ],
+    series: [
+      { name: '每秒操作', type: 'line', smooth: true, showSymbol: false, data: speed },
+      { name: '入流量', type: 'line', smooth: true, showSymbol: false, yAxisIndex: 1, data: input },
+      { name: '出流量', type: 'line', smooth: true, showSymbol: false, yAxisIndex: 1, data: output },
+    ],
+  };
+});
+
+/** 资源曲线：连接数 / 已用内存 / Keys 数（与吞吐分开） */
+const resourceOption = computed<Record<string, unknown>>(() => {
+  const ordered = [...rows.value].sort((a, b) => String(a.CreateTime ?? '').localeCompare(String(b.CreateTime ?? '')));
+  const times = ordered.map((r) => formatTime(r.CreateTime));
+  const clients = ordered.map((r) => Number(r.ConnectedClients ?? 0));
+  const memory = ordered.map((r) => Number(r.UsedMemory ?? 0));
+  const keys = ordered.map((r) => Number(r.Keys ?? 0));
+
+  return {
+    tooltip: { trigger: 'axis' },
+    legend: {
+      data: ['连接数', '已用内存(MB)', 'Keys数'],
       bottom: 0,
     },
     grid: { left: 56, right: 24, top: 24, bottom: 56, containLabel: true },
@@ -135,9 +177,6 @@ const chartOption = computed<Record<string, unknown>>(() => {
       splitLine: { lineStyle: { color: '#EBEDF0' } },
     },
     series: [
-      { name: '每秒操作', type: 'line', smooth: true, showSymbol: false, data: speed },
-      { name: '入流量', type: 'line', smooth: true, showSymbol: false, data: input },
-      { name: '出流量', type: 'line', smooth: true, showSymbol: false, data: output },
       { name: '连接数', type: 'line', smooth: true, showSymbol: false, data: clients },
       { name: '已用内存(MB)', type: 'line', smooth: true, showSymbol: false, data: memory },
       { name: 'Keys数', type: 'line', smooth: true, showSymbol: false, data: keys },
@@ -263,14 +302,19 @@ watch(rows, () => {}, { deep: true });
     <div class="lp-card">
       <div class="lp-card-header">
         <span class="lp-card-title">Redis 性能时序</span>
-        <span class="lp-card-sub">每秒操作 / 入出流量 / 连接数 / 已用内存 / Keys数</span>
+        <span class="lp-card-sub">吞吐 / 资源占用</span>
       </div>
       <div class="lp-card-body rdd-chart-body">
-        <EChart
-          v-if="hasData"
-          :option="chartOption"
-          height="360px"
-        />
+        <template v-if="hasData">
+          <EChart
+            :option="throughputOption"
+            height="320px"
+          />
+          <EChart
+            :option="resourceOption"
+            height="320px"
+          />
+        </template>
         <el-empty
           v-else
           description="暂无性能时序数据"

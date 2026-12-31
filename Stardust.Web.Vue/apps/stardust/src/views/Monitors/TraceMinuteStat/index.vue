@@ -145,32 +145,42 @@ function getSummaries(param: { columns: any[]; data: Row[] }): string[] {
 }
 
 const chartOption1 = computed<Record<string, unknown>>(() => {
-  const times = rows.value.map((r) => formatMinute(r.StatTime));
-  const totals = rows.value.map((r) => Number(r.Total ?? 0));
-  const errors = rows.value.map((r) => Number(r.Errors ?? 0));
-  const values = rows.value.map((r) => Number(r.TotalValue ?? 0));
+  const ordered = [...rows.value].sort((a, b) => String(a.StatTime ?? '').localeCompare(String(b.StatTime ?? '')));
+  const times = ordered.map((r) => formatMinute(r.StatTime));
+  const totals = ordered.map((r) => Number(r.Total ?? 0));
+  const errors = ordered.map((r) => Number(r.Errors ?? 0));
+  const values = ordered.map((r) => Number(r.TotalValue ?? 0));
+  const hasValue = values.some((v) => v !== 0);
+  const yAxis: Record<string, unknown>[] = [
+    { type: 'value', name: '调用次数', axisLabel: { color: '#606266' }, splitLine: { lineStyle: { color: '#EBEDF0' } } },
+    { type: 'value', name: '错误数', position: 'right', axisLabel: { color: '#606266' }, splitLine: { show: false } },
+  ];
+  const series: Record<string, unknown>[] = [
+    { name: '调用次数', type: 'line', smooth: true, showSymbol: false, data: totals },
+    { name: '错误数', type: 'line', smooth: true, showSymbol: false, yAxisIndex: 1, data: errors, itemStyle: { color: 'rgba(255,0,0,0.5)' } },
+  ];
+  const legend = ['调用次数', '错误数'];
+  if (hasValue) {
+    yAxis.push({ type: 'value', name: '数值', position: 'right', offset: 40, axisLabel: { color: '#606266' }, splitLine: { show: false } });
+    series.push({ name: '数值', type: 'line', smooth: true, showSymbol: false, yAxisIndex: 2, data: values });
+    legend.push('数值');
+  }
   return {
     tooltip: { trigger: 'axis' },
-    legend: { data: ['调用次数', '错误数', '数值'], bottom: 0 },
-    grid: { left: 48, right: 48, top: 24, bottom: 48, containLabel: true },
+    legend: { data: legend, bottom: 0 },
+    grid: { left: 48, right: hasValue ? 88 : 48, top: 24, bottom: 48, containLabel: true },
     xAxis: { type: 'category', boundaryGap: false, data: times, axisLabel: { color: '#606266' } },
-    yAxis: [
-      { type: 'value', name: '调用次数', axisLabel: { color: '#606266' }, splitLine: { lineStyle: { color: '#EBEDF0' } } },
-      { type: 'value', name: '错误数/数值', axisLabel: { color: '#606266' }, splitLine: { show: false } },
-    ],
-    series: [
-      { name: '调用次数', type: 'line', smooth: true, showSymbol: false, data: totals },
-      { name: '错误数', type: 'line', smooth: true, showSymbol: false, yAxisIndex: 1, data: errors, itemStyle: { color: 'rgba(255,0,0,0.5)' } },
-      { name: '数值', type: 'line', smooth: true, showSymbol: false, yAxisIndex: 1, data: values },
-    ],
+    yAxis,
+    series,
   };
 });
 
 const chartOption2 = computed<Record<string, unknown>>(() => {
-  const times = rows.value.map((r) => formatMinute(r.StatTime));
-  const costs = rows.value.map((r) => Number(r.Cost ?? 0));
-  const minCosts = rows.value.map((r) => Number(r.MinCost ?? 0));
-  const maxCosts = rows.value.map((r) => Number(r.MaxCost ?? 0));
+  const ordered = [...rows.value].sort((a, b) => String(a.StatTime ?? '').localeCompare(String(b.StatTime ?? '')));
+  const times = ordered.map((r) => formatMinute(r.StatTime));
+  const costs = ordered.map((r) => Number(r.Cost ?? 0));
+  const minCosts = ordered.map((r) => Number(r.MinCost ?? 0));
+  const maxCosts = ordered.map((r) => Number(r.MaxCost ?? 0));
   return {
     tooltip: { trigger: 'axis' },
     legend: { data: ['平均耗时(ms)', '最小耗时(ms)', '最大耗时(ms)'], bottom: 0 },

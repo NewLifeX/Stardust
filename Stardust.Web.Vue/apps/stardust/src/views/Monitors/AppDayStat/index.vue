@@ -170,16 +170,17 @@ function getSummaries(param: { columns: any[]; data: Row[] }): string[] {
 }
 
 const chartOption1 = computed<Record<string, unknown>>(() => {
-  const dates = rows.value.map((r) => formatDate(r.StatDate));
+  const ordered = [...rows.value].sort((a, b) => String(a.StatDate ?? '').localeCompare(String(b.StatDate ?? '')));
+  const dates = ordered.map((r) => formatDate(r.StatDate));
   const series: Record<string, unknown>[] = [
-    { name: '总次数', type: 'line', smooth: true, showSymbol: false, data: rows.value.map((r) => Number(r.Total ?? 0)) },
-    { name: '接口数', type: 'line', smooth: true, showSymbol: false, data: rows.value.map((r) => Number(r.Apis ?? 0)) },
-    { name: 'Http请求', type: 'line', smooth: true, showSymbol: false, data: rows.value.map((r) => Number(r.Https ?? 0)) },
-    { name: '数据库', type: 'line', smooth: true, showSymbol: false, data: rows.value.map((r) => Number(r.Dbs ?? 0)) },
-    { name: '消息队列', type: 'line', smooth: true, showSymbol: false, data: rows.value.map((r) => Number(r.Mqs ?? 0)) },
-    { name: 'Redis', type: 'line', smooth: true, showSymbol: false, data: rows.value.map((r) => Number(r.Redis ?? 0)) },
-    { name: '其它', type: 'line', smooth: true, showSymbol: false, data: rows.value.map((r) => Number(r.Others ?? 0)) },
-    { name: '错误数', type: 'line', smooth: true, showSymbol: false, yAxisIndex: 1, data: rows.value.map((r) => Number(r.Errors ?? 0)), itemStyle: { color: 'rgba(255,0,0,0.5)' } },
+    { name: '总次数', type: 'line', smooth: true, showSymbol: false, data: ordered.map((r) => Number(r.Total ?? 0)) },
+    { name: '接口数', type: 'line', smooth: true, showSymbol: false, data: ordered.map((r) => Number(r.Apis ?? 0)) },
+    { name: 'Http请求', type: 'line', smooth: true, showSymbol: false, data: ordered.map((r) => Number(r.Https ?? 0)) },
+    { name: '数据库', type: 'line', smooth: true, showSymbol: false, data: ordered.map((r) => Number(r.Dbs ?? 0)) },
+    { name: '消息队列', type: 'line', smooth: true, showSymbol: false, data: ordered.map((r) => Number(r.Mqs ?? 0)) },
+    { name: 'Redis', type: 'line', smooth: true, showSymbol: false, data: ordered.map((r) => Number(r.Redis ?? 0)) },
+    { name: '其它', type: 'line', smooth: true, showSymbol: false, data: ordered.map((r) => Number(r.Others ?? 0)) },
+    { name: '错误数', type: 'line', smooth: true, showSymbol: false, yAxisIndex: 1, data: ordered.map((r) => Number(r.Errors ?? 0)), itemStyle: { color: 'rgba(255,0,0,0.5)' } },
   ];
   return {
     tooltip: { trigger: 'axis' },
@@ -195,11 +196,12 @@ const chartOption1 = computed<Record<string, unknown>>(() => {
 });
 
 const chartOption2 = computed<Record<string, unknown>>(() => {
-  const dates = rows.value.map((r) => formatDate(r.StatDate));
+  const ordered = [...rows.value].sort((a, b) => String(a.StatDate ?? '').localeCompare(String(b.StatDate ?? '')));
+  const dates = ordered.map((r) => formatDate(r.StatDate));
   const series: Record<string, unknown>[] = [
-    { name: '平均耗时(ms)', type: 'line', smooth: true, showSymbol: false, data: rows.value.map((r) => Number(r.Cost ?? 0)) },
-    { name: '最小耗时(ms)', type: 'line', smooth: true, showSymbol: false, data: rows.value.map((r) => Number(r.MinCost ?? 0)) },
-    { name: '最大耗时(ms)', type: 'line', smooth: true, showSymbol: false, yAxisIndex: 1, data: rows.value.map((r) => Number(r.MaxCost ?? 0)) },
+    { name: '平均耗时(ms)', type: 'line', smooth: true, showSymbol: false, data: ordered.map((r) => Number(r.Cost ?? 0)) },
+    { name: '最小耗时(ms)', type: 'line', smooth: true, showSymbol: false, data: ordered.map((r) => Number(r.MinCost ?? 0)) },
+    { name: '最大耗时(ms)', type: 'line', smooth: true, showSymbol: false, yAxisIndex: 1, data: ordered.map((r) => Number(r.MaxCost ?? 0)) },
   ];
   return {
     tooltip: { trigger: 'axis' },

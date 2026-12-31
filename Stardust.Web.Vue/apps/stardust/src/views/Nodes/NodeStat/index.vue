@@ -110,10 +110,11 @@ function cellText(row: Row, key: string): string {
 
 /** ECharts option：X=StatDate，Y=Total/Actives/News 三条曲线 */
 const chartOption = computed<Record<string, unknown>>(() => {
-  const dates = rows.value.map((r) => formatDate(r.StatDate));
-  const totals = rows.value.map((r) => Number(r.Total ?? 0));
-  const actives = rows.value.map((r) => Number(r.Actives ?? 0));
-  const news = rows.value.map((r) => Number(r.News ?? 0));
+  const ordered = [...rows.value].sort((a, b) => String(a.StatDate ?? '').localeCompare(String(b.StatDate ?? '')));
+  const dates = ordered.map((r) => formatDate(r.StatDate));
+  const totals = ordered.map((r) => Number(r.Total ?? 0));
+  const actives = ordered.map((r) => Number(r.Actives ?? 0));
+  const news = ordered.map((r) => Number(r.News ?? 0));
 
   return {
     tooltip: { trigger: 'axis' },

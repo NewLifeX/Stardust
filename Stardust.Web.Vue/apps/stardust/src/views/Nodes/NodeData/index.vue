@@ -26,6 +26,7 @@
 import { ref, computed, onMounted } from 'vue';
 import EChart from '@/components/EChart.vue';
 import { usePageApi } from '@newlifex/cube-vue/core/composables/useCubeApi';
+import { percentValueFormatter } from '@/utils/valueAxis';
 
 const api = usePageApi('Nodes', 'NodeData');
 
@@ -74,7 +75,7 @@ type Col = {
 const ALL_COLUMNS: Col[] = [
   { name: 'NodeName', label: '节点', minWidth: 140 },
   { name: 'Name', label: '名称', minWidth: 160 },
-  { name: 'SystemLoad', label: '系统负载', minWidth: 90, align: 'right', itemType: 'percent' },
+  { name: 'SystemLoad', label: '系统负载', minWidth: 90, align: 'right' },
   { name: 'CpuRate', label: 'CPU率', minWidth: 90, align: 'right', itemType: 'percent' },
   { name: 'AvailableMemory', label: '可用内存(M)', minWidth: 100, align: 'right', itemType: 'GMK' },
   { name: 'FreeMemory', label: '空闲内存(M)', minWidth: 100, align: 'right', itemType: 'GMK' },
@@ -172,41 +173,76 @@ function cellText(row: Row, key: string): string {
   if (key === 'LocalTime' || key === 'CreateTime') return formatTime(v);
   if (key === 'UptimeName') return formatUptime(Number(v));
   if (key === 'UplinkSpeed' || key === 'DownlinkSpeed') return formatSpeed(v);
-  if (key === 'CpuRate' || key === 'SystemLoad' || key === 'DiskActiveTime' || key === 'Battery' || key === 'IntranetScore' || key === 'InternetScore')
+  if (key === 'CpuRate' || key === 'DiskActiveTime' || key === 'Battery' || key === 'IntranetScore' || key === 'InternetScore')
     return `${(Number(v) * 100).toFixed(1)}%`;
   if (key === 'AvailableMemory' || key === 'FreeMemory' || key === 'AvailableFreeSpace')
     return formatGMK(Number(v));
   return String(v);
 }
 
-/** ECharts option：X=LocalTime，Y=CPU率/内存/磁盘/网络/温度 多曲线（line） */
-const chartOption = computed<Record<string, unknown>>(() => {
+/** 资源利用率曲线（%）：百分比指标单独成图，保持 0~100 线性刻度 */
+const utilOption = computed<Record<string, unknown>>(() => {
   // 时间升序展示（后端默认 Id 降序 = 最新在前）
   const ordered = [...rows.value].sort(
     (a, b) => String(a.LocalTime ?? '').localeCompare(String(b.LocalTime ?? '')),
   );
   const times = ordered.map((r) => formatTime(r.LocalTime));
-  const systemLoad = ordered.map((r) => Number(r.SystemLoad ?? 0) * 100);
   const cpu = ordered.map((r) => Number(r.CpuRate ?? 0) * 100);
-  const freeMem = ordered.map((r) => Number(r.FreeMemory ?? 0));
-  const disk = ordered.map((r) => Number(r.AvailableFreeSpace ?? 0));
   const diskActive = ordered.map((r) => Number(r.DiskActiveTime ?? 0) * 100);
   const battery = ordered.map((r) => Number(r.Battery ?? 0) * 100);
-  const up = ordered.map((r) => Number(r.UplinkSpeed ?? 0));
-  const down = ordered.map((r) => Number(r.DownlinkSpeed ?? 0));
-  const temp = ordered.map((r) => Number(r.Temperature ?? 0));
-  const diskIops = ordered.map((r) => Number(r.DiskIOPS ?? 0));
-  const tcp = ordered.map((r) => Number(r.TcpConnections ?? 0));
   const intranet = ordered.map((r) => Number(r.IntranetScore ?? 0) * 100);
   const internet = ordered.map((r) => Number(r.InternetScore ?? 0) * 100);
 
   return {
     tooltip: { trigger: 'axis' },
     legend: {
-      data: [
-        '系统负载(%)', 'CPU率(%)', '空闲内存(M)', '可用磁盘(M)', '磁盘活动(%)',
-        '电量(%)', '上行(B/s)', '下行(B/s)', '温度', '磁盘IOPS', '连接数', '内网质量(%)', '外网质量(%)',
-      ],
+      data: ['CPU率(%)', '磁盘活动(%)', '电量(%)', '内网质量(%)', '外网质量(%)'],
+      bottom: 0,
+      type: 'scroll',
+    },
+    grid: { left: 48, right: 24, top: 24, bottom: 56, containLabel: true },
+    xAxis: {
+      type: 'category',
+      boundaryGap: false,
+      data: times,
+      axisLabel: { color: '#606266' },
+    },
+    yAxis: {
+      type: 'value',
+      min: 0,
+      max: 100,
+      axisLabel: { color: '#606266', formatter: (v: number) => `${v}%` },
+      splitLine: { lineStyle: { color: '#EBEDF0' } },
+    },
+    series: [
+      { name: 'CPU率(%)', type: 'line', smooth: true, showSymbol: false, data: cpu, tooltip: { valueFormatter: percentValueFormatter } },
+      { name: '磁盘活动(%)', type: 'line', smooth: true, showSymbol: false, data: diskActive, tooltip: { valueFormatter: percentValueFormatter } },
+      { name: '电量(%)', type: 'line', smooth: true, showSymbol: false, data: battery, tooltip: { valueFormatter: percentValueFormatter } },
+      { name: '内网质量(%)', type: 'line', smooth: true, showSymbol: false, data: intranet, tooltip: { valueFormatter: percentValueFormatter } },
+      { name: '外网质量(%)', type: 'line', smooth: true, showSymbol: false, data: internet, tooltip: { valueFormatter: percentValueFormatter } },
+    ],
+  };
+});
+
+/** 系统负载、内存/磁盘、网络与温度曲线（与百分比指标分开，避免量级互相压扁） */
+const systemOption = computed<Record<string, unknown>>(() => {
+  const ordered = [...rows.value].sort(
+    (a, b) => String(a.LocalTime ?? '').localeCompare(String(b.LocalTime ?? '')),
+  );
+  const times = ordered.map((r) => formatTime(r.LocalTime));
+  const systemLoad = ordered.map((r) => Number(r.SystemLoad ?? 0));
+  const freeMem = ordered.map((r) => Number(r.FreeMemory ?? 0));
+  const disk = ordered.map((r) => Number(r.AvailableFreeSpace ?? 0));
+  const up = ordered.map((r) => Number(r.UplinkSpeed ?? 0));
+  const down = ordered.map((r) => Number(r.DownlinkSpeed ?? 0));
+  const temp = ordered.map((r) => Number(r.Temperature ?? 0));
+  const diskIops = ordered.map((r) => Number(r.DiskIOPS ?? 0));
+  const tcp = ordered.map((r) => Number(r.TcpConnections ?? 0));
+
+  return {
+    tooltip: { trigger: 'axis' },
+    legend: {
+      data: ['系统负载', '空闲内存(M)', '可用磁盘(M)', '上行(B/s)', '下行(B/s)', '温度', '磁盘IOPS', '连接数'],
       bottom: 0,
       type: 'scroll',
     },
@@ -223,19 +259,14 @@ const chartOption = computed<Record<string, unknown>>(() => {
       splitLine: { lineStyle: { color: '#EBEDF0' } },
     },
     series: [
-      { name: '系统负载(%)', type: 'line', smooth: true, showSymbol: false, data: systemLoad },
-      { name: 'CPU率(%)', type: 'line', smooth: true, showSymbol: false, data: cpu },
+      { name: '系统负载', type: 'line', smooth: true, showSymbol: false, data: systemLoad },
       { name: '空闲内存(M)', type: 'line', smooth: true, showSymbol: false, data: freeMem },
       { name: '可用磁盘(M)', type: 'line', smooth: true, showSymbol: false, data: disk },
-      { name: '磁盘活动(%)', type: 'line', smooth: true, showSymbol: false, data: diskActive },
-      { name: '电量(%)', type: 'line', smooth: true, showSymbol: false, data: battery },
       { name: '上行(B/s)', type: 'line', smooth: true, showSymbol: false, data: up },
       { name: '下行(B/s)', type: 'line', smooth: true, showSymbol: false, data: down },
       { name: '温度', type: 'line', smooth: true, showSymbol: false, data: temp },
       { name: '磁盘IOPS', type: 'line', smooth: true, showSymbol: false, data: diskIops },
       { name: '连接数', type: 'line', smooth: true, showSymbol: false, data: tcp },
-      { name: '内网质量(%)', type: 'line', smooth: true, showSymbol: false, data: intranet },
-      { name: '外网质量(%)', type: 'line', smooth: true, showSymbol: false, data: internet },
     ],
   };
 });
@@ -355,14 +386,19 @@ onMounted(async () => {
     <div class="lp-card">
       <div class="lp-card-header">
         <span class="lp-card-title">节点性能时序曲线</span>
-        <span class="lp-card-sub">CPU率 / 内存 / 磁盘 / 网络 / 温度</span>
+        <span class="lp-card-sub">资源利用率(%) / 系统与网络</span>
       </div>
       <div class="lp-card-body nd-chart-body">
-        <EChart
-          v-if="hasData"
-          :option="chartOption"
-          height="360px"
-        />
+        <template v-if="hasData">
+          <EChart
+            :option="utilOption"
+            height="320px"
+          />
+          <EChart
+            :option="systemOption"
+            height="320px"
+          />
+        </template>
         <el-empty
           v-else
           description="暂无性能数据"

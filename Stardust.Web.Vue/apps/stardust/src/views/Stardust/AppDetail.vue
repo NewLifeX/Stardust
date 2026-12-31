@@ -18,6 +18,7 @@ import * as m from './appsModel'
 import StatusPill from '@/layouts/StardustLayout/components/StatusPill.vue'
 import EmptyState from '@/layouts/StardustLayout/components/EmptyState.vue'
 import EChart from '@/components/EChart.vue'
+import { percentValueFormatter } from '@/utils/valueAxis'
 import { stardustContext, environmentLabel } from '@/stores/stardustContext'
 
 const route = useRoute()
@@ -87,7 +88,7 @@ const chartOption = computed<Record<string, unknown>>(() => {
     grid: { left: 44, right: 44, top: 28, bottom: 28, containLabel: true },
     tooltip: { trigger: 'axis' },
     legend: { data: ['QPS', '错误率 %'], right: 0, top: 0, textStyle: { fontSize: 11 } },
-    xAxis: { type: 'category', boundaryGap: false, data: rows.map((r) => m.fmtMinute(r.statTime)) },
+    xAxis: { type: 'category', boundaryGap: false, data: rows.map((r) => String(r.statTime ?? '')) },
     yAxis: [
       { type: 'value', name: 'QPS', nameTextStyle: { fontSize: 10 } },
       { type: 'value', name: '错误率 %', nameTextStyle: { fontSize: 10 }, splitLine: { show: false } },
@@ -110,6 +111,7 @@ const chartOption = computed<Record<string, unknown>>(() => {
         yAxisIndex: 1,
         data: rows.map((r) => Number(((Number(r.errors ?? 0) / Math.max(Number(r.total ?? 1), 1)) * 100).toFixed(3))),
         lineStyle: { width: 1.5 },
+        tooltip: { valueFormatter: percentValueFormatter },
       },
     ],
   }

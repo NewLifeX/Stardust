@@ -19,6 +19,7 @@
  */
 import { ref, computed, onMounted } from 'vue';
 import EChart from '@/components/EChart.vue';
+import { percentValueFormatter } from '@/utils/valueAxis';
 import { usePageApi } from '@newlifex/cube-vue/core/composables/useCubeApi';
 import type { FieldMeta } from '@newlifex/cube-vue/core/types/field';
 
@@ -94,62 +95,18 @@ function cellText(row: Row, key: string): string {
   return String(v);
 }
 
-/** ECharts option：X=Time，Y=内存/CPU负载/线程/句柄/连接/堆/GC 多指标曲线 */
-const chartOption = computed<Record<string, unknown>>(() => {
+/** 内存/堆与 CPU 负载曲线：CPU 百分比独立右轴，避免与 MB 混轴 */
+const memoryOption = computed<Record<string, unknown>>(() => {
   // 按采集时间升序
   const sorted = [...rows.value].sort(
     (a, b) => String(a.Time ?? '').localeCompare(String(b.Time ?? '')),
   );
   const times = sorted.map((r) => formatDateTime(r.Time));
 
-  // 值指标（左侧轴） & 百分比指标（右侧轴：CPU负载）
-  // 对齐 MVC AppMeterController.Search 的 chart.Add 系列顺序：
-  // Memory / CpuUsage(右轴) / Threads / AvailableThreads / PendingItems / CompletedItems / Handles / Connections / HeapSize / GCCount
-  const valueMetrics: Array<{ key: keyof Row; label: string }> = [
-    { key: 'Memory', label: '内存(M)' },
-    { key: 'Threads', label: '线程数' },
-    { key: 'AvailableThreads', label: '活跃线程' },
-    { key: 'PendingItems', label: '挂起任务' },
-    { key: 'CompletedItems', label: '完成任务' },
-    { key: 'Handles', label: '句柄数' },
-    { key: 'Connections', label: '连接数' },
-    { key: 'HeapSize', label: '堆内存(M)' },
-    { key: 'GCCount', label: 'GC次数' },
-  ];
-  const pctMetrics: Array<{ key: keyof Row; label: string }> = [
-    { key: 'CpuUsage', label: 'CPU负载(%)' },
-  ];
-
-  const legendData: string[] = [];
-  const series: Record<string, unknown>[] = [];
-
-  for (const m of valueMetrics) {
-    legendData.push(m.label);
-    series.push({
-      name: m.label,
-      type: 'line',
-      smooth: true,
-      showSymbol: false,
-      yAxisIndex: 0,
-      data: sorted.map((r) => Number(r[m.key] ?? 0)),
-    });
-  }
-  for (const m of pctMetrics) {
-    legendData.push(m.label);
-    series.push({
-      name: m.label,
-      type: 'line',
-      smooth: true,
-      showSymbol: false,
-      yAxisIndex: 1,
-      data: sorted.map((r) => Number(r[m.key] ?? 0)),
-    });
-  }
-
   return {
     tooltip: { trigger: 'axis' },
-    legend: { data: legendData, bottom: 0, type: 'scroll' },
-    grid: { left: 48, right: 48, top: 24, bottom: 48, containLabel: true },
+    legend: { data: ['内存(M)', '堆内存(M)', 'CPU负载(%)'], bottom: 0, type: 'scroll' },
+    grid: { left: 48, right: 56, top: 24, bottom: 48, containLabel: true },
     xAxis: {
       type: 'category',
       boundaryGap: false,
@@ -159,18 +116,88 @@ const chartOption = computed<Record<string, unknown>>(() => {
     yAxis: [
       {
         type: 'value',
-        name: '指标',
+        name: '内存(M)',
         axisLabel: { color: '#606266' },
         splitLine: { lineStyle: { color: '#EBEDF0' } },
       },
       {
         type: 'value',
-        name: '百分比(%)',
+        name: 'CPU(%)',
         axisLabel: { color: '#606266', formatter: '{value}%' },
         splitLine: { show: false },
       },
     ],
-    series,
+    series: [
+      {
+        name: '内存(M)',
+        type: 'line',
+        smooth: true,
+        showSymbol: false,
+        yAxisIndex: 0,
+        data: sorted.map((r) => Number(r.Memory ?? 0)),
+        tooltip: { valueFormatter: (v: unknown) => `${v} MB` },
+      },
+      {
+        name: '堆内存(M)',
+        type: 'line',
+        smooth: true,
+        showSymbol: false,
+        yAxisIndex: 0,
+        data: sorted.map((r) => Number(r.HeapSize ?? 0)),
+        tooltip: { valueFormatter: (v: unknown) => `${v} MB` },
+      },
+      {
+        name: 'CPU负载(%)',
+        type: 'line',
+        smooth: true,
+        showSymbol: false,
+        yAxisIndex: 1,
+        data: sorted.map((r) => Number(r.CpuUsage ?? 0) * 100),
+        tooltip: { valueFormatter: percentValueFormatter },
+      },
+    ],
+  };
+});
+
+/** 线程与连接计数曲线（无百分比的性能计数单独成图） */
+const counterOption = computed<Record<string, unknown>>(() => {
+  const sorted = [...rows.value].sort(
+    (a, b) => String(a.Time ?? '').localeCompare(String(b.Time ?? '')),
+  );
+  const times = sorted.map((r) => formatDateTime(r.Time));
+  const metrics: Array<{ key: keyof Row; label: string }> = [
+    { key: 'Threads', label: '线程数' },
+    { key: 'AvailableThreads', label: '活跃线程' },
+    { key: 'PendingItems', label: '挂起任务' },
+    { key: 'CompletedItems', label: '完成任务' },
+    { key: 'Handles', label: '句柄数' },
+    { key: 'Connections', label: '连接数' },
+    { key: 'GCCount', label: 'GC次数' },
+  ];
+
+  return {
+    tooltip: { trigger: 'axis' },
+    legend: { data: metrics.map((m) => m.label), bottom: 0, type: 'scroll' },
+    grid: { left: 48, right: 24, top: 24, bottom: 48, containLabel: true },
+    xAxis: {
+      type: 'category',
+      boundaryGap: false,
+      data: times,
+      axisLabel: { color: '#606266' },
+    },
+    yAxis: {
+      type: 'value',
+      name: '数量',
+      axisLabel: { color: '#606266' },
+      splitLine: { lineStyle: { color: '#EBEDF0' } },
+    },
+    series: metrics.map((m) => ({
+      name: m.label,
+      type: 'line',
+      smooth: true,
+      showSymbol: false,
+      data: sorted.map((r) => Number(r[m.key] ?? 0)),
+    })),
   };
 });
 
@@ -279,14 +306,19 @@ onMounted(async () => {
     <div class="lp-card">
       <div class="lp-card-header">
         <span class="lp-card-title">应用性能曲线</span>
-        <span class="lp-card-sub">内存 / CPU负载 / 线程 / 句柄 / 连接 / 堆 / GC</span>
+        <span class="lp-card-sub">内存与 CPU / 线程与连接</span>
       </div>
       <div class="lp-card-body am-chart-body">
-        <EChart
-          v-if="hasData"
-          :option="chartOption"
-          height="360px"
-        />
+        <template v-if="hasData">
+          <EChart
+            :option="memoryOption"
+            height="320px"
+          />
+          <EChart
+            :option="counterOption"
+            height="320px"
+          />
+        </template>
         <el-empty
           v-else
           description="暂无性能数据"
