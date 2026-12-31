@@ -122,7 +122,7 @@ NodeController.Ping(inf)
         │               └─ Save() → NodeOnline.Update
         │
         ├─ AcquireCommands(ctx)                      ← 检查待下发命令
-        └─ 令牌 10 分钟内到期 → IssueToken 续期
+        └─ 令牌 10 分钟内到期（或临时放行下确认签名有效且已过期）→ IssueToken 续期
 ```
 
 #### WebSocket 心跳（长连接，每 10 秒）
@@ -198,6 +198,7 @@ nodeService.Upgrade(ctx, channel)
 > 升级范围：`ProductRelease.Enable` 控制自动升级；上传发布总包默认不启用，管理员可通过产品版本列表的「升级到版本」选择节点手动升级，手动指定版本不要求该版本已启用（`MatchPackage(node, false)`）。
 
 > 临时放行：`StarServerSetting.AllowAnonymousNodeAccess` 默认关闭。开启后，令牌校验失败（含过期）但令牌中解析出的节点存在且启用的请求，仍可调用 `Ping`、`Upgrade` 与 `Notify`，后续沿用正常心跳、升级和 WebSocket 命令通道流程（升级仍按原指纹去重并写升级记录）。用于救援无法自动重新登录的旧版 StarAgent，救回后关闭；不修改表结构。
+> 若请求携带的访问令牌签名有效且确已过期，`Ping` 在临时放行时会补发新令牌，并写一条 `RefreshToken` 节点历史（备注含 `temporaryAccess=true` 与旧过期时间），节点据此恢复自动鉴权；常规到期前续期和普通心跳不写历史，签名无效或刷新令牌不换发访问令牌。
 > `Notify` 放行恢复 WebSocket 命令通道；连接建立时若没有在线记录，会补建 `NodeOnline`（`LongLink=true`），后续由 WebSocket Ping 刷新，使节点在在线页可见并可被选中下发命令。它不代替 HTTP 心跳，不会刷新节点 `LastActive`、心跳次数等心跳指标；只剩 `Notify` 重连的旧代理可在在线页选择后推送 `node/restart` 救回，或由主机侧重启代理重新登录。
 
 ### 3.5 dotNet 运行时推送（节点特有）
@@ -357,7 +358,7 @@ NodeOnlineService.CheckNodeOnline（每 30 秒定时器）
 | `ProductRelease` 是否匹配 | 按 `ProductCode` 隔离，.NET 与原生 Agent 不互通 |
 | `ProductPackage` 平台匹配 | 依赖 `OSKind`/`Architecture` |
 | 升级指纹 | 同版本失败会退避，不会无限重试 |
-| 旧代理令牌已过期且无法重新登录 | 临时开启 `StarServerSetting.AllowAnonymousNodeAccess`，让 `Ping`/`Upgrade`/`Notify` 通过鉴权；只剩 `Notify` 重连时建连会补建 `NodeOnline`，可在在线页选择并推送 `node/restart` 救援，救回后关闭开关 |
+| 旧代理令牌已过期且无法重新登录 | 临时开启 `StarServerSetting.AllowAnonymousNodeAccess`，让 `Ping`/`Upgrade`/`Notify` 通过鉴权；签名有效且确已过期的访问令牌会在放行心跳时补发新令牌并写一条 `RefreshToken` 节点历史；只剩 `Notify` 重连时建连会补建 `NodeOnline`，可在在线页选择并推送 `node/restart` 救援，救回后关闭开关 |
 | 包下载失败 | 检查 `/files` 能否访问；内网需配外网中转 |
 
 ### 9.6 DDNS 不更新
