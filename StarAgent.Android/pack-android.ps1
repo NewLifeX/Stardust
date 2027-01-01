@@ -21,8 +21,7 @@ $buildArgs = @("build", $project, "-c", $Configuration, "-f", "net11.0-android",
 if ($Mode -eq "Aot") {
     $buildArgs += "-p:RunAOTCompilation=true"
 } else {
-    $buildArgs += "-p:RunAOTCompilation=false"
-    $buildArgs += "-p:AndroidEnableProfiledAot=false"
+    $buildArgs += "-p:PublishReadyToRun=false"
 }
 if ($env:ANDROID_HOME) { $buildArgs += "-p:AndroidSdkDirectory=$env:ANDROID_HOME" }
 if ($env:JAVA_HOME) { $buildArgs += "-p:JavaSdkDirectory=$env:JAVA_HOME" }
