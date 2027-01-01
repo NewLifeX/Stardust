@@ -13,7 +13,7 @@ using Attachment = NewLife.Cube.Entity.Attachment;
 namespace Stardust.Web.Areas.Nodes.Controllers;
 
 /// <summary>产品发布包。隶属于发布版本的安装包，面向不同.NET运行时目标</summary>
-[Menu(20, false, Icon = "fa-table", Searchable = false, LastUpdate = "20261230")]
+[Menu(20, false, Icon = "fa-table", LastUpdate = "20261230")]
 [NodesArea]
 public class ProductPackageController : NodesEntityController<ProductPackage>
 {

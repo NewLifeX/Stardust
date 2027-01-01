@@ -37,7 +37,8 @@ public class ProductPackageMenuTests
 
         var type = attr!.GetType();
         Assert.Equal(false, type.GetProperty("Visible")?.GetValue(attr));
-        Assert.Equal(false, type.GetProperty("Searchable")?.GetValue(attr));
+        // Cube 6.17.2026.1202 正式版尚无 MenuAttribute.Searchable，待上游下一正式版提供后恢复“不参与全局菜单搜索”的断言。
+        Assert.Equal("fa-table", type.GetProperty("Icon")?.GetValue(attr));
         Assert.False(String.IsNullOrEmpty(type.GetProperty("LastUpdate")?.GetValue(attr) as String));
 
         var fields = GetListFields(typeof(web::Stardust.Web.Areas.Nodes.Controllers.ProductReleaseController));

@@ -107,7 +107,7 @@ public class BrowserRelayClient : DisposeBase
         if (!clientIp.IsNullOrEmpty() && IPAddress.TryParse(clientIp.Trim(), out _))
             action += "?clientIp=" + Uri.EscapeDataString(clientIp.Trim());
 
-        return await client.InvokeAsync<TraceResponse>(HttpMethod.Post, action, ms.Return(true), null, cancellationToken).ConfigureAwait(false);
+        return await client.InvokeAsync<TraceResponse>(HttpMethod.Post, action, ms.Return(true), onRequest: null, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>获取或创建 API 客户端。地址、应用标识或密钥变化时自动重建</summary>
