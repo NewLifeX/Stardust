@@ -80,7 +80,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="NewLife.Agent" Version="10.19.2026.1209-beta0247" />
+    <PackageReference Include="NewLife.Agent" Version="10.20.2027.101" />
   </ItemGroup>
 
   <ItemGroup>
