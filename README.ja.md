@@ -134,6 +134,6 @@ NewLife エコシステムは依存関係に基づいて階層化され、各プ
 
 ## ライセンス
 
-MIT License © 2002-2026 NewLife チーム
+MIT License © 2002-2027 NewLife チーム
 
 [GitHub](https://github.com/NewLifeX/Stardust) | [Website](https://newlifex.com)

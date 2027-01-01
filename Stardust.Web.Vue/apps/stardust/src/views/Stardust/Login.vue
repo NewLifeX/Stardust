@@ -13,7 +13,7 @@
  *     │        + 3 发光轨道点 + 中心 96 圆 + logo-mark）→ 底部 ticker（4 段 / 3200ms）
  *     └ 右栏：标题 → 用户名 + 密码 → 第三方登录
  *              → 保持登录 + 集群标签 → 主按钮（品牌紫渐变）→ 底部帮助链
- *   固定页脚：© 2026 Stardust Labs / 隐私 / 服务条款 / 状态
+ *   固定页脚：© 2027 Stardust Labs / 隐私 / 服务条款 / 状态
  *
  * 行为约定（皮在本页，能力复用 Cube LoginPage）：
  *   配置来自 fetchLoginConfig。第三方只渲染 oauth，不写死 GitHub / SAML。
@@ -1085,7 +1085,7 @@ async function sendRegisterCode(channel: 'mail' | 'sms', account: string) {
       class="sd-footer"
       data-spec="login-footer"
     >
-      <span>© 2026 Stardust Labs</span>
+      <span>© 2027 Stardust Labs</span>
       <button
         type="button"
         class="sd-footer__link"

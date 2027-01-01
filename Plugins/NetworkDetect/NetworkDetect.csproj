@@ -5,7 +5,7 @@
     <AssemblyTitle>Network detect</AssemblyTitle>
     <Description>Detects network availability and restarts the system after prolonged downtime, mainly for embedded industrial PCs.</Description>
     <Company>新生命开发团队</Company>
-    <Copyright>©2002-2026 NewLife</Copyright>
+    <Copyright>©2002-2027 NewLife</Copyright>
     <VersionPrefix>1.0</VersionPrefix>
     <VersionSuffix>$([System.DateTime]::Now.ToString(`yyyy.MMdd`))</VersionSuffix>
     <Version>$(VersionPrefix).$(VersionSuffix)</Version>

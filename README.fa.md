@@ -134,6 +134,6 @@ client.Start();
 
 ## مجوز
 
-مجوز MIT © 2002-2026 تیم NewLife
+مجوز MIT © 2002-2027 تیم NewLife
 
 [GitHub](https://github.com/NewLifeX/Stardust) | [وب‌سایت](https://newlifex.com)

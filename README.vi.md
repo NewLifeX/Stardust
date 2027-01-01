@@ -134,6 +134,6 @@ Website: https://newlifex.com · Tổ chức mã nguồn mở: https://github.co
 
 ## Giấy phép
 
-MIT License © 2002-2026 NewLife-Team
+MIT License © 2002-2027 NewLife-Team
 
 [GitHub](https://github.com/NewLifeX/Stardust) | [Website](https://newlifex.com)

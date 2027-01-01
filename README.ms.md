@@ -134,6 +134,6 @@ Laman web: https://newlifex.com · Organisasi sumber terbuka: https://github.com
 
 ## Lesen
 
-MIT License © 2002-2026 NewLife-Team
+MIT License © 2002-2027 NewLife-Team
 
 [GitHub](https://github.com/NewLifeX/Stardust) | [Laman Web](https://newlifex.com)

@@ -7,7 +7,7 @@
     <AssemblyTitle>Stardust MCP</AssemblyTitle>
     <Description>Shared MCP (Model Context Protocol) endpoint library for Stardust hosts. Journey-oriented tools with direct tools/list exposure, scope-based authorization, risk-level enforcement and dual-strategy auditing, per Doc/MCP-4-平台MCP重新设计.</Description>
     <Company>新生命开发团队</Company>
-    <Copyright>©2002-2026 NewLife</Copyright>
+    <Copyright>©2002-2027 NewLife</Copyright>
     <VersionPrefix>1.0</VersionPrefix>
     <VersionSuffix>$([System.DateTime]::Now.ToString(`yyyy.MMdd`))</VersionSuffix>
     <Version>$(VersionPrefix).$(VersionSuffix)</Version>

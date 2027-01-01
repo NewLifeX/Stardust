@@ -134,6 +134,6 @@ Web sitesi: https://newlifex.com · Açık kaynak kuruluşu: https://github.com/
 
 ## Lisans
 
-MIT License © 2002-2026 NewLife-Team
+MIT License © 2002-2027 NewLife-Team
 
 [GitHub](https://github.com/NewLifeX/Stardust) | [Web sitesi](https://newlifex.com)

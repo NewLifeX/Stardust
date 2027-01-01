@@ -7,7 +7,7 @@
     <AssemblyTitle>星尘代理（Android）</AssemblyTitle>
     <Description>星尘代理 Android 简化版。以前台服务常驻，提供节点注册、心跳、设备指标、日志与命令子集。</Description>
     <Company>新生命开发团队</Company>
-    <Copyright>©2002-2026 NewLife</Copyright>
+    <Copyright>©2002-2027 NewLife</Copyright>
     <RootNamespace>StarAgent.Droid</RootNamespace>
     <AssemblyName>StarAgent.Android</AssemblyName>
     <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>

@@ -133,6 +133,6 @@ Strona internetowa: https://newlifex.com · Organizacja open source: https://git
 
 ## Licencja
 
-MIT License © 2002-2026 NewLife-Team
+MIT License © 2002-2027 NewLife-Team
 
 [GitHub](https://github.com/NewLifeX/Stardust) | [Website](https://newlifex.com)

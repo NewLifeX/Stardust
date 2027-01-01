@@ -134,6 +134,6 @@ client.Start();
 
 ## Лицензия
 
-MIT License © 2002-2026 Команда NewLife
+MIT License © 2002-2027 Команда NewLife
 
 [GitHub](https://github.com/NewLifeX/Stardust) | [Website](https://newlifex.com)

@@ -134,6 +134,6 @@ NewLife 생태계는 의존 관계에 따라 계층이 나뉘며, 각 프로젝�
 
 ## 라이선스
 
-MIT License © 2002-2026 NewLife 팀
+MIT License © 2002-2027 NewLife 팀
 
 [GitHub](https://github.com/NewLifeX/Stardust) | [Website](https://newlifex.com)
