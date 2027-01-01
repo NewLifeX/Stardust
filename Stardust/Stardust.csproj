@@ -7,7 +7,7 @@
     <Description>Stardust distributed core client library. One-line integration for configuration delivery, service registration and discovery, distributed tracing, APM and log reporting.</Description>
     <Company>新生命开发团队</Company>
     <Copyright>©2002-2027 NewLife</Copyright>
-    <VersionPrefix>3.11</VersionPrefix>
+    <VersionPrefix>3.12</VersionPrefix>
     <VersionSuffix>$([System.DateTime]::Now.ToString(`yyyy.MMdd`))</VersionSuffix>
     <Version>$(VersionPrefix).$(VersionSuffix)</Version>
     <FileVersion>$(Version)</FileVersion>
@@ -36,7 +36,7 @@ Stardust distributed core client library. One-line integration for configuration
     <RepositoryUrl>https://github.com/NewLifeX/Stardust</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>新生命团队;X组件;NewLife;$(AssemblyName)</PackageTags>
-    <PackageReleaseNotes>全面支持 NativeAOT 并通过裁剪验证，新增两档发布包；本机 RPC 增加共享令牌认证；统一 StarOptions 启动选项并支持平台下发默认语言；事件上报失败落盘并在心跳成功后补报；埋点上报前脱敏连接串与凭据，阻塞类命令与长连接单独归类；修复跨用户进程句柄采集异常与 Linux 平台误判；升级 NewLife 依赖至 2026.12.01 正式版</PackageReleaseNotes>
+    <PackageReleaseNotes>新增外网资源中转分发与文件缓存回源，支持缺文件经在线节点补齐并限制并发；支持 .NET 11 运行时与 .NET SDK 安装，新增最新兼容框架推荐算法；节点心跳补发过期令牌并支持临时放行与长连接重连，修复心跳任务堆积；服务端地址迁移增加探测与失败回退，StarServer 识别反向代理转发的 HTTPS；移除应用客户端 AI 对话封装及服务端 AI 转发，相关调用请迁移；升级 NewLife.Core 12.2、Remoting 4.2 等依赖至 2027.01.01 正式版</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>

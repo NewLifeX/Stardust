@@ -57,7 +57,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : this), function (root) {
     'use strict';
 
-    var VERSION = '1.1.0';
+    var VERSION = '1.2.0';
     var TOKEN_REFRESH_WINDOW_MS = 5 * 60 * 1000;
     var memoryClientIds = Object.create(null);
 

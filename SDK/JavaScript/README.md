@@ -430,7 +430,7 @@ installAutoInstrumentation(tracer);
 | `appId` | — | ✓ | ✓ | 应用 ID |
 | `appName` | 同 `appId` | ✓ | ✓ | 应用显示名 |
 | `secret` | `''` | ✓ | ✓ | 应用密钥；浏览器公网禁用 |
-| `version` | `1.1.0` | ✓ | ✓ | 应用版本，登录/上报必须携带 |
+| `version` | `1.2.0` | ✓ | ✓ | 应用版本，登录/上报必须携带 |
 | `clientId` | `localIP@pid` / `browser@...` | ✓ | ✓ | 客户端标识 |
 | `tokenProvider` | — | ✓ | ✓ | 自定义令牌提供者 |
 | `period` | `60` | ✓ | ✓ | 上报周期（秒），服务端可动态调整 |

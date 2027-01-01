@@ -1,6 +1,6 @@
 {
   "name": "@newlifex/stardust",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "零依赖 JavaScript/Node.js SDK for Stardust APM (Application Performance Monitoring)",
   "main": "src/index.js",
   "module": "src/index.mjs",

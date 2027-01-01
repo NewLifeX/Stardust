@@ -64,7 +64,7 @@ class AppInfoCollector {
     constructor(options) {
         const opts = options || {};
         this.appName = opts.appName ? String(opts.appName) : '';
-        this.version = opts.version ? String(opts.version) : '1.1.0';
+        this.version = opts.version ? String(opts.version) : '1.2.0';
         this.ip = opts.ip ? String(opts.ip) : getLocalIP();
 
         let uptime = 0;

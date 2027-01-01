@@ -7,7 +7,7 @@
     <Description>ASP.NET Core extension library for the Stardust distributed service framework. Provides middleware and helpers such as AddStardust, UseStardust, RegisterService, and ConsumeService, simplifying service registration, discovery, and monitoring integration for Web and API applications.</Description>
     <Company>新生命开发团队</Company>
     <Copyright>©2002-2027 NewLife</Copyright>
-    <VersionPrefix>3.11</VersionPrefix>
+    <VersionPrefix>3.12</VersionPrefix>
     <VersionSuffix>$([System.DateTime]::Now.ToString(`yyyy.MMdd`))</VersionSuffix>
     <Version>$(VersionPrefix).$(VersionSuffix)</Version>
     <FileVersion>$(Version)</FileVersion>
@@ -40,7 +40,7 @@ ASP.NET Core extension library for the Stardust distributed service framework. P
     <RepositoryUrl>https://github.com/NewLifeX/Stardust</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>新生命团队;X组件;NewLife;$(AssemblyName)</PackageTags>
-    <PackageReleaseNotes>新增 AddStardust 无参重载，接入更简单；支持集群配置同步与平台默认语言下发；请求级语言协商覆盖 Web 与 API；修正服务注册与监控统计口径；升级 NewLife 依赖至 2026.12.01 正式版</PackageReleaseNotes>
+    <PackageReleaseNotes>新增文件缓存缺文件时的中转回调，可经在线节点回源并限制并发；新增 GetSiteRoot 扩展方法，反向代理终止 TLS 时按 X-Forwarded-Proto 纠正站点根地址；跟踪中间件将当前登录用户与租户写入数据标签头部，便于检索；随主包升级 NewLife.Core 12.2、Remoting 4.2 等依赖至 2027.01.01 正式版</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>

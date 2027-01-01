@@ -14,7 +14,7 @@ const { postJson, postGzip, isAuthError } = require('./http');
 const { runWithSpan } = require('./trace-context');
 const { installAutoInstrumentation, unregister } = require('./instrument');
 
-const DEFAULT_VERSION = '1.1.0';
+const DEFAULT_VERSION = '1.2.0';
 const TOKEN_REFRESH_WINDOW_MS = 5 * 60 * 1000;
 
 /**

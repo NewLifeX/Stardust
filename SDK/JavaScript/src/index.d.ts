@@ -43,7 +43,7 @@ export interface TracerOptions {
     appName?: string;
     /** 应用密钥；内部网络可选，公网部署建议改用 tokenProvider */
     secret?: string;
-    /** 应用版本，默认 1.1.0 */
+    /** 应用版本，默认 1.2.0 */
     version?: string;
     /** 客户端标识，默认 localIP@pid */
     clientId?: string;
@@ -94,7 +94,7 @@ export interface BrowserTracerOptions {
     credentials?: 'omit' | 'same-origin' | 'include';
     /** 应用密钥；公网部署建议改用 tokenProvider，避免前端泄露 */
     secret?: string;
-    /** 应用版本，默认 1.1.0 */
+    /** 应用版本，默认 1.2.0 */
     version?: string;
     /** 客户端标识，默认持久化的 browser@<32位十六进制> */
     clientId?: string;

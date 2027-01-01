@@ -39,7 +39,7 @@ Stardust build and deployment tool. Automatically downloads repositories, builds
     <RepositoryUrl>https://github.com/NewLifeX/Stardust</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>新生命团队;X组件;NewLife;$(AssemblyName)</PackageTags>
-    <PackageReleaseNotes>编译命令支持指定分支与提交，流水线支持 Webhook 触发；支持节点凭据与远程私钥登录、sudo 提权；Build-Upload 按动作强制编译打包上传；解压按发布模式清理并支持覆盖清单；升级 NewLife 依赖至 2026.12.01 正式版</PackageReleaseNotes>
+    <PackageReleaseNotes>升级 NewLife.Agent 至 10.20.2027.101，同步主包 NewLife.Core 12.2 与 Remoting 4.2 依赖；适配本地化入口命名空间与 .NET 11 构建配置；保持编译发布、远程部署与流水线能力稳定兼容</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
   </PropertyGroup>
